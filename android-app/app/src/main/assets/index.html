@@ -15,11 +15,35 @@
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=8" />
   <link rel="shortcut icon" href="favicon.ico?v=8" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8" />
-  <link rel="manifest" href="manifest.json?v=16" />
+  <script>
+    (function () {
+      window.APP_BUILD_VERSION = "17";
+      if (!window.location.protocol.startsWith("http")) return;
+      try {
+        fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (info) {
+            if (!info || !info.version) return;
+            var latest = String(info.version);
+            if (latest !== window.APP_BUILD_VERSION) {
+              var flagKey = "rk_reloaded_v_" + latest;
+              if (!sessionStorage.getItem(flagKey)) {
+                sessionStorage.setItem(flagKey, "1");
+                var u = new URL(window.location.href);
+                u.searchParams.set("v", latest);
+                window.location.replace(u.toString());
+              }
+            }
+          })
+          .catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="manifest" href="manifest.json?v=17" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
   <!-- Ambient Background Pattern -->
@@ -200,6 +224,20 @@
 
       <div class="drawer-footer">
         <div class="drawer-actions-list">
+          <button type="button" class="drawer-action-btn" id="btn-force-refresh">
+            <span class="drawer-action-left">
+              <span class="drawer-action-icon">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+              </span>
+              <span class="drawer-action-title">Güncellemeyi Kontrol Et</span>
+            </span>
+            <span class="drawer-action-meta">
+              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v17</span>
+            </span>
+          </button>
           <a href="admin.html" class="drawer-action-btn">
             <span class="drawer-action-left">
               <span class="drawer-action-icon">
@@ -498,7 +536,7 @@
 
   </div>
 
-  <script src="quran_data.js?v=16"></script>
-  <script src="app.js?v=16"></script>
+  <script src="quran_data.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

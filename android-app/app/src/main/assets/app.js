@@ -91,6 +91,8 @@
   const drawerBtnNote = document.getElementById("drawer-btn-note");
   const drawerNoteTitle = document.getElementById("drawer-note-title");
   const drawerNoteSub = document.getElementById("drawer-note-sub");
+  const btnForceRefresh = document.getElementById("btn-force-refresh");
+  const appVersionLabel = document.getElementById("app-version-label");
 
   // Home DOM
   const homeProgressText = document.getElementById("home-progress-text");
@@ -1153,6 +1155,39 @@
 
     btnFontDecrease.addEventListener("click", () => applyFontSize(state.fontSize - 2));
     btnFontIncrease.addEventListener("click", () => applyFontSize(state.fontSize + 2));
+
+    if (appVersionLabel && window.APP_BUILD_VERSION) {
+      appVersionLabel.textContent = "v" + window.APP_BUILD_VERSION;
+    }
+
+    if (btnForceRefresh) {
+      btnForceRefresh.addEventListener("click", () => {
+        if (!window.location.protocol.startsWith("http")) {
+          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "17") + " kullanılıyor");
+          return;
+        }
+        showToast("Güncelleme kontrol ediliyor...");
+        fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((info) => {
+            if (!info || !info.version) {
+              showToast("Bağlantı kontrol edilemedi");
+              return;
+            }
+            const latest = String(info.version);
+            try {
+              sessionStorage.setItem("rk_reloaded_v_" + latest, "1");
+            } catch (e) {}
+            const u = new URL(window.location.href);
+            u.searchParams.set("v", latest);
+            u.searchParams.set("cb", Date.now().toString(36));
+            window.location.replace(u.toString());
+          })
+          .catch(() => {
+            showToast("İnternet bağlantısı olmadan yenilenemedi");
+          });
+      });
+    }
     fontSizeSlider.addEventListener("input", (e) => applyFontSize(Number(e.target.value)));
 
     // Home Menu Buttons
@@ -1435,7 +1470,7 @@
     applyFontSize(state.fontSize);
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=16")
+      fetch("quran_data.json?v=17")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {

@@ -10,7 +10,31 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="admin.css?v=14" />
+  <script>
+    (function () {
+      window.APP_BUILD_VERSION = "17";
+      if (!window.location.protocol.startsWith("http")) return;
+      try {
+        fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (info) {
+            if (!info || !info.version) return;
+            var latest = String(info.version);
+            if (latest !== window.APP_BUILD_VERSION) {
+              var flagKey = "rk_reloaded_v_" + latest;
+              if (!sessionStorage.getItem(flagKey)) {
+                sessionStorage.setItem(flagKey, "1");
+                var u = new URL(window.location.href);
+                u.searchParams.set("v", latest);
+                window.location.replace(u.toString());
+              }
+            }
+          })
+          .catch(function () {});
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="admin.css?v=17" />
 </head>
 <body>
   <div class="admin-app" id="admin-app">
@@ -341,7 +365,7 @@
   <!-- TOAST -->
   <div class="admin-toast hidden" id="admin-toast"></div>
 
-  <script src="quran_data.js?v=14"></script>
-  <script src="admin.js?v=14"></script>
+  <script src="quran_data.js?v=17"></script>
+  <script src="admin.js?v=17"></script>
 </body>
 </html>
