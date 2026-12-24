@@ -207,6 +207,19 @@
     saveState();
   }
 
+  function enforceVerseFontConsistency() {
+    const expectedPx = `${state.fontSize}px`;
+    if (htmlEl.style.getPropertyValue("--verse-font-size") !== expectedPx) {
+      htmlEl.style.setProperty("--verse-font-size", expectedPx);
+    }
+    if (!verseFeed) return;
+    const verseTexts = verseFeed.querySelectorAll(".verse-turkish-text");
+    verseTexts.forEach((el) => {
+      if (el.style.fontSize) el.style.removeProperty("font-size");
+      if (el.style.lineHeight) el.style.removeProperty("line-height");
+    });
+  }
+
   function applyFontSize(size) {
     const clamped = Math.min(32, Math.max(16, Number(size) || 22));
     state.fontSize = clamped;
@@ -214,9 +227,7 @@
     fontSizeSlider.value = String(clamped);
     fontSizeLabel.textContent = `${clamped} px`;
     saveState();
-    if (currentView === "reader") {
-      requestAnimationFrame(() => fitVisibleVerses());
-    }
+    enforceVerseFontConsistency();
   }
 
   function syncDrawerVerseState() {
@@ -654,9 +665,6 @@
     readerObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            fitSlideText(entry.target);
-          }
           if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
             const idx = Number(entry.target.dataset.idx);
             if (!Number.isNaN(idx) && activeSurah) {
@@ -671,45 +679,12 @@
       },
       {
         root: verseFeed,
-        threshold: [0.1, 0.55]
+        threshold: 0.55
       }
     );
 
     Array.from(verseFeed.children).forEach((child) => readerObserver.observe(child));
-    requestAnimationFrame(() => fitVisibleVerses());
-  }
-
-  function fitSlideText(slide) {
-    if (!slide) return;
-    const contentBox = slide.querySelector(".verse-center-content");
-    const innerBox = slide.querySelector(".verse-center-inner");
-    const textEl = slide.querySelector(".verse-turkish-text");
-    if (!contentBox || !innerBox || !textEl) return;
-
-    const maxAvailable = contentBox.clientHeight;
-    if (maxAvailable <= 0) return;
-
-    let size = state.fontSize || 22;
-    let lineHeight = 1.68;
-    textEl.style.fontSize = `${size}px`;
-    textEl.style.lineHeight = String(lineHeight);
-
-    // Step down font size smoothly until the entire verse fits the screen height
-    while (innerBox.scrollHeight > maxAvailable - 4 && size > 12.5) {
-      size -= 0.5;
-      if (size < 18) lineHeight = 1.52;
-      if (size < 15) lineHeight = 1.42;
-      textEl.style.fontSize = `${size}px`;
-      textEl.style.lineHeight = String(lineHeight);
-    }
-  }
-
-  function fitVisibleVerses() {
-    if (!verseFeed || currentView !== "reader") return;
-    const slides = verseFeed.children;
-    for (let i = Math.max(0, activeVerseIdx - 2); i <= Math.min(slides.length - 1, activeVerseIdx + 2); i++) {
-      fitSlideText(slides[i]);
-    }
+    enforceVerseFontConsistency();
   }
 
   function updateReaderCounter(surah, idx) {
@@ -1166,7 +1141,7 @@
     if (btnForceRefresh) {
       btnForceRefresh.addEventListener("click", () => {
         if (!window.location.protocol.startsWith("http")) {
-          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "19") + " kullanılıyor");
+          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "20") + " kullanılıyor");
           return;
         }
         showToast("Güncelleme kontrol ediliyor...");
@@ -1450,7 +1425,7 @@
 
     window.addEventListener("resize", () => {
       if (currentView === "reader") {
-        requestAnimationFrame(() => fitVisibleVerses());
+        enforceVerseFontConsistency();
       }
     });
   }
@@ -1473,7 +1448,7 @@
     applyFontSize(state.fontSize);
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=19")
+      fetch("quran_data.json?v=20")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
