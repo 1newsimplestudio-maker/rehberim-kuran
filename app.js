@@ -210,12 +210,7 @@
     state.fontSize = clamped;
     htmlEl.style.setProperty("--verse-font-size", `${clamped}px`);
     fontSizeSlider.value = String(clamped);
-
-    let sizeDesc = "Orta";
-    if (clamped <= 18) sizeDesc = "Küçük";
-    else if (clamped >= 25 && clamped <= 28) sizeDesc = "Büyük";
-    else if (clamped > 28) sizeDesc = "Çok Büyük";
-    fontSizeLabel.textContent = `${sizeDesc} (${clamped}px)`;
+    fontSizeLabel.textContent = `${clamped} px`;
     saveState();
     if (currentView === "reader") {
       requestAnimationFrame(() => fitVisibleVerses());
@@ -231,17 +226,17 @@
       const existingNote = state.savedNotes[vKey];
 
       drawerVerseActions.classList.remove("hidden");
-      drawerVerseBadge.textContent = `${activeSurah.name} • ${verse.verseNumber}. Âyet`;
+      drawerVerseBadge.textContent = `${activeSurah.name}, ${verse.verseNumber}`;
 
       drawerBtnSave.classList.toggle("active", isSaved);
       drawerSaveTitle.textContent = isSaved ? "Kaydedildi" : "Kaydet";
-      drawerSaveSub.textContent = isSaved ? "Kaydedilen ayetlerden çıkar" : "Kaydedilen ayetlere ekle";
+      drawerSaveSub.textContent = isSaved ? "Kayıtlı" : "";
       const svg = drawerSaveIconWrap.querySelector("svg");
       if (svg) svg.setAttribute("fill", isSaved ? "currentColor" : "none");
 
       drawerBtnNote.classList.toggle("active", !!existingNote);
       drawerNoteTitle.textContent = existingNote ? "Notu Düzenle" : "Not Al";
-      drawerNoteSub.textContent = existingNote ? existingNote.note.slice(0, 42) : "Bu ayet için tefekkür notu yaz";
+      drawerNoteSub.textContent = existingNote ? "Kayıtlı" : "";
     } else {
       drawerVerseActions.classList.add("hidden");
     }
@@ -1425,7 +1420,7 @@
     applyFontSize(state.fontSize);
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=14")
+      fetch("quran_data.json?v=15")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
