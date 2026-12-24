@@ -9,8 +9,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
@@ -25,18 +23,14 @@ import android.widget.Toast;
 import java.io.OutputStream;
 import java.util.Locale;
 
-public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
+public class MainActivity extends Activity {
 
     private WebView webView;
-    private TextToSpeech tts;
-    private boolean ttsReady = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        tts = new TextToSpeech(this, this);
 
         webView = new WebView(this);
         setContentView(webView);
@@ -77,38 +71,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     @Override
-    public void onInit(int status) {
-        if (status == TextToSpeech.SUCCESS && tts != null) {
-            int res = tts.setLanguage(new Locale("tr", "TR"));
-            ttsReady = (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED);
-            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                @Override
-                public void onStart(String utteranceId) {
-                }
-
-                @Override
-                public void onDone(final String utteranceId) {
-                    if (utteranceId != null && utteranceId.contains(":")) {
-                        final String[] parts = utteranceId.split(":");
-                        runOnUiThread(() -> {
-                            if (webView != null && parts.length >= 2) {
-                                webView.evaluateJavascript(
-                                    "if(window.__onAndroidTtsDone)window.__onAndroidTtsDone('" + parts[0] + "','" + parts[1] + "');",
-                                    null
-                                );
-                            }
-                        });
-                    }
-                }
-
-                @Override
-                public void onError(String utteranceId) {
-                }
-            });
-        }
-    }
-
-    @Override
     public void onBackPressed() {
         if (webView != null) {
             webView.evaluateJavascript(
@@ -126,13 +88,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override
     protected void onDestroy() {
-        if (tts != null) {
-            try {
-                tts.stop();
-                tts.shutdown();
-            } catch (Exception ignored) {
-            }
-        }
         if (webView != null) {
             webView.destroy();
         }
@@ -140,30 +95,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     public class AndroidBridge {
-
-        @JavascriptInterface
-        public void speak(String text, String rateStr, String sessionStr, String idxStr) {
-            if (!ttsReady || tts == null || text == null) return;
-            try {
-                float rate = Float.parseFloat(rateStr);
-                tts.setSpeechRate(Math.max(0.5f, Math.min(2.0f, rate)));
-            } catch (Exception ignored) {
-                tts.setSpeechRate(1.0f);
-            }
-            Bundle params = new Bundle();
-            String utteranceId = sessionStr + ":" + idxStr;
-            tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId);
-        }
-
-        @JavascriptInterface
-        public void stopSpeak() {
-            if (tts != null) {
-                try {
-                    tts.stop();
-                } catch (Exception ignored) {
-                }
-            }
-        }
 
         @JavascriptInterface
         public void setStatusBarTheme(final boolean isDark) {
@@ -224,4 +155,3 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
     }
 }
-

@@ -9,10 +9,6 @@
     theme: "light",
     fontSize: 22,
     fontFamily: "nunito",
-    ttsRate: 1.0,
-    ttsAutoNext: true,
-    ttsVoiceURI: "__google_neural_tr__",
-    ttsVoiceUserPicked: false,
     readSurahs: {},       // { [surahId]: true }
     surahProgress: {},    // { [surahId]: verseBlockIndex (0-based) }
     lastActiveSurah: null,
@@ -35,14 +31,6 @@
         if (parsed.theme === "dark" || parsed.theme === "light") state.theme = parsed.theme;
         if (typeof parsed.fontSize === "number") state.fontSize = Math.min(32, Math.max(16, parsed.fontSize));
         if (parsed.fontFamily && FONT_MAP[parsed.fontFamily]) state.fontFamily = parsed.fontFamily;
-        if (typeof parsed.ttsRate === "number") state.ttsRate = Math.min(1.8, Math.max(0.6, parsed.ttsRate));
-        if (typeof parsed.ttsAutoNext === "boolean") state.ttsAutoNext = parsed.ttsAutoNext;
-        if (typeof parsed.ttsVoiceUserPicked === "boolean") state.ttsVoiceUserPicked = parsed.ttsVoiceUserPicked;
-        if (state.ttsVoiceUserPicked && typeof parsed.ttsVoiceURI === "string" && parsed.ttsVoiceURI) {
-          state.ttsVoiceURI = parsed.ttsVoiceURI;
-        } else {
-          state.ttsVoiceURI = "__google_neural_tr__";
-        }
         if (parsed.readSurahs && typeof parsed.readSurahs === "object") state.readSurahs = parsed.readSurahs;
         if (parsed.surahProgress && typeof parsed.surahProgress === "object") state.surahProgress = parsed.surahProgress;
         if (parsed.lastActiveSurah) state.lastActiveSurah = parsed.lastActiveSurah;
@@ -103,23 +91,6 @@
   const drawerBtnNote = document.getElementById("drawer-btn-note");
   const drawerNoteTitle = document.getElementById("drawer-note-title");
   const drawerNoteSub = document.getElementById("drawer-note-sub");
-
-  // Audio / TTS DOM
-  const topAudioControls = document.getElementById("top-audio-controls");
-  const btnTopSpeed = document.getElementById("btn-top-speed");
-  const btnTopTts = document.getElementById("btn-top-tts");
-  const topTtsLabel = document.getElementById("top-tts-label");
-  const drawerBtnTts = document.getElementById("drawer-btn-tts");
-  const drawerTtsTitle = document.getElementById("drawer-tts-title");
-  const drawerTtsSub = document.getElementById("drawer-tts-sub");
-  const ttsRateLabel = document.getElementById("tts-rate-label");
-  const btnRateDecrease = document.getElementById("btn-rate-decrease");
-  const btnRateIncrease = document.getElementById("btn-rate-increase");
-  const ttsRateSlider = document.getElementById("tts-rate-slider");
-  const speedPresetBtns = document.querySelectorAll(".speed-preset-btn");
-  const chkTtsAutonext = document.getElementById("chk-tts-autonext");
-  const voiceSelectWrap = document.getElementById("voice-select-wrap");
-  const ttsVoiceSelect = document.getElementById("tts-voice-select");
 
   // Home DOM
   const homeProgressText = document.getElementById("home-progress-text");
@@ -251,458 +222,6 @@
     }
   }
 
-  // ==================== FLUENT TURKISH TTS ENGINE ====================
-  const GOOGLE_NEURAL_VOICE_URI = "__google_neural_tr__";
-  const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
-  let turkishVoices = [];
-  let isTtsPlaying = false;
-  let ttsQueue = [];
-  let ttsCurrentSentenceIdx = 0;
-  let ttsSessionId = 0;
-  let currentTtsAudio = null;
-
-  function scoreTurkishVoice(v) {
-    const name = (v.name || "").toLowerCase();
-    let score = 0;
-    if ((v.lang || "").toLowerCase().startsWith("tr")) score += 50;
-    if (name.includes("natural") || name.includes("online") || name.includes("neural")) score += 40;
-    if (name.includes("emel") || name.includes("ahmet")) score += 30;
-    if (name.includes("google")) score += 25;
-    if (name.includes("yelda") || name.includes("cem") || name.includes("filiz")) score += 20;
-    if (name.includes("tolga")) score -= 15; // Legacy SAPI voice drops circumflex vowels unless adapted
-    if (v.default) score += 5;
-    return score;
-  }
-
-  function loadTurkishVoices() {
-    if ( synth ) {
-      const all = synth.getVoices() || [];
-      const tr = all.filter((v) => {
-        const l = (v.lang || "").toLowerCase();
-        const n = (v.name || "").toLowerCase();
-        return l.startsWith("tr") || n.includes("turkish") || n.includes("türkçe") || n.includes("turkce");
-      });
-      tr.sort((a, b) => scoreTurkishVoice(b) - scoreTurkishVoice(a));
-      turkishVoices = tr;
-    }
-
-    if (!state.ttsVoiceUserPicked || !state.ttsVoiceURI) {
-      state.ttsVoiceURI = GOOGLE_NEURAL_VOICE_URI;
-    } else if (
-      state.ttsVoiceURI !== GOOGLE_NEURAL_VOICE_URI &&
-      turkishVoices.length > 0 &&
-      !turkishVoices.some((v) => v.voiceURI === state.ttsVoiceURI)
-    ) {
-      state.ttsVoiceURI = GOOGLE_NEURAL_VOICE_URI;
-    }
-
-    if (voiceSelectWrap && ttsVoiceSelect) {
-      voiceSelectWrap.classList.remove("hidden");
-      ttsVoiceSelect.innerHTML = "";
-
-      const neuralOpt = document.createElement("option");
-      neuralOpt.value = GOOGLE_NEURAL_VOICE_URI;
-      neuralOpt.textContent = "Doğal Türkçe Ses — Akıcı (Önerilen)";
-      if (state.ttsVoiceURI === GOOGLE_NEURAL_VOICE_URI) neuralOpt.selected = true;
-      ttsVoiceSelect.appendChild(neuralOpt);
-
-      turkishVoices.forEach((v) => {
-        const opt = document.createElement("option");
-        opt.value = v.voiceURI;
-        opt.textContent = v.name.replace(/Microsoft |Online \(Natural\) - /g, "");
-        if (v.voiceURI === state.ttsVoiceURI) opt.selected = true;
-        ttsVoiceSelect.appendChild(opt);
-      });
-    }
-  }
-
-  if (synth) {
-    loadTurkishVoices();
-    if (typeof synth.onvoiceschanged !== "undefined") {
-      synth.onvoiceschanged = loadTurkishVoices;
-    }
-  } else {
-    loadTurkishVoices();
-  }
-
-  // Normalize Quran Turkish meal text while PRESERVING Turkish circumflex vowels (â, î, û)
-  // so soft consonants (ince k, g, l) and lengthened vowels (uzatma) are pronounced accurately.
-  function normalizeForTurkishTTS(rawText) {
-    if (!rawText) return "";
-    let t = rawText;
-
-    // Strip quotation marks so TTS never says "tırnak"
-    t = t.replace(/[“”"«»]/g, "");
-
-    // Convert parenthetical explanations into natural comma pauses
-    t = t.replace(/\(\s*/g, ", ").replace(/\s*\)/g, ", ");
-
-    // Smooth Arabic-origin glottal apostrophes inside word roots while keeping circumflex vowels intact
-    const wordReplacements = [
-      [/Kur[’']an/gi, "Kurân"],
-      [/Kur[’']ân/gi, "Kurân"],
-      [/mü[’']min/gi, "mümin"],
-      [/me[’']âl/gi, "meâl"],
-      [/va[’']d/gi, "vad"],
-      [/En[’']âm/gi, "Enâm"],
-      [/A[’']râf/gi, "Arâf"],
-      [/Ra[’']d/gi, "Rad"],
-      [/Şu[’']arâ/gi, "Şuarâ"],
-      [/Me[’']âric/gi, "Meâric"],
-      [/Mâ[’']ûn/gi, "Mâûn"],
-      [/Kâri[’']a/gi, "Kâria"],
-      [/Vâkı[’']a/gi, "Vâkıa"],
-      [/Nâzi[’']ât/gi, "Nâziât"],
-      [/Sebe[’']/gi, "Sebe"],
-      [/Nebe[’']/gi, "Nebe"],
-      [/A[’']lâ/gi, "Alâ"],
-      [/Cum[’']a/gi, "Cuma"],
-      [/mes[’']ul/gi, "mesul"]
-    ];
-    wordReplacements.forEach(([rgx, rep]) => {
-      t = t.replace(rgx, rep);
-    });
-
-    // Lowercase uppercase circumflex vowels (Â -> â, Î -> î, Û -> û) so case-sensitive
-    // Turkish TTS lexicons always recognize words like "Âlemlerin" -> "âlemlerin"
-    t = t
-      .replace(/Â/g, "â")
-      .replace(/Î/g, "î")
-      .replace(/Û/g, "û");
-
-    // Clean up repeated punctuation or commas
-    t = t.replace(/,\s*,/g, ",").replace(/\s+([,.;:!?])/g, "$1").replace(/,\s*([.;!?])/g, "$1");
-    t = t.replace(/\s{2,}/g, " ").trim();
-    return t;
-  }
-
-  // Legacy Windows offline "Microsoft Tolga" SAPI engine has a character-table bug where
-  // U+00E2 (â), U+00EE (î), U+00FB (û) are skipped as 0-byte silent characters.
-  // When falling back to Tolga, convert circumflex vowels into lengthened Turkish vowels.
-  function adaptTextForLegacyTolga(text) {
-    return text
-      .replace(/[Ââ]/g, "aa")
-      .replace(/[Îî]/g, "ii")
-      .replace(/[Ûû]/g, "uu")
-      .replace(/a{3,}/g, "aa")
-      .replace(/i{3,}/g, "ii")
-      .replace(/u{3,}/g, "uu");
-  }
-
-  function splitIntoSentences(text) {
-    const cleaned = normalizeForTurkishTTS(text);
-    if (!cleaned) return [];
-    // Split on sentence boundaries (. ! ? ;) while keeping chunks <= 165 chars for TTS streaming
-    const rawParts = cleaned.match(/[^.!?;]+[.!?;]*/g) || [cleaned];
-    const chunks = [];
-    rawParts.forEach((part) => {
-      const p = part.trim();
-      if (!p) return;
-      if (p.length <= 165) {
-        chunks.push(p);
-      } else {
-        // Split long sentences on commas first
-        const clauses = p.split(/,\s*/);
-        let buf = "";
-        clauses.forEach((cl) => {
-          const candidate = buf ? `${buf}, ${cl}` : cl;
-          if (candidate.length > 155 && buf) {
-            chunks.push(buf);
-            buf = cl;
-          } else {
-            buf = candidate;
-          }
-        });
-        if (buf) {
-          if (buf.length <= 165) {
-            chunks.push(buf);
-          } else {
-            // Split extra-long comma-less clauses on word boundaries
-            const words = buf.split(/\s+/);
-            let wBuf = "";
-            words.forEach((w) => {
-              const cand = wBuf ? `${wBuf} ${w}` : w;
-              if (cand.length > 155 && wBuf) {
-                chunks.push(wBuf);
-                wBuf = w;
-              } else {
-                wBuf = cand;
-              }
-            });
-            if (wBuf) chunks.push(wBuf);
-          }
-        }
-      }
-    });
-    return chunks.length ? chunks : [cleaned];
-  }
-
-  function formatRateText(r) {
-    return `${Number(r).toFixed(r % 0.25 === 0 && r % 0.5 !== 0 ? 2 : 1).replace(/\.0$/, ".0")}x`;
-  }
-
-  function applyTtsRate(newRate, announce = false) {
-    const clamped = Math.round(Math.min(1.8, Math.max(0.6, Number(newRate) || 1.0)) * 20) / 20;
-    state.ttsRate = clamped;
-    saveState();
-
-    const rateStr = `${clamped % 1 === 0 ? clamped.toFixed(1) : clamped}x`;
-    if (btnTopSpeed) btnTopSpeed.textContent = rateStr;
-    if (ttsRateSlider) ttsRateSlider.value = String(clamped);
-
-    let speedDesc = "Normal";
-    if (clamped < 0.9) speedDesc = "Yavaş";
-    else if (clamped > 1.1 && clamped <= 1.35) speedDesc = "Hızlı";
-    else if (clamped > 1.35) speedDesc = "Çok Hızlı";
-    if (ttsRateLabel) ttsRateLabel.textContent = `${speedDesc} (${rateStr})`;
-
-    speedPresetBtns.forEach((btn) => {
-      btn.classList.toggle("active", Math.abs(Number(btn.dataset.rate) - clamped) < 0.03);
-    });
-
-    if (announce) {
-      showToast(`Sesli okuma hızı: ${rateStr}`);
-    }
-
-    if (isTtsPlaying) {
-      updateTtsUI();
-      if (currentTtsAudio) {
-        currentTtsAudio.playbackRate = clamped;
-        currentTtsAudio.defaultPlaybackRate = clamped;
-      } else if (synth) {
-        speakSentenceAt(ttsCurrentSentenceIdx);
-      }
-    }
-  }
-
-  function updateTtsUI() {
-    if (btnTopTts) {
-      btnTopTts.classList.toggle("playing", isTtsPlaying);
-      const playIcon = btnTopTts.querySelector(".icon-tts-play");
-      const stopIcon = btnTopTts.querySelector(".icon-tts-stop");
-      if (playIcon) playIcon.classList.toggle("hidden", isTtsPlaying);
-      if (stopIcon) stopIcon.classList.toggle("hidden", !isTtsPlaying);
-    }
-    if (topTtsLabel) {
-      topTtsLabel.textContent = isTtsPlaying ? "Durdur" : "Dinle";
-    }
-    if (drawerBtnTts) {
-      drawerBtnTts.classList.toggle("active", isTtsPlaying);
-    }
-    if (drawerTtsTitle) {
-      drawerTtsTitle.textContent = isTtsPlaying ? "Sesli Okumayı Durdur" : "Sesli Oku";
-    }
-    if (drawerTtsSub) {
-      drawerTtsSub.textContent = isTtsPlaying
-        ? `Okunuyor (${state.ttsRate}x hızında)...`
-        : "Ayeti Türkçe sesli dinle";
-    }
-  }
-
-  function stopCurrentAudioElement() {
-    if (currentTtsAudio) {
-      try {
-        currentTtsAudio.onended = null;
-        currentTtsAudio.onerror = null;
-        currentTtsAudio.pause();
-        currentTtsAudio.removeAttribute("src");
-      } catch (e) {}
-      currentTtsAudio = null;
-    }
-  }
-
-  function stopSpeech() {
-    ttsSessionId++;
-    isTtsPlaying = false;
-    ttsQueue = [];
-    ttsCurrentSentenceIdx = 0;
-    stopCurrentAudioElement();
-    if (window.AndroidNative && typeof window.AndroidNative.stopSpeak === "function") {
-      try {
-        window.AndroidNative.stopSpeak();
-      } catch (e) {}
-    }
-    if (synth) {
-      try {
-        synth.cancel();
-      } catch (e) {}
-    }
-    updateTtsUI();
-  }
-
-  window.__onAndroidTtsDone = function (sessionStr, idxStr) {
-    if (Number(sessionStr) !== ttsSessionId || !isTtsPlaying) return;
-    speakSentenceAt(Number(idxStr) + 1);
-  };
-
-  function speakSentenceWithWebSpeech(sentenceIdx, mySession) {
-    if (!isTtsPlaying || mySession !== ttsSessionId) {
-      stopSpeech();
-      return;
-    }
-
-    if (window.AndroidNative && typeof window.AndroidNative.speak === "function") {
-      try {
-        window.AndroidNative.speak(
-          ttsQueue[sentenceIdx],
-          String(state.ttsRate || 1.0),
-          String(mySession),
-          String(sentenceIdx)
-        );
-        return;
-      } catch (e) {}
-    }
-
-    if (!synth) {
-      stopSpeech();
-      return;
-    }
-
-    try {
-      synth.cancel();
-    } catch (e) {}
-
-    let chosenVoice = null;
-    if (turkishVoices.length > 0) {
-      chosenVoice = turkishVoices.find((v) => v.voiceURI === state.ttsVoiceURI) || turkishVoices[0];
-    }
-
-    const isLegacyTolga = chosenVoice && (chosenVoice.name || "").toLowerCase().includes("tolga");
-    const chunkText = isLegacyTolga
-      ? adaptTextForLegacyTolga(ttsQueue[sentenceIdx])
-      : ttsQueue[sentenceIdx];
-
-    const utter = new SpeechSynthesisUtterance(chunkText);
-    utter.lang = "tr-TR";
-    utter.rate = state.ttsRate || 1.0;
-    utter.pitch = 1.0;
-    if (chosenVoice) {
-      utter.voice = chosenVoice;
-    }
-
-    utter.onend = () => {
-      if (mySession !== ttsSessionId || !isTtsPlaying) return;
-      speakSentenceAt(sentenceIdx + 1);
-    };
-
-    utter.onerror = (ev) => {
-      if (ev && (ev.error === "interrupted" || ev.error === "canceled")) return;
-      if (mySession !== ttsSessionId) return;
-      stopSpeech();
-    };
-
-    synth.speak(utter);
-  }
-
-  function speakSentenceAt(sentenceIdx) {
-    if (!isTtsPlaying) return;
-    if (sentenceIdx >= ttsQueue.length) {
-      // Finished reading all sentences of the current verse!
-      if (state.ttsAutoNext && activeSurah && activeVerseIdx + 1 < activeSurah.verses.length) {
-        const nextIdx = activeVerseIdx + 1;
-        const nextSlide = verseFeed.children[nextIdx];
-        if (nextSlide) {
-          activeVerseIdx = nextIdx;
-          state.surahProgress[activeSurah.id] = nextIdx;
-          saveState();
-          updateReaderCounter(activeSurah, nextIdx);
-          nextSlide.scrollIntoView({ behavior: "smooth", block: "start" });
-          setTimeout(() => {
-            if (isTtsPlaying) {
-              speakActiveVerse();
-            }
-          }, 420);
-          return;
-        }
-      }
-      stopSpeech();
-      return;
-    }
-
-    ttsCurrentSentenceIdx = sentenceIdx;
-    const mySession = ++ttsSessionId;
-
-    stopCurrentAudioElement();
-    if (synth) {
-      try {
-        synth.cancel();
-      } catch (e) {}
-    }
-
-    const useGoogleNeural = !state.ttsVoiceURI || state.ttsVoiceURI === GOOGLE_NEURAL_VOICE_URI;
-    if (useGoogleNeural) {
-      const textChunk = ttsQueue[sentenceIdx];
-      const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=tr&client=tw-ob&q=${encodeURIComponent(textChunk)}`;
-      const audio = new Audio();
-      audio.referrerPolicy = "no-referrer";
-      audio.setAttribute("referrerpolicy", "no-referrer");
-      audio.preload = "auto";
-      audio.src = url;
-
-      const rate = state.ttsRate || 1.0;
-      audio.defaultPlaybackRate = rate;
-      audio.playbackRate = rate;
-      if ("preservesPitch" in audio) audio.preservesPitch = true;
-      if ("mozPreservesPitch" in audio) audio.mozPreservesPitch = true;
-      if ("webkitPreservesPitch" in audio) audio.webkitPreservesPitch = true;
-
-      currentTtsAudio = audio;
-
-      audio.onloadedmetadata = () => {
-        if (mySession !== ttsSessionId) return;
-        audio.playbackRate = state.ttsRate || 1.0;
-      };
-
-      audio.onended = () => {
-        if (mySession !== ttsSessionId || !isTtsPlaying) return;
-        currentTtsAudio = null;
-        speakSentenceAt(sentenceIdx + 1);
-      };
-
-      audio.onerror = () => {
-        if (mySession !== ttsSessionId || !isTtsPlaying) return;
-        currentTtsAudio = null;
-        // Fallback seamlessly to Web Speech API if offline
-        speakSentenceWithWebSpeech(sentenceIdx, mySession);
-      };
-
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {
-          if (mySession !== ttsSessionId || !isTtsPlaying) return;
-          currentTtsAudio = null;
-          speakSentenceWithWebSpeech(sentenceIdx, mySession);
-        });
-      }
-      return;
-    }
-
-    speakSentenceWithWebSpeech(sentenceIdx, mySession);
-  }
-
-  function speakActiveVerse() {
-    if (!activeSurah || !activeSurah.verses[activeVerseIdx]) return;
-
-    if (turkishVoices.length === 0) {
-      loadTurkishVoices();
-    }
-
-    const verse = activeSurah.verses[activeVerseIdx];
-    ttsQueue = splitIntoSentences(verse.text);
-    ttsCurrentSentenceIdx = 0;
-    isTtsPlaying = true;
-    updateTtsUI();
-    speakSentenceAt(0);
-  }
-
-  function toggleSpeech() {
-    if (isTtsPlaying) {
-      stopSpeech();
-    } else {
-      speakActiveVerse();
-    }
-  }
-
   function syncDrawerVerseState() {
     if (!drawerVerseActions) return;
     if (currentView === "reader" && activeSurah && activeSurah.verses[activeVerseIdx]) {
@@ -723,7 +242,6 @@
       drawerBtnNote.classList.toggle("active", !!existingNote);
       drawerNoteTitle.textContent = existingNote ? "Notu Düzenle" : "Not Al";
       drawerNoteSub.textContent = existingNote ? existingNote.note.slice(0, 42) : "Bu ayet için tefekkür notu yaz";
-      updateTtsUI();
     } else {
       drawerVerseActions.classList.add("hidden");
     }
@@ -741,9 +259,6 @@
 
   // ==================== NAVIGATION ====================
   function navigateTo(viewName, pushHistory = true) {
-    if (viewName !== "reader" && isTtsPlaying) {
-      stopSpeech();
-    }
     if (pushHistory && currentView !== viewName) {
       viewHistory.push(currentView);
     }
@@ -755,9 +270,6 @@
 
     btnBack.classList.toggle("hidden", viewName === "home");
     btnJumpVerse.classList.add("hidden");
-    if (topAudioControls) {
-      topAudioControls.classList.toggle("hidden", viewName !== "reader");
-    }
     btnSettings.classList.remove("hidden");
 
     if (viewName === "home") {
@@ -1133,15 +645,11 @@
           if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
             const idx = Number(entry.target.dataset.idx);
             if (!Number.isNaN(idx) && activeSurah) {
-              const changed = idx !== activeVerseIdx;
               activeVerseIdx = idx;
               state.surahProgress[activeSurah.id] = idx;
               saveState();
               updateReaderCounter(activeSurah, idx);
               if (idx > 0) swipeHint.classList.add("fade-out");
-              if (changed && isTtsPlaying) {
-                speakActiveVerse();
-              }
             }
           }
         });
@@ -1604,54 +1112,6 @@
     btnCloseSettings.addEventListener("click", () => toggleSettings(false));
     settingsBackdrop.addEventListener("click", () => toggleSettings(false));
 
-    // Audio / TTS Event Listeners
-    if (btnTopTts) {
-      btnTopTts.addEventListener("click", () => toggleSpeech());
-    }
-    if (btnTopSpeed) {
-      const cycleRates = [0.75, 1.0, 1.25, 1.5];
-      btnTopSpeed.addEventListener("click", () => {
-        const curIdx = cycleRates.findIndex((r) => Math.abs(r - state.ttsRate) < 0.06);
-        const nextRate = cycleRates[(curIdx + 1) % cycleRates.length];
-        applyTtsRate(nextRate, true);
-      });
-    }
-    if (drawerBtnTts) {
-      drawerBtnTts.addEventListener("click", () => {
-        toggleSpeech();
-      });
-    }
-    if (btnRateDecrease) {
-      btnRateDecrease.addEventListener("click", () => applyTtsRate((state.ttsRate || 1.0) - 0.1, true));
-    }
-    if (btnRateIncrease) {
-      btnRateIncrease.addEventListener("click", () => applyTtsRate((state.ttsRate || 1.0) + 0.1, true));
-    }
-    if (ttsRateSlider) {
-      ttsRateSlider.addEventListener("input", (e) => applyTtsRate(Number(e.target.value), false));
-    }
-    speedPresetBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        applyTtsRate(Number(btn.dataset.rate), true);
-      });
-    });
-    if (chkTtsAutonext) {
-      chkTtsAutonext.addEventListener("change", (e) => {
-        state.ttsAutoNext = e.target.checked;
-        saveState();
-      });
-    }
-    if (ttsVoiceSelect) {
-      ttsVoiceSelect.addEventListener("change", (e) => {
-        state.ttsVoiceURI = e.target.value;
-        state.ttsVoiceUserPicked = true;
-        saveState();
-        if (isTtsPlaying) {
-          speakSentenceAt(ttsCurrentSentenceIdx);
-        }
-      });
-    }
-
     drawerBtnShare.addEventListener("click", () => {
       if (currentView === "reader" && activeSurah && activeSurah.verses[activeVerseIdx]) {
         toggleSettings(false);
@@ -1963,13 +1423,9 @@
     applyTheme(state.theme);
     applyFontFamily(state.fontFamily);
     applyFontSize(state.fontSize);
-    applyTtsRate(state.ttsRate || 1.0, false);
-    if (chkTtsAutonext) {
-      chkTtsAutonext.checked = state.ttsAutoNext !== false;
-    }
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=13")
+      fetch("quran_data.json?v=14")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {

@@ -15,11 +15,11 @@
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=8" />
   <link rel="shortcut icon" href="favicon.ico?v=8" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8" />
-  <link rel="manifest" href="manifest.json?v=13" />
+  <link rel="manifest" href="manifest.json?v=14" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=14" />
 </head>
 <body>
   <!-- Ambient Background Pattern -->
@@ -51,18 +51,6 @@
           <span id="reader-counter-pill">1 / 7</span>
         </button>
 
-        <!-- Quick Audio Play/Stop Button in Top Bar (visible in Reader view) -->
-        <div class="top-audio-controls hidden" id="top-audio-controls">
-          <button class="tts-play-pill" id="btn-top-tts" type="button" aria-label="Ayeti Sesli Oku / Durdur" title="Ayeti Sesli Oku / Durdur">
-            <svg class="icon-tts-play" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="6 4 20 12 6 20 6 4"></polygon>
-            </svg>
-            <svg class="icon-tts-stop hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="6" y="6" width="12" height="12" rx="2"></rect>
-            </svg>
-          </button>
-        </div>
-
         <!-- Menu & Settings Button (Top Right Corner) -->
         <button class="icon-btn settings-btn" id="btn-settings" aria-label="Menü ve Ayarlar" title="Menü ve Ayarlar">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -74,7 +62,7 @@
       </div>
     </header>
 
-    <!-- SIDE DRAWER (Slides in from right: Sesli Oku, Paylaş, Kaydet, Not Al + Görünüm ve Okuma Ayarları) -->
+    <!-- SIDE DRAWER (Slides in from right: Paylaş, Kaydet, Not Al + Görünüm ve Okuma Ayarları) -->
     <div class="settings-backdrop hidden" id="settings-backdrop"></div>
     <aside class="settings-popover hidden" id="settings-popover" aria-label="Menü ve Uygulama Ayarları">
       <div class="settings-header">
@@ -89,20 +77,6 @@
           <span class="font-size-badge" id="drawer-verse-badge">1. Âyet</span>
         </div>
         <div class="drawer-actions-list">
-          <button class="drawer-action-btn" id="drawer-btn-tts" type="button">
-            <span class="drawer-action-icon" id="drawer-tts-icon-wrap">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-              </svg>
-            </span>
-            <div class="drawer-action-text">
-              <strong id="drawer-tts-title">Sesli Oku</strong>
-              <span id="drawer-tts-sub">Ayeti Türkçe sesli dinle</span>
-            </div>
-          </button>
-
           <button class="drawer-action-btn" id="drawer-btn-share" type="button">
             <span class="drawer-action-icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -147,35 +121,6 @@
         <div class="drawer-divider"></div>
       </div>
 
-      <!-- Sesli Okuma ve Hız Ayarları -->
-      <div class="drawer-section-heading">Sesli Okuma Ayarları</div>
-      <div class="setting-group">
-        <div class="setting-label-row">
-          <label class="setting-label" style="margin-bottom:0;">Okuma Hızı</label>
-          <span class="font-size-badge" id="tts-rate-label">Normal (1.0x)</span>
-        </div>
-        <div class="font-controls-row" style="margin-top:8px;">
-          <button class="font-step-btn" id="btn-rate-decrease" type="button" title="Yavaşlat">−</button>
-          <input type="range" id="tts-rate-slider" min="0.6" max="1.8" step="0.05" value="1.0" aria-label="Sesli okuma hızı" />
-          <button class="font-step-btn" id="btn-rate-increase" type="button" title="Hızlandır">+</button>
-        </div>
-        <div class="speed-presets-grid">
-          <button class="speed-preset-btn" data-rate="0.75" type="button">0.75x</button>
-          <button class="speed-preset-btn active" data-rate="1" type="button">1.0x</button>
-          <button class="speed-preset-btn" data-rate="1.25" type="button">1.25x</button>
-          <button class="speed-preset-btn" data-rate="1.5" type="button">1.5x</button>
-        </div>
-        <label class="auto-next-toggle">
-          <input type="checkbox" id="chk-tts-autonext" checked />
-          <span>Ayet bitince otomatik sıradaki ayeti oku</span>
-        </label>
-        <div class="voice-select-wrap hidden" id="voice-select-wrap">
-          <label class="setting-label" for="tts-voice-select" style="margin-top:10px; margin-bottom:4px;">Türkçe Seslendirici</label>
-          <select id="tts-voice-select" class="voice-select"></select>
-        </div>
-      </div>
-
-      <div class="drawer-divider"></div>
       <div class="drawer-section-heading">Görünüm ve Okuma Ayarları</div>
 
       <!-- Theme Switcher -->
@@ -533,7 +478,7 @@
 
   </div>
 
-  <script src="quran_data.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="quran_data.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

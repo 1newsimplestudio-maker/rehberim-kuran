@@ -20,7 +20,6 @@
   let focusIdx = 0;
   let lastFocusedTextarea = null;
   let saveTimer = null;
-  let activeAudio = null;
 
   const baselineById = {};
   BASELINE_DATA.forEach((s) => {
@@ -453,7 +452,6 @@
           <span class="status-tag ${statusClass}">${statusLabel}</span>
         </div>
         <div class="verse-card-tools">
-          <button type="button" class="mini-btn btn-tts-test" title="Sesli Dinle">🔊 Dinle</button>
           <button type="button" class="mini-btn btn-preview-card" title="Mobil Kart Önizleme">👁 Önizle</button>
           ${canSplit ? '<button type="button" class="mini-btn btn-split-verse" title="Birleşik âyetleri ayrı kartlara böl">✂ Ayır</button>' : ""}
           <button type="button" class="mini-btn btn-insert-after" title="Altına yeni âyet kartı ekle">+ Ekle</button>
@@ -534,10 +532,6 @@
       if (nextState) {
         showToast(`${surah.name} ${verse.verseNumber}. âyet doğrulandı ✓`);
       }
-    });
-
-    card.querySelector(".btn-tts-test").addEventListener("click", () => {
-      speakTestVerse(textarea.value);
     });
 
     card.querySelector(".btn-preview-card").addEventListener("click", () => {
@@ -711,39 +705,6 @@
       frag.appendChild(buildVerseCardElement(surah, verse, idx, false));
     });
     versesWorkspace.appendChild(frag);
-  }
-
-  // ==================== TTS TEST INSIDE ADMIN ====================
-  function speakTestVerse(text) {
-    if (activeAudio) {
-      activeAudio.pause();
-      activeAudio = null;
-    }
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    const clean = (text || "")
-      .replace(/[“”"«»]/g, "")
-      .replace(/\(\s*/g, ", ")
-      .replace(/\s*\)/g, ", ")
-      .replace(/Â/g, "â")
-      .replace(/Î/g, "î")
-      .replace(/Û/g, "û")
-      .trim();
-    if (!clean) return;
-
-    const snippet = clean.slice(0, 170);
-    const audio = new Audio();
-    audio.referrerPolicy = "no-referrer";
-    audio.src = `https://translate.google.com/translate_tts?ie=UTF-8&tl=tr&client=tw-ob&q=${encodeURIComponent(snippet)}`;
-    activeAudio = audio;
-    audio.play().catch(() => {
-      if ("speechSynthesis" in window) {
-        const u = new SpeechSynthesisUtterance(snippet);
-        u.lang = "tr-TR";
-        window.speechSynthesis.speak(u);
-      }
-    });
   }
 
   // ==================== SPECIAL CHARACTER INSERTION ====================
