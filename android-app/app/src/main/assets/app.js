@@ -1166,7 +1166,7 @@
     if (btnForceRefresh) {
       btnForceRefresh.addEventListener("click", () => {
         if (!window.location.protocol.startsWith("http")) {
-          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "18") + " kullanılıyor");
+          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "19") + " kullanılıyor");
           return;
         }
         showToast("Güncelleme kontrol ediliyor...");
@@ -1473,7 +1473,7 @@
     applyFontSize(state.fontSize);
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=18")
+      fetch("quran_data.json?v=19")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
@@ -1491,6 +1491,38 @@
     }
   }
 
+  function runSplashIntro() {
+    const splashEl = document.getElementById("splash-screen");
+    const appShellEl = document.getElementById("app-shell");
+    if (!splashEl) {
+      document.documentElement.classList.remove("splash-pending");
+      return;
+    }
+
+    let finished = false;
+    const finishSplash = () => {
+      if (finished) return;
+      finished = true;
+      document.documentElement.classList.remove("splash-pending");
+      splashEl.classList.add("is-exiting");
+      if (appShellEl) {
+        appShellEl.classList.add("app-reveal");
+        setTimeout(() => appShellEl.classList.remove("app-reveal"), 950);
+      }
+      setTimeout(() => {
+        splashEl.classList.add("is-done");
+      }, 700);
+    };
+
+    const duration = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 450 : 2000;
+    const timer = setTimeout(finishSplash, duration);
+    splashEl.addEventListener("click", () => {
+      clearTimeout(timer);
+      finishSplash();
+    });
+  }
+
   init();
+  runSplashIntro();
 })();
 

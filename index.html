@@ -17,7 +17,19 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "18";
+      window.APP_BUILD_VERSION = "19";
+      try {
+        var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
+        if (rawState) {
+          var parsedState = JSON.parse(rawState);
+          if (parsedState && parsedState.theme === "dark") {
+            document.documentElement.setAttribute("data-theme", "dark");
+            var metaTheme = document.getElementById("meta-theme-color");
+            if (metaTheme) metaTheme.setAttribute("content", "#0B1512");
+          }
+        }
+      } catch (e) {}
+      document.documentElement.classList.add("splash-pending");
       if (!window.location.protocol.startsWith("http")) return;
       try {
         fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
@@ -39,13 +51,44 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=18" />
+  <link rel="manifest" href="manifest.json?v=19" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
+  <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
+  <div class="splash-screen" id="splash-screen" aria-hidden="true">
+    <div class="splash-aura"></div>
+    <div class="splash-stage">
+      <div class="splash-emblem-wrap">
+        <div class="splash-ring splash-ring-outer"></div>
+        <div class="splash-ring splash-ring-inner"></div>
+        <div class="splash-logo-card">
+          <svg class="splash-logo-svg" viewBox="0 0 512 512" aria-hidden="true">
+            <defs>
+              <linearGradient id="splashGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#D9B263" />
+                <stop offset="52%" stop-color="#B5883B" />
+                <stop offset="100%" stop-color="#8F6724" />
+              </linearGradient>
+            </defs>
+            <path class="splash-crescent" fill="url(#splashGoldGrad)" d="M 389.6,154.0 A 164,164 0 1,0 389.6,358.0 A 134,134 0 1,1 389.6,154.0 Z" />
+            <polygon class="splash-star" fill="url(#splashGoldGrad)" points="300,173 319,231 380,231 331,267 349,325 300,289 251,325 269,267 220,231 281,231" />
+          </svg>
+          <div class="splash-sheen"></div>
+        </div>
+      </div>
+      <div class="splash-divider"></div>
+      <div class="splash-title">Rehberim: Kur'an</div>
+      <div class="splash-subtitle">Türkçe Kur'an-ı Kerim Meali</div>
+    </div>
+    <svg class="splash-mosque" viewBox="0 0 800 150" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,150 L0,125 L35,125 L35,110 C35,98 50,90 65,90 C80,90 95,98 95,110 L95,125 L125,125 L125,45 L131,20 L137,45 L137,125 L165,125 L165,105 C165,85 190,72 215,72 C240,72 265,85 265,105 L265,125 L285,125 L285,32 L292,5 L299,32 L299,125 L315,125 L315,95 C315,52 355,28 400,28 C445,28 485,52 485,95 L485,125 L501,125 L501,32 L508,5 L515,32 L515,125 L535,125 L535,105 C535,85 560,72 585,72 C610,72 635,85 635,105 L635,125 L663,125 L663,45 L669,20 L675,45 L675,125 L705,125 L705,110 C705,98 720,90 735,90 C750,90 765,98 765,110 L765,125 L800,125 L800,150 Z" fill="currentColor" />
+    </svg>
+  </div>
+
   <!-- Ambient Background Pattern -->
   <div class="ambient-pattern" aria-hidden="true"></div>
 
@@ -235,7 +278,7 @@
               <span class="drawer-action-title">Güncellemeyi Kontrol Et</span>
             </span>
             <span class="drawer-action-meta">
-              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v18</span>
+              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v19</span>
             </span>
           </button>
           <a href="admin.html" class="drawer-action-btn">
@@ -544,7 +587,17 @@
 
   </div>
 
-  <script src="quran_data.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="quran_data.js?v=19"></script>
+  <script src="app.js?v=19"></script>
+  <script>
+    setTimeout(function () {
+      document.documentElement.classList.remove("splash-pending");
+      var s = document.getElementById("splash-screen");
+      if (s && !s.classList.contains("is-exiting") && !s.classList.contains("is-done")) {
+        s.classList.add("is-exiting");
+        setTimeout(function () { s.classList.add("is-done"); }, 700);
+      }
+    }, 3500);
+  </script>
 </body>
 </html>
