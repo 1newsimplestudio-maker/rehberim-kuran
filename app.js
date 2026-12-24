@@ -351,13 +351,16 @@
     // Quick resume banner if user has a surah in progress or read any surah
     const resumeSurah = nextSurah || SURAHS[0];
     const resumeIdx = state.surahProgress[resumeSurah.id] || 0;
-    if (resumeIdx > 0 || readCount > 0) {
+    const hasProgress = resumeIdx > 0 || readCount > 0;
+    if (hasProgress) {
       const vObj = resumeSurah.verses[resumeIdx] || resumeSurah.verses[0];
       quickResumeTarget.textContent = `${resumeSurah.id}. ${resumeSurah.name} Sûresi • ${vObj.verseNumber}. Âyet`;
       btnQuickResume.classList.remove("hidden");
+      homeNextSurahBadge.classList.add("hidden");
       btnQuickResume.onclick = () => openSurahReader(resumeSurah.id);
     } else {
       btnQuickResume.classList.add("hidden");
+      homeNextSurahBadge.classList.remove("hidden");
     }
 
     menuKuranCount.textContent = `${readCount}/114 Sûre Okundu`;
@@ -1163,7 +1166,7 @@
     if (btnForceRefresh) {
       btnForceRefresh.addEventListener("click", () => {
         if (!window.location.protocol.startsWith("http")) {
-          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "17") + " kullanılıyor");
+          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "18") + " kullanılıyor");
           return;
         }
         showToast("Güncelleme kontrol ediliyor...");
@@ -1470,7 +1473,7 @@
     applyFontSize(state.fontSize);
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=17")
+      fetch("quran_data.json?v=18")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
