@@ -1947,6 +1947,16 @@
     });
   }
 
+  function applyAdminLocalOverrides() {
+    try {
+      const ovRaw = localStorage.getItem("rehberim_kuran_admin_overrides_v1");
+      if (!ovRaw || !Array.isArray(SURAHS) || SURAHS.length === 0) return;
+      const ovMap = JSON.parse(ovRaw);
+      if (!ovMap || typeof ovMap !== "object") return;
+      SURAHS = SURAHS.map((s) => (ovMap[s.id] ? ovMap[s.id] : s));
+    } catch (e) {}
+  }
+
   // Initialize App
   function init() {
     loadState();
@@ -1959,18 +1969,20 @@
     }
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=12")
+      fetch("quran_data.json?v=13")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
             window.QURAN_DATA = data;
             SURAHS = data;
+            applyAdminLocalOverrides();
             renderHomeStats();
             if (currentView === "surahs") renderSurahList(true);
           }
         })
         .catch((err) => console.error("Veri yüklenemedi:", err));
     } else {
+      applyAdminLocalOverrides();
       renderHomeStats();
     }
   }
