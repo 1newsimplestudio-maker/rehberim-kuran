@@ -403,44 +403,59 @@
       row.className = `surah-row${isNextUp ? " is-next-up" : ""}${isRead ? " is-read" : ""}`;
       row.dataset.surahId = surah.id;
 
-      let statusBadgeHTML = "";
+      let statusBarHTML = "";
       if (isNextUp) {
-        statusBadgeHTML = `
-          <span class="continue-reading-badge">
-            Okumaya Devam Et${partialVerseNum ? ` • ${partialVerseNum}. Âyet` : ""}
-          </span>
+        statusBarHTML = `
+          <button class="surah-row-status next-up" type="button">
+            <span class="status-left-label">
+              <span class="status-dot"></span>
+              <span>Okumaya Devam Et</span>
+            </span>
+            <span class="status-verse-hint">${partialVerseNum ? `${partialVerseNum}. Âyet →` : "Başla →"}</span>
+          </button>
         `;
       } else if (hasPartial) {
-        statusBadgeHTML = `
-          <span class="partial-progress-badge">
-            Kaldığın: ${partialVerseNum}. Âyet
-          </span>
+        statusBarHTML = `
+          <button class="surah-row-status partial" type="button">
+            <span class="status-left-label">
+              <span class="status-dot"></span>
+              <span>Kaldığın Yer</span>
+            </span>
+            <span class="status-verse-hint">${partialVerseNum}. Âyet →</span>
+          </button>
         `;
       }
 
       row.innerHTML = `
-        <button class="surah-row-main" type="button" aria-label="${surah.id}. ${surah.name} Sûresini Aç">
-          <div class="surah-num-star">${surah.id}</div>
-          <div class="surah-info">
-            <div class="surah-title-line">
+        <div class="surah-row-top">
+          <button class="surah-row-main" type="button" aria-label="${surah.id}. ${surah.name} Sûresini Aç">
+            <div class="surah-num-star">${surah.id}</div>
+            <div class="surah-info">
               <span class="surah-name">${surah.name} Sûresi</span>
-              ${statusBadgeHTML}
+              <div class="surah-meta-sub">${surah.revelationType} • ${surah.totalVerses} Âyet</div>
             </div>
-            <div class="surah-meta-sub">${surah.revelationType} • ${surah.totalVerses} Âyet</div>
-          </div>
-        </button>
-        <button class="mark-read-btn ${isRead ? "checked" : ""}" type="button" title="${isRead ? "Okundu işaretini kaldır" : "Okundu olarak işaretle"}">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-          <span>${isRead ? "Okundu" : "Okundu İşaretle"}</span>
-        </button>
+          </button>
+          <button class="mark-read-btn ${isRead ? "checked" : ""}" type="button" title="${isRead ? "Okundu işaretini kaldır" : "Okundu olarak işaretle"}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>${isRead ? "Okundu" : "Okundu İşaretle"}</span>
+          </button>
+        </div>
+        ${statusBarHTML}
       `;
 
       const mainBtn = row.querySelector(".surah-row-main");
       mainBtn.addEventListener("click", () => {
         openSurahReader(surah.id);
       });
+
+      const statusBtn = row.querySelector(".surah-row-status");
+      if (statusBtn) {
+        statusBtn.addEventListener("click", () => {
+          openSurahReader(surah.id);
+        });
+      }
 
       const markBtn = row.querySelector(".mark-read-btn");
       markBtn.addEventListener("click", (e) => {
@@ -1420,7 +1435,7 @@
     applyFontSize(state.fontSize);
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=15")
+      fetch("quran_data.json?v=16")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
