@@ -1177,6 +1177,23 @@ html, body {
   scrollbar-width: none;
 }
 
+@media (pointer: fine) {
+  .verse-feed {
+    cursor: grab;
+  }
+
+  .verse-feed.is-dragging,
+  .verse-feed.is-dragging * {
+    cursor: grabbing !important;
+    user-select: none !important;
+  }
+}
+
+.verse-feed.is-dragging {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+
 .verse-feed::-webkit-scrollbar {
   display: none;
 }

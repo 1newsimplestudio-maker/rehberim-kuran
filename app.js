@@ -1803,6 +1803,15 @@
       }
     });
 
+    function scrollToVerseIndex(idx) {
+      if (!activeSurah || !verseFeed) return;
+      const clamped = Math.max(0, Math.min(verseFeed.children.length - 1, idx));
+      const targetSlide = verseFeed.children[clamped];
+      if (targetSlide) {
+        targetSlide.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
     // Keyboard support for vertical reader
     window.addEventListener("keydown", (e) => {
       if (currentView !== "reader" || !activeSurah) return;
@@ -1810,14 +1819,126 @@
 
       if (e.key === "ArrowDown" || e.key === "PageDown") {
         e.preventDefault();
-        const nextSlide = verseFeed.children[activeVerseIdx + 1];
-        if (nextSlide) nextSlide.scrollIntoView({ behavior: "smooth", block: "start" });
+        scrollToVerseIndex(activeVerseIdx + 1);
       } else if (e.key === "ArrowUp" || e.key === "PageUp") {
         e.preventDefault();
-        const prevSlide = verseFeed.children[activeVerseIdx - 1];
-        if (prevSlide) prevSlide.scrollIntoView({ behavior: "smooth", block: "start" });
+        scrollToVerseIndex(activeVerseIdx - 1);
       }
     });
+
+    // Mouse Wheel support for vertical reader (1 notch = 1 verse smoothly)
+    let wheelAccum = 0;
+    let wheelLockedUntil = 0;
+    verseFeed.addEventListener(
+      "wheel",
+      (e) => {
+        if (currentView !== "reader" || !activeSurah) return;
+        if (!noteModal.classList.contains("hidden") || !shareModal.classList.contains("hidden") || !jumpModal.classList.contains("hidden")) return;
+        if (Math.abs(e.deltaY) < 1) return;
+
+        // Allow inner scroll if a very long verse overflows its inner container
+        const innerBox = e.target.closest ? e.target.closest(".verse-center-content") : null;
+        if (innerBox && innerBox.scrollHeight > innerBox.clientHeight + 2) {
+          const atTop = innerBox.scrollTop <= 1;
+          const atBottom = innerBox.scrollTop + innerBox.clientHeight >= innerBox.scrollHeight - 2;
+          if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atBottom)) {
+            return;
+          }
+        }
+
+        e.preventDefault();
+        const now = Date.now();
+        if (now < wheelLockedUntil) return;
+
+        wheelAccum += e.deltaY;
+        if (Math.abs(wheelAccum) >= 24) {
+          const dir = wheelAccum > 0 ? 1 : -1;
+          wheelAccum = 0;
+          wheelLockedUntil = now + 320;
+          scrollToVerseIndex(activeVerseIdx + dir);
+        }
+      },
+      { passive: false }
+    );
+
+    // Mouse Drag-to-Swipe support (click & drag up/down with left mouse button)
+    let isMouseDown = false;
+    let isMouseDragging = false;
+    let dragStartY = 0;
+    let dragStartScrollTop = 0;
+    let dragStartTime = 0;
+    let dragLastDeltaY = 0;
+    let suppressNextClick = false;
+
+    verseFeed.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      if (currentView !== "reader" || !activeSurah) return;
+      if (e.target.closest && e.target.closest("button, a, input, select, textarea, .card-top-badge, .verse-note-indicator")) return;
+
+      isMouseDown = true;
+      isMouseDragging = false;
+      dragStartY = e.clientY;
+      dragStartScrollTop = verseFeed.scrollTop;
+      dragStartTime = Date.now();
+      dragLastDeltaY = 0;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isMouseDown) return;
+      const dy = e.clientY - dragStartY;
+      dragLastDeltaY = dy;
+      if (!isMouseDragging && Math.abs(dy) >= 6) {
+        isMouseDragging = true;
+        verseFeed.classList.add("is-dragging");
+        if (window.getSelection) {
+          const sel = window.getSelection();
+          if (sel && sel.removeAllRanges) sel.removeAllRanges();
+        }
+      }
+      if (isMouseDragging) {
+        verseFeed.scrollTop = dragStartScrollTop - dy;
+      }
+    });
+
+    function finishMouseDrag() {
+      if (!isMouseDown) return;
+      const wasDragging = isMouseDragging;
+      const dy = dragLastDeltaY;
+      const elapsed = Date.now() - dragStartTime;
+
+      isMouseDown = false;
+      isMouseDragging = false;
+      verseFeed.classList.remove("is-dragging");
+
+      if (!wasDragging) return;
+      suppressNextClick = true;
+      setTimeout(() => {
+        suppressNextClick = false;
+      }, 60);
+
+      const isQuickFlick = elapsed < 260 && Math.abs(dy) >= 22;
+      if (dy <= -48 || (isQuickFlick && dy < 0)) {
+        scrollToVerseIndex(activeVerseIdx + 1);
+      } else if (dy >= 48 || (isQuickFlick && dy > 0)) {
+        scrollToVerseIndex(activeVerseIdx - 1);
+      } else {
+        scrollToVerseIndex(activeVerseIdx);
+      }
+    }
+
+    window.addEventListener("mouseup", finishMouseDrag);
+    window.addEventListener("blur", finishMouseDrag);
+
+    verseFeed.addEventListener(
+      "click",
+      (e) => {
+        if (suppressNextClick) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
 
     window.addEventListener("resize", () => {
       if (currentView === "reader") {
@@ -1838,7 +1959,7 @@
     }
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=11")
+      fetch("quran_data.json?v=12")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
