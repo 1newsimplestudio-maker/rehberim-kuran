@@ -51,12 +51,17 @@
   }
 
   // Current UI navigation state
-  let currentView = "home"; // 'home' | 'surahs' | 'reader' | 'hadis' | 'saved-verses' | 'saved-notes'
+  let currentView = "home"; // 'home' | 'surahs' | 'reader' | 'hadis' | 'saved-verses' | 'saved-notes' | 'search'
   let viewHistory = [];
   let activeSurah = null;
   let activeVerseIdx = 0;
   let surahFilter = "all";
   let surahSearchQuery = "";
+  let globalSearchQuery = "";
+  let globalSearchResults = [];
+  let globalSearchLimit = 60;
+  let globalSearchTimer = null;
+  let cachedSearchIndex = null;
   let readerObserver = null;
   let modalTargetVerse = null; // { surah, verse, idx }
 
@@ -64,6 +69,8 @@
   const htmlEl = document.documentElement;
   const metaThemeColor = document.getElementById("meta-theme-color");
   const btnBack = document.getElementById("btn-back");
+  const btnOpenSearch = document.getElementById("btn-open-search");
+  const drawerBtnSearch = document.getElementById("drawer-btn-search");
   const headerTitle = document.getElementById("header-title");
   const headerSubtitle = document.getElementById("header-subtitle");
   const btnJumpVerse = document.getElementById("btn-jump-verse");
@@ -119,10 +126,15 @@
   const verseFeed = document.getElementById("verse-feed");
   const swipeHint = document.getElementById("swipe-hint");
 
-  // Saved Views DOM
+  // Saved Views & Search DOM
   const savedVersesContainer = document.getElementById("saved-verses-container");
   const savedNotesContainer = document.getElementById("saved-notes-container");
   const btnHadisBackHome = document.getElementById("btn-hadis-back-home");
+  const globalSearchInput = document.getElementById("global-search-input");
+  const btnClearGlobalSearch = document.getElementById("btn-clear-global-search");
+  const searchStatusRow = document.getElementById("search-status-row");
+  const searchStatusText = document.getElementById("search-status-text");
+  const searchResultsContainer = document.getElementById("search-results-container");
 
   // Modals DOM
   const noteModal = document.getElementById("note-modal");
@@ -278,6 +290,7 @@
 
     btnBack.classList.toggle("hidden", viewName === "home");
     btnJumpVerse.classList.add("hidden");
+    if (btnOpenSearch) btnOpenSearch.classList.toggle("hidden", viewName === "search");
     btnSettings.classList.remove("hidden");
 
     if (viewName === "home") {
@@ -303,6 +316,10 @@
       headerTitle.textContent = "Kaydedilen Notlar";
       headerSubtitle.textContent = `${Object.keys(state.savedNotes).length} Kayıtlı Tefekkür Notu`;
       renderSavedNotes();
+    } else if (viewName === "search") {
+      headerTitle.textContent = "Âyet / Kelime Ara";
+      headerSubtitle.textContent = "Tüm Kur'an Meali İçinde Arama";
+      renderSearchView();
     }
   }
 
@@ -397,11 +414,24 @@
     });
 
     if (filtered.length === 0) {
-      surahListContainer.innerHTML = `
-        <div class="empty-state-center" style="padding:48px 16px;">
-          <p class="empty-state-desc">Aramanızla eşleşen sûre bulunamadı.</p>
-        </div>
-      `;
+      const trimmedQ = surahSearchQuery.trim();
+      surahListContainer.innerHTML = "";
+      const emptyWrap = document.createElement("div");
+      emptyWrap.className = "empty-state-center";
+      emptyWrap.style.padding = "44px 16px";
+      const msg = document.createElement("p");
+      msg.className = "empty-state-desc";
+      msg.textContent = "Aramanızla eşleşen sûre bulunamadı.";
+      emptyWrap.appendChild(msg);
+      if (trimmedQ.length >= 2) {
+        const searchBtn = document.createElement("button");
+        searchBtn.type = "button";
+        searchBtn.className = "secondary-pill-btn";
+        searchBtn.textContent = `Tüm âyetlerde “${trimmedQ}” ara →`;
+        searchBtn.addEventListener("click", () => openSearchView(trimmedQ));
+        emptyWrap.appendChild(searchBtn);
+      }
+      surahListContainer.appendChild(emptyWrap);
       return;
     }
 
@@ -1141,7 +1171,7 @@
     if (btnForceRefresh) {
       btnForceRefresh.addEventListener("click", () => {
         if (!window.location.protocol.startsWith("http")) {
-          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "20") + " kullanılıyor");
+          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "21") + " kullanılıyor");
           return;
         }
         showToast("Güncelleme kontrol ediliyor...");
@@ -1167,6 +1197,42 @@
       });
     }
     fontSizeSlider.addEventListener("input", (e) => applyFontSize(Number(e.target.value)));
+
+    // Global Verse Search triggers
+    if (btnOpenSearch) {
+      btnOpenSearch.addEventListener("click", () => openSearchView());
+    }
+    if (drawerBtnSearch) {
+      drawerBtnSearch.addEventListener("click", () => {
+        toggleSettings(false);
+        openSearchView();
+      });
+    }
+    if (globalSearchInput) {
+      globalSearchInput.addEventListener("input", (e) => {
+        globalSearchQuery = e.target.value;
+        if (btnClearGlobalSearch) {
+          btnClearGlobalSearch.classList.toggle("hidden", globalSearchQuery.trim().length === 0);
+        }
+        clearTimeout(globalSearchTimer);
+        globalSearchTimer = setTimeout(() => {
+          globalSearchLimit = 60;
+          executeGlobalSearch();
+        }, 140);
+      });
+    }
+    if (btnClearGlobalSearch) {
+      btnClearGlobalSearch.addEventListener("click", () => {
+        globalSearchQuery = "";
+        if (globalSearchInput) {
+          globalSearchInput.value = "";
+          globalSearchInput.focus();
+        }
+        btnClearGlobalSearch.classList.add("hidden");
+        globalSearchLimit = 60;
+        executeGlobalSearch();
+      });
+    }
 
     // Home Menu Buttons
     btnGoSurahs.addEventListener("click", () => navigateTo("surahs"));
@@ -1430,6 +1496,368 @@
     });
   }
 
+  // ==================== FULL QURAN VERSE SEARCH ====================
+  const TR_SEARCH_SUGGESTIONS = ["sabır", "şükür", "rahmet", "huzur", "dua", "merhamet", "tevbe"];
+
+  function normalizeTrStrict(str) {
+    return String(str || "")
+      .toLocaleLowerCase("tr-TR")
+      .replace(/[â]/g, "a")
+      .replace(/[î]/g, "i")
+      .replace(/[û]/g, "u");
+  }
+
+  function normalizeTrFold(str) {
+    return normalizeTrStrict(str)
+      .replace(/ı/g, "i")
+      .replace(/ğ/g, "g")
+      .replace(/ü/g, "u")
+      .replace(/ş/g, "s")
+      .replace(/ö/g, "o")
+      .replace(/ç/g, "c")
+      .replace(/[^\p{L}\p{N}\s:]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function escapeRegExp(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function buildTurkishTokenRegex(tokens) {
+    const classMap = {
+      a: "[aâAÂ]",
+      e: "[eE]",
+      i: "[iİıIîÎ]",
+      ı: "[ıIiİîÎ]",
+      g: "[gğGĞ]",
+      ğ: "[ğgĞG]",
+      u: "[uüûUÜÛ]",
+      ü: "[üuÜUûÛ]",
+      s: "[sşSŞ]",
+      ş: "[şsŞS]",
+      o: "[oöOÖ]",
+      ö: "[öoÖO]",
+      c: "[cçCÇ]",
+      ç: "[çcÇC]"
+    };
+    const patterns = tokens
+      .filter((t) => t.length >= 2)
+      .map((token) =>
+        Array.from(normalizeTrStrict(token))
+          .map((ch) => classMap[ch] || escapeRegExp(ch))
+          .join("")
+      );
+    if (patterns.length === 0) return null;
+    return new RegExp(`(${patterns.join("|")})`, "g");
+  }
+
+  function ensureSearchIndex() {
+    if (cachedSearchIndex && cachedSearchIndex.sourceRef === SURAHS) {
+      return cachedSearchIndex.items;
+    }
+    const items = [];
+    for (let sIdx = 0; sIdx < SURAHS.length; sIdx++) {
+      const surah = SURAHS[sIdx];
+      const surahStrict = normalizeTrStrict(surah.name);
+      const surahFold = normalizeTrFold(surah.name);
+      for (let vIdx = 0; vIdx < surah.verses.length; vIdx++) {
+        const verse = surah.verses[vIdx];
+        items.push({
+          surahId: surah.id,
+          surahName: surah.name,
+          surahStrict,
+          surahFold,
+          verseNumber: verse.verseNumber,
+          verseIdx: vIdx,
+          text: verse.text,
+          strictText: normalizeTrStrict(verse.text),
+          foldText: normalizeTrFold(verse.text)
+        });
+      }
+    }
+    cachedSearchIndex = { sourceRef: SURAHS, items };
+    return items;
+  }
+
+  function parseVerseRefQuery(raw) {
+    const numMatch = raw.trim().match(/^(\d{1,3})\s*[:./\s]\s*(\d{1,3})$/);
+    if (numMatch) {
+      return { surahId: Number(numMatch[1]), verseNum: String(Number(numMatch[2])) };
+    }
+    const nameMatch = raw.trim().match(/^([^\d:./]+?)\s+(\d{1,3})$/);
+    if (nameMatch) {
+      return { surahQueryFold: normalizeTrFold(nameMatch[1]), verseNum: String(Number(nameMatch[2])) };
+    }
+    return null;
+  }
+
+  function findVerseSearchMatches(rawQuery) {
+    const q = String(rawQuery || "").trim();
+    if (!q) return { mode: "empty", matches: [] };
+
+    const index = ensureSearchIndex();
+    const refParsed = parseVerseRefQuery(q);
+    const directMatches = [];
+    const seenKeys = new Set();
+
+    if (refParsed) {
+      for (let i = 0; i < index.length; i++) {
+        const item = index[i];
+        const verseNumStr = String(item.verseNumber);
+        const verseMatch =
+          verseNumStr === refParsed.verseNum ||
+          verseNumStr.split(",").map((p) => p.trim()).includes(refParsed.verseNum);
+        if (!verseMatch) continue;
+        const surahMatch = refParsed.surahId
+          ? item.surahId === refParsed.surahId
+          : (item.surahFold.includes(refParsed.surahQueryFold) ||
+             item.surahFold.replace(/\s+/g, "").includes(refParsed.surahQueryFold.replace(/\s+/g, "")));
+        if (surahMatch) {
+          const key = `${item.surahId}:${item.verseIdx}`;
+          seenKeys.add(key);
+          directMatches.push({ item, isDirectRef: true, score: 1000 });
+        }
+      }
+    }
+
+    const qStrict = normalizeTrStrict(q);
+    const qFold = normalizeTrFold(q);
+    const foldTokens = qFold.split(" ").filter((t) => t.length >= 2);
+    const strictTokens = qStrict.split(/\s+/).filter((t) => t.length >= 2);
+
+    const textMatches = [];
+    if (foldTokens.length > 0 && !refParsed) {
+      for (let i = 0; i < index.length; i++) {
+        const item = index[i];
+        let allFoldMatch = true;
+        for (let t = 0; t < foldTokens.length; t++) {
+          if (!item.foldText.includes(foldTokens[t])) {
+            allFoldMatch = false;
+            break;
+          }
+        }
+        if (!allFoldMatch) continue;
+
+        let score = 10;
+        if (item.foldText.includes(qFold)) score += 30;
+        if (item.strictText.includes(qStrict)) score += 50;
+        else if (strictTokens.every((st) => item.strictText.includes(st))) score += 20;
+
+        const key = `${item.surahId}:${item.verseIdx}`;
+        if (!seenKeys.has(key)) {
+          textMatches.push({ item, isDirectRef: false, score });
+        }
+      }
+      textMatches.sort((a, b) => b.score - a.score || a.item.surahId - b.item.surahId || a.item.verseIdx - b.item.verseIdx);
+    }
+
+    const combined = directMatches.concat(textMatches);
+    return {
+      mode: combined.length === 0 && !refParsed && foldTokens.length === 0 ? "too-short" : "results",
+      matches: combined,
+      highlightTokens: refParsed ? [] : (strictTokens.length > 0 ? strictTokens : foldTokens)
+    };
+  }
+
+  function appendHighlightedText(parentEl, text, regex) {
+    if (!regex) {
+      parentEl.textContent = text;
+      return;
+    }
+    regex.lastIndex = 0;
+    let lastIndex = 0;
+    let match;
+    let guard = 0;
+    while ((match = regex.exec(text)) !== null && guard < 120) {
+      guard++;
+      if (match[0].length === 0) {
+        regex.lastIndex++;
+        continue;
+      }
+      if (match.index > lastIndex) {
+        parentEl.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      }
+      const mark = document.createElement("mark");
+      mark.className = "search-hit";
+      mark.textContent = match[0];
+      parentEl.appendChild(mark);
+      lastIndex = match.index + match[0].length;
+    }
+    if (lastIndex < text.length) {
+      parentEl.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+  }
+
+  function renderSearchView() {
+    if (!globalSearchInput) return;
+    globalSearchInput.value = globalSearchQuery;
+    if (btnClearGlobalSearch) {
+      btnClearGlobalSearch.classList.toggle("hidden", globalSearchQuery.trim().length === 0);
+    }
+    executeGlobalSearch();
+    setTimeout(() => {
+      try {
+        globalSearchInput.focus();
+      } catch (e) {}
+    }, 90);
+  }
+
+  function executeGlobalSearch() {
+    if (!searchResultsContainer) return;
+    const raw = globalSearchQuery.trim();
+    if (!raw) {
+      if (searchStatusRow) searchStatusRow.classList.add("hidden");
+      renderSearchEmptyIntro();
+      return;
+    }
+
+    const { mode, matches, highlightTokens } = findVerseSearchMatches(raw);
+    if (mode === "too-short") {
+      if (searchStatusRow) searchStatusRow.classList.add("hidden");
+      searchResultsContainer.innerHTML = "";
+      const card = document.createElement("div");
+      card.className = "search-intro-card";
+      const p = document.createElement("p");
+      p.className = "search-intro-desc";
+      p.style.marginBottom = "0";
+      p.textContent = "Arama için en az 2 harf yazın veya 2:255 gibi sûre:âyet numarası girin.";
+      card.appendChild(p);
+      searchResultsContainer.appendChild(card);
+      return;
+    }
+
+    globalSearchResults = matches;
+    if (searchStatusRow && searchStatusText) {
+      searchStatusRow.classList.remove("hidden");
+      if (matches.length === 0) {
+        searchStatusText.textContent = "Eşleşen âyet bulunamadı";
+      } else if (matches.length > globalSearchLimit) {
+        searchStatusText.textContent = `${matches.length} âyette bulundu (ilk ${globalSearchLimit} gösteriliyor)`;
+      } else {
+        searchStatusText.textContent = `${matches.length} âyette bulundu`;
+      }
+    }
+
+    searchResultsContainer.innerHTML = "";
+    if (matches.length === 0) {
+      const card = document.createElement("div");
+      card.className = "search-intro-card";
+      const title = document.createElement("h4");
+      title.className = "search-intro-title";
+      title.textContent = "Sonuç Bulunamadı";
+      const p = document.createElement("p");
+      p.className = "search-intro-desc";
+      p.style.marginBottom = "0";
+      p.textContent = `“${raw}” ifadesiyle eşleşen bir âyet bulunamadı. Farklı bir kelime veya 2:255 gibi referans deneyebilirsiniz.`;
+      card.appendChild(title);
+      card.appendChild(p);
+      searchResultsContainer.appendChild(card);
+      return;
+    }
+
+    const highlightRegex = buildTurkishTokenRegex(highlightTokens);
+    const fragment = document.createDocumentFragment();
+    const visible = matches.slice(0, globalSearchLimit);
+
+    visible.forEach(({ item, isDirectRef }) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `search-result-card${isDirectRef ? " is-direct-ref" : ""}`;
+
+      const topRow = document.createElement("div");
+      topRow.className = "search-result-top";
+
+      const refWrap = document.createElement("span");
+      refWrap.className = "search-result-ref";
+      refWrap.textContent = `${item.surahId}. ${item.surahName} Sûresi • ${item.verseNumber}. Âyet`;
+      if (isDirectRef) {
+        const pill = document.createElement("span");
+        pill.className = "search-direct-pill";
+        pill.textContent = "Doğrudan Âyet";
+        refWrap.appendChild(pill);
+      }
+
+      const goSpan = document.createElement("span");
+      goSpan.className = "search-result-go";
+      goSpan.textContent = "Oku ›";
+
+      topRow.appendChild(refWrap);
+      topRow.appendChild(goSpan);
+
+      const textEl = document.createElement("p");
+      textEl.className = "search-result-text";
+      appendHighlightedText(textEl, item.text, highlightRegex);
+
+      card.appendChild(topRow);
+      card.appendChild(textEl);
+
+      card.addEventListener("click", () => {
+        openSurahReader(item.surahId, item.verseIdx);
+      });
+
+      fragment.appendChild(card);
+    });
+
+    if (matches.length > globalSearchLimit) {
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "search-load-more-btn";
+      moreBtn.textContent = `Daha Fazla Göster (Kalan: ${matches.length - globalSearchLimit})`;
+      moreBtn.addEventListener("click", () => {
+        globalSearchLimit += 60;
+        executeGlobalSearch();
+      });
+      fragment.appendChild(moreBtn);
+    }
+
+    searchResultsContainer.appendChild(fragment);
+  }
+
+  function renderSearchEmptyIntro() {
+    searchResultsContainer.innerHTML = "";
+    const card = document.createElement("div");
+    card.className = "search-intro-card";
+
+    const title = document.createElement("h4");
+    title.className = "search-intro-title";
+    title.textContent = "Tüm Kur'an Meali İçinde Ara";
+
+    const desc = document.createElement("p");
+    desc.className = "search-intro-desc";
+    desc.textContent = "İstediğiniz kelimeyi yazabilir veya “2:255”, “Bakara 255” gibi doğrudan sûre ve âyet numarasına gidebilirsiniz.";
+
+    const chipsWrap = document.createElement("div");
+    chipsWrap.className = "search-chips-wrap";
+    TR_SEARCH_SUGGESTIONS.forEach((word) => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "search-chip";
+      chip.textContent = word;
+      chip.addEventListener("click", () => {
+        globalSearchQuery = word;
+        if (globalSearchInput) globalSearchInput.value = word;
+        if (btnClearGlobalSearch) btnClearGlobalSearch.classList.remove("hidden");
+        globalSearchLimit = 60;
+        executeGlobalSearch();
+      });
+      chipsWrap.appendChild(chip);
+    });
+
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(chipsWrap);
+    searchResultsContainer.appendChild(card);
+  }
+
+  function openSearchView(initialQuery) {
+    if (typeof initialQuery === "string") {
+      globalSearchQuery = initialQuery;
+      globalSearchLimit = 60;
+    }
+    navigateTo("search");
+  }
+
   function applyAdminLocalOverrides() {
     try {
       const ovRaw = localStorage.getItem("rehberim_kuran_admin_overrides_v1");
@@ -1437,6 +1865,7 @@
       const ovMap = JSON.parse(ovRaw);
       if (!ovMap || typeof ovMap !== "object") return;
       SURAHS = SURAHS.map((s) => (ovMap[s.id] ? ovMap[s.id] : s));
+      cachedSearchIndex = null;
     } catch (e) {}
   }
 
@@ -1448,15 +1877,17 @@
     applyFontSize(state.fontSize);
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=20")
+      fetch("quran_data.json?v=21")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
             window.QURAN_DATA = data;
             SURAHS = data;
+            cachedSearchIndex = null;
             applyAdminLocalOverrides();
             renderHomeStats();
             if (currentView === "surahs") renderSurahList(true);
+            if (currentView === "search") executeGlobalSearch();
           }
         })
         .catch((err) => console.error("Veri yüklenemedi:", err));
