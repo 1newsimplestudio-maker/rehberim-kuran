@@ -1893,10 +1893,25 @@
     }
     if (btnPushPromptAccept) {
       btnPushPromptAccept.addEventListener("click", async () => {
-        closePushPromptModal();
-        const ok = await enableDailyPushNotifications();
-        if (!ok) {
-          markPushPromptDismissedToday();
+        if (isPushBusy) return;
+        const origText = btnPushPromptAccept.textContent;
+        btnPushPromptAccept.disabled = true;
+        btnPushPromptAccept.textContent = "İzin isteniyor...";
+        try {
+          // Call Notification.requestPermission() BEFORE closing modal / calling history.back()
+          // so Chrome never cancels the permission bubble on history navigation.
+          const ok = await enableDailyPushNotifications();
+          if (ok) {
+            try {
+              localStorage.setItem(PUSH_PROMPT_DISMISSED_DATE_KEY, getTodayDateStamp());
+            } catch (e) {}
+          } else {
+            markPushPromptDismissedToday();
+          }
+          closePushPromptModal();
+        } finally {
+          btnPushPromptAccept.disabled = false;
+          btnPushPromptAccept.textContent = origText;
         }
       });
     }
@@ -2608,7 +2623,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "39"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "40"))
           .then((reg) => {
             try {
               reg.update();
@@ -2772,10 +2787,19 @@
 
     isPushBusy = true;
     try {
-      const permission = await Notification.requestPermission();
+      const permission =
+        Notification.permission === "granted"
+          ? "granted"
+          : await Notification.requestPermission();
       if (permission !== "granted") {
-        updateDailyPushUI(false, "Tarayıcı ayarlarından bildirim izni verin");
-        showToast("Bildirim izni verilmedi");
+        markPushPromptDismissedToday();
+        if (permission === "denied") {
+          updateDailyPushUI(false, "Tarayıcı ayarlarından bildirim izni verin");
+          showToast("Bildirim izni tarayıcıda engelli — adres çubuğundan açabilirsiniz");
+        } else {
+          updateDailyPushUI(false);
+          showToast("Bildirim izni verilmedi");
+        }
         return false;
       }
 
@@ -2788,7 +2812,12 @@
         }
       } catch (e) {}
 
-      const reg = await navigator.serviceWorker.ready;
+      let reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) {
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "40"));
+      }
+      reg = await navigator.serviceWorker.ready;
+
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {
         sub = await reg.pushManager.subscribe({
@@ -2803,13 +2832,14 @@
         body: JSON.stringify({ subscription: sub.toJSON() })
       });
 
-      if (!res.ok) throw new Error("Subscribe failed");
+      if (!res.ok) throw new Error("Subscribe HTTP " + res.status);
       updateDailyPushUI(true);
       showToast("Günlük 09:00 & 21:00 bildirimleri açıldı!");
       return true;
     } catch (e) {
+      console.error("Push subscribe error:", e);
       updateDailyPushUI(false);
-      showToast("Bildirim aboneliği açılamadı, tekrar deneyin");
+      showToast("Bildirim aboneliği açılamadı, lütfen tekrar deneyin");
       return false;
     } finally {
       isPushBusy = false;
@@ -2895,7 +2925,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=39")
+      fetch("quran_data.json?v=40")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
