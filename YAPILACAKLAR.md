@@ -1,4 +1,4 @@
-# Rehberim: Kur'an — Yapılacaklar ve Yayın İş Akışı
+# Rehber Kur'an — Yapılacaklar ve Yayın İş Akışı
 
 > **Güncel Sürüm:** `v42` • Canlı: `https://rehberkuran.pages.dev/` (`main` dalına her push otomatik yayınlanır)
 

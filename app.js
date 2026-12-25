@@ -145,8 +145,6 @@
   const homeProgressFill = document.getElementById("home-progress-fill");
   const homeDailyText = document.getElementById("home-daily-text");
   const homeStreakBadge = document.getElementById("home-streak-badge");
-  const homeNextSurahBadge = document.getElementById("home-next-surah-badge");
-  const btnGoSurahs = document.getElementById("btn-go-surahs");
   const btnQuickResume = document.getElementById("btn-quick-resume");
   const quickResumeTarget = document.getElementById("quick-resume-target");
   const menuTurkceKuran = document.getElementById("menu-turkce-kuran");
@@ -206,17 +204,26 @@
 
   // PWA Install DOM
   const pwaInstallSection = document.getElementById("pwa-install-section");
+  const installCardTitle = document.getElementById("install-card-title");
+  const installCardDesc = document.getElementById("install-card-desc");
   const btnInstallAndroid = document.getElementById("btn-install-android");
   const btnInstallIos = document.getElementById("btn-install-ios");
+  const btnInstallDesktop = document.getElementById("btn-install-desktop");
   const androidInstallSub = document.getElementById("android-install-sub");
+  const desktopInstallSub = document.getElementById("desktop-install-sub");
   const installGuideModal = document.getElementById("install-guide-modal");
+  const installHeroBadge = document.getElementById("install-hero-badge");
+  const installHeroSub = document.getElementById("install-hero-sub");
   const btnCloseInstallModal = document.getElementById("btn-close-install-modal");
   const tabInstallAndroid = document.getElementById("tab-install-android");
   const tabInstallIos = document.getElementById("tab-install-ios");
   const installPanelAndroid = document.getElementById("install-panel-android");
   const installPanelIos = document.getElementById("install-panel-ios");
+  const installPanelDesktop = document.getElementById("install-panel-desktop");
   const installNativeWrap = document.getElementById("install-native-wrap");
+  const installDesktopNativeWrap = document.getElementById("install-desktop-native-wrap");
   const btnNativeInstallTrigger = document.getElementById("btn-native-install-trigger");
+  const btnNativeInstallDesktop = document.getElementById("btn-native-install-desktop");
   let deferredInstallPrompt = null;
 
   const toastEl = document.getElementById("toast");
@@ -433,7 +440,7 @@
     btnSettings.classList.toggle("hidden", viewName === "settings");
 
     if (viewName === "home") {
-      headerTitle.textContent = "Rehberim: Kur'an";
+      headerTitle.textContent = "Rehber Kur'an";
       headerSubtitle.textContent = "Türkçe Meal & Tefekkür";
       renderHomeStats();
     } else if (viewName === "surahs") {
@@ -590,8 +597,6 @@
       homeProgressText.textContent = "Âyetler doğrulama aşamasındadır";
       homeProgressPercent.textContent = "";
       homeProgressFill.style.width = "0%";
-      homeNextSurahBadge.textContent = "Âyetler doğrulama aşamasındadır";
-      homeNextSurahBadge.classList.remove("hidden");
       btnQuickResume.classList.add("hidden");
       menuKuranCount.textContent = "Doğrulama aşamasında";
       menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Ayet Kayıtlı`;
@@ -627,16 +632,6 @@
     }
 
     const nextSurah = getNextSurahToContinue();
-    if (nextSurah) {
-      const savedIdx = state.surahProgress[nextSurah.id] || 0;
-      const savedVerseObj = nextSurah.verses[savedIdx] || nextSurah.verses[0];
-      const vLabel = savedIdx > 0 && savedVerseObj ? ` (${savedVerseObj.verseNumber}. Âyet)` : "";
-      if (readCount === 0 && savedIdx === 0) {
-        homeNextSurahBadge.textContent = `1. Fâtiha Sûresi ile Başla`;
-      } else {
-        homeNextSurahBadge.textContent = `Sıradaki: ${nextSurah.id}. ${nextSurah.name} Sûresi${vLabel}`;
-      }
-    }
 
     // Quick resume banner if user has a surah in progress or read any surah
     const resumeSurah = nextSurah || SURAHS[0];
@@ -646,11 +641,9 @@
       const vObj = resumeSurah.verses[resumeIdx] || resumeSurah.verses[0];
       quickResumeTarget.textContent = `${resumeSurah.id}. ${resumeSurah.name} • ${vObj.verseNumber}. Âyet`;
       btnQuickResume.classList.remove("hidden");
-      homeNextSurahBadge.classList.add("hidden");
       btnQuickResume.onclick = () => openSurahReader(resumeSurah.id);
     } else {
       btnQuickResume.classList.add("hidden");
-      homeNextSurahBadge.classList.remove("hidden");
     }
 
     menuKuranCount.textContent = `${readCount}/114 Sûre Okundu`;
@@ -1613,7 +1606,7 @@
     const badgeSize = 46;
     const badgeRadius = 11;
     const gap = 14;
-    const brandText = "Rehberim: Kur'an";
+    const brandText = "Rehber Kur'an";
 
     ctx.save();
     ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
@@ -1855,7 +1848,6 @@
     });
 
     // Home Menu Buttons
-    btnGoSurahs.addEventListener("click", () => navigateTo("surahs"));
     menuTurkceKuran.addEventListener("click", () => navigateTo("surahs"));
     if (menuArapcaKuran) menuArapcaKuran.addEventListener("click", () => navigateTo("arapca-kuran"));
     menuHadis.addEventListener("click", () => navigateTo("hadis"));
@@ -1905,6 +1897,9 @@
     if (btnInstallIos) {
       btnInstallIos.addEventListener("click", () => openInstallModal("ios"));
     }
+    if (btnInstallDesktop) {
+      btnInstallDesktop.addEventListener("click", () => openInstallModal("desktop"));
+    }
     if (btnCloseInstallModal) {
       btnCloseInstallModal.addEventListener("click", () => closeInstallModal());
     }
@@ -1921,6 +1916,9 @@
     }
     if (btnNativeInstallTrigger) {
       btnNativeInstallTrigger.addEventListener("click", () => triggerNativeInstall());
+    }
+    if (btnNativeInstallDesktop) {
+      btnNativeInstallDesktop.addEventListener("click", () => triggerNativeInstall());
     }
 
     // Daily Web Push Notifications
@@ -2007,7 +2005,7 @@
         const file = new File([blob], "ayet-karti.png", { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: "Rehberim: Kur'an — Ayet Kartı",
+            title: "Rehber Kur'an — Ayet Kartı",
             text,
             files: [file]
           });
@@ -2015,7 +2013,7 @@
         }
         if (navigator.share) {
           await navigator.share({
-            title: "Rehberim: Kur'an — Ayet Kartı",
+            title: "Rehber Kur'an — Ayet Kartı",
             text
           });
           return;
@@ -2583,26 +2581,52 @@
     );
   }
 
+  function getDevicePlatform() {
+    const ua = navigator.userAgent || "";
+    const isIOS =
+      /iPad|iPhone|iPod/i.test(ua) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isIOS) return "ios";
+    if (/Android/i.test(ua)) return "android";
+    return "desktop";
+  }
+
   function switchInstallTab(platform) {
     const isIosTab = platform === "ios";
+    const isDesktopTab = platform === "desktop";
+    const isAndroidTab = !isIosTab && !isDesktopTab;
     if (tabInstallAndroid) {
-      tabInstallAndroid.classList.toggle("active", !isIosTab);
-      tabInstallAndroid.setAttribute("aria-selected", String(!isIosTab));
+      tabInstallAndroid.classList.toggle("active", isAndroidTab);
+      tabInstallAndroid.setAttribute("aria-selected", String(isAndroidTab));
     }
     if (tabInstallIos) {
       tabInstallIos.classList.toggle("active", isIosTab);
       tabInstallIos.setAttribute("aria-selected", String(isIosTab));
     }
-    if (installPanelAndroid) installPanelAndroid.classList.toggle("hidden", isIosTab);
+    if (installPanelAndroid) installPanelAndroid.classList.toggle("hidden", !isAndroidTab);
     if (installPanelIos) installPanelIos.classList.toggle("hidden", !isIosTab);
+    if (installPanelDesktop) installPanelDesktop.classList.toggle("hidden", !isDesktopTab);
+
+    if (installHeroBadge) {
+      installHeroBadge.textContent = isDesktopTab ? "Masaüstü Uygulaması" : "Mobil Uygulama";
+    }
+    if (installHeroSub) {
+      installHeroSub.textContent = isDesktopTab
+        ? "Mağaza gerekmeden saniyeler içinde bilgisayarınıza kurun"
+        : "Mağaza gerekmeden saniyeler içinde telefonunuza kurun";
+    }
   }
 
-  function openInstallModal(platform = "android") {
+  function openInstallModal(platform) {
     if (!installGuideModal) return;
+    const targetPlatform = platform || getDevicePlatform();
     const wasHidden = installGuideModal.classList.contains("hidden");
-    switchInstallTab(platform);
+    switchInstallTab(targetPlatform);
     if (installNativeWrap) {
       installNativeWrap.classList.toggle("hidden", !deferredInstallPrompt);
+    }
+    if (installDesktopNativeWrap) {
+      installDesktopNativeWrap.classList.toggle("hidden", !deferredInstallPrompt);
     }
     installGuideModal.classList.remove("hidden");
     if (wasHidden) pushUiHistoryStep();
@@ -2616,8 +2640,9 @@
   }
 
   async function triggerNativeInstall() {
+    const platform = getDevicePlatform();
     if (!deferredInstallPrompt) {
-      openInstallModal("android");
+      openInstallModal(platform);
       return;
     }
     try {
@@ -2625,12 +2650,13 @@
       const choice = await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
       if (installNativeWrap) installNativeWrap.classList.add("hidden");
+      if (installDesktopNativeWrap) installDesktopNativeWrap.classList.add("hidden");
       if (choice && choice.outcome === "accepted") {
         closeInstallModal();
-        showToast("Uygulama ana ekranınıza ekleniyor...");
+        showToast(platform === "desktop" ? "Uygulama bilgisayarınıza ekleniyor..." : "Uygulama ana ekranınıza ekleniyor...");
       }
     } catch (e) {
-      openInstallModal("android");
+      openInstallModal(platform);
     }
   }
 
@@ -2640,26 +2666,35 @@
       pwaInstallSection.classList.add("hidden");
     }
 
-    // Highlight current mobile platform subtly
-    const ua = navigator.userAgent || "";
-    const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const isAndroid = /Android/i.test(ua);
-    if (btnInstallIos && isIOS) btnInstallIos.classList.add("is-recommended");
-    if (btnInstallAndroid && isAndroid) btnInstallAndroid.classList.add("is-recommended");
+    // Show ONLY the matching device button & text (Desktop vs Android vs iOS)
+    const platform = getDevicePlatform();
+    if (btnInstallAndroid) btnInstallAndroid.classList.toggle("hidden", platform !== "android");
+    if (btnInstallIos) btnInstallIos.classList.toggle("hidden", platform !== "ios");
+    if (btnInstallDesktop) btnInstallDesktop.classList.toggle("hidden", platform !== "desktop");
 
-    // Capture Android/Chromium native install prompt
+    if (platform === "desktop") {
+      if (installCardTitle) installCardTitle.textContent = "Bilgisayarına Uygulama Olarak Ekle";
+      if (installCardDesc) installCardDesc.textContent = "İnternetsiz okuma • Bağımsız pencere • Tek tıkla aç";
+    } else {
+      if (installCardTitle) installCardTitle.textContent = "Telefonuna Uygulama Olarak Ekle";
+      if (installCardDesc) installCardDesc.textContent = "İnternetsiz okuma • Tam ekran • Tek dokunuşla aç";
+    }
+
+    // Capture Android/Desktop Chromium native install prompt
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
       if (androidInstallSub) androidInstallSub.textContent = "Tek Tıkla Yükle";
+      if (desktopInstallSub) desktopInstallSub.textContent = "Tek Tıkla Yükle";
       if (installNativeWrap) installNativeWrap.classList.remove("hidden");
+      if (installDesktopNativeWrap) installDesktopNativeWrap.classList.remove("hidden");
     });
 
     window.addEventListener("appinstalled", () => {
       deferredInstallPrompt = null;
       if (pwaInstallSection) pwaInstallSection.classList.add("hidden");
       closeInstallModal();
-      showToast("Rehberim: Kur'an ana ekranınıza eklendi!");
+      showToast("Rehber Kur'an ana ekranınıza eklendi!");
       // Re-ask push permission when user installs as mobile app (even if dismissed earlier today)
       try {
         localStorage.removeItem(PUSH_PROMPT_DISMISSED_DATE_KEY);
@@ -2676,7 +2711,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "44"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "45"))
           .then((reg) => {
             try {
               reg.update();
@@ -2866,7 +2901,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "44"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "45"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -2977,7 +3012,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=44")
+      fetch("quran_data.json?v=45")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {

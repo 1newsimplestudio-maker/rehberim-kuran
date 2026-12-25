@@ -6,19 +6,19 @@
   <meta name="theme-color" content="#FAF6EE" id="meta-theme-color" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="Kur'an Meali" />
+  <meta name="apple-mobile-web-app-title" content="Rehber Kur'an" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="referrer" content="no-referrer" />
-  <title>Rehberim: Kur'an — Türkçe Kur'an-ı Kerim Meali</title>
+  <title>Rehber Kur'an — Türkçe Kur'an-ı Kerim Meali</title>
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=39" />
   <link rel="shortcut icon" href="favicon.ico?v=39" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "44";
+      window.APP_BUILD_VERSION = "45";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=44" />
+  <link rel="manifest" href="manifest.json?v=45" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=44" />
+  <link rel="stylesheet" href="styles.css?v=45" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -67,12 +67,12 @@
         <div class="splash-ring splash-ring-outer"></div>
         <div class="splash-ring splash-ring-inner"></div>
         <div class="splash-logo-card">
-          <img src="icon-512.png?v=39" alt="Rehberim: Kur'an" class="splash-logo-img" />
+          <img src="icon-512.png?v=39" alt="Rehber Kur'an" class="splash-logo-img" />
           <div class="splash-sheen"></div>
         </div>
       </div>
       <div class="splash-divider"></div>
-      <div class="splash-title">Rehberim: Kur'an</div>
+      <div class="splash-title">Rehber Kur'an</div>
       <div class="splash-subtitle">Türkçe Kur'an-ı Kerim Meali</div>
     </div>
     <svg class="splash-mosque" viewBox="0 0 800 150" preserveAspectRatio="none" aria-hidden="true">
@@ -95,9 +95,9 @@
           </svg>
         </button>
         <div class="brand-title" id="header-title-wrap">
-          <img src="icon-192.png?v=39" alt="Rehberim: Kur'an" class="brand-logo" />
+          <img src="icon-192.png?v=39" alt="Rehber Kur'an" class="brand-logo" />
           <div>
-            <h1 class="app-title" id="header-title">Rehberim: Kur'an</h1>
+            <h1 class="app-title" id="header-title">Rehber Kur'an</h1>
             <p class="app-subtitle" id="header-subtitle">Türkçe Meal &amp; Tefekkür</p>
           </div>
         </div>
@@ -162,26 +162,6 @@
             </svg>
           </div>
 
-          <!-- Primary CTA: Kuran Okumaya Başla -->
-          <button class="primary-start-card" id="btn-go-surahs">
-            <div class="start-card-icon">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-              </svg>
-            </div>
-            <div class="start-card-body">
-              <span class="start-card-badge" id="home-next-surah-badge">1. Fâtiha Sûresi ile Başla</span>
-              <h3 class="start-card-title">Kur'an Okumaya Başla</h3>
-              <p class="start-card-desc">1'den 114'e tüm sûreler • Ayet ayet okuma</p>
-            </div>
-            <div class="start-card-arrow">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 18l6-6-6-6"/>
-              </svg>
-            </div>
-          </button>
-
           <!-- Quick Resume Card (if user has an active surah/verse in progress) -->
           <button class="quick-resume-strip hidden" id="btn-quick-resume">
             <div class="resume-strip-left">
@@ -203,8 +183,7 @@
             </span>
           </button>
 
-          <!-- Main Menu Grid (Türkçe Kuran, Hadis, Kaydedilen Ayetler, Kaydedilen Notlar) -->
-          <div class="menu-section-title">Menüler</div>
+          <!-- Main Menu Grid -->
           <div class="main-menu-grid">
             <!-- Türkçe Kuran -->
             <button class="menu-card" id="menu-turkce-kuran">
@@ -217,6 +196,11 @@
                 <h4>Türkçe Kur'an</h4>
                 <p id="menu-kuran-count">114 Sûre Listesi</p>
               </div>
+              <span class="menu-card-wide-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18l6-6-6-6"/>
+                </svg>
+              </span>
             </button>
 
             <!-- Arapça Kuran -->
@@ -231,6 +215,29 @@
                 <h4>Arapça Kur'an</h4>
                 <p>Çok Yakında Sizlerle</p>
               </div>
+              <span class="menu-card-wide-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18l6-6-6-6"/>
+                </svg>
+              </span>
+            </button>
+
+            <!-- Türkçe Hadis -->
+            <button class="menu-card" id="menu-hadis">
+              <div class="menu-card-icon gold">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a9 9 0 0 0-9 9c0 4.97 4.03 9 9 9a9 9 0 0 0 9-9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"></path>
+                </svg>
+              </div>
+              <div class="menu-card-text">
+                <h4>Türkçe Hadis</h4>
+                <p>Yakında Sizlerle</p>
+              </div>
+              <span class="menu-card-wide-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18l6-6-6-6"/>
+                </svg>
+              </span>
             </button>
 
             <!-- Kaydedilen Ayetler -->
@@ -244,6 +251,11 @@
                 <h4>Kaydedilen Ayetler</h4>
                 <p id="menu-saved-count">0 Ayet Kayıtlı</p>
               </div>
+              <span class="menu-card-wide-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18l6-6-6-6"/>
+                </svg>
+              </span>
             </button>
 
             <!-- Kaydedilen Notlar -->
@@ -259,19 +271,6 @@
               <div class="menu-card-text">
                 <h4>Kaydedilen Notlar</h4>
                 <p id="menu-notes-count">0 Not Kayıtlı</p>
-              </div>
-            </button>
-
-            <!-- Türkçe Hadis -->
-            <button class="menu-card menu-card-wide" id="menu-hadis">
-              <div class="menu-card-icon gold">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 2a9 9 0 0 0-9 9c0 4.97 4.03 9 9 9a9 9 0 0 0 9-9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"></path>
-                </svg>
-              </div>
-              <div class="menu-card-text">
-                <h4>Türkçe Hadis</h4>
-                <p>Yakında Sizlerle</p>
               </div>
               <span class="menu-card-wide-arrow" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -299,40 +298,63 @@
             </div>
           </div>
 
-          <!-- Mobil Uygulama Kurulum Kartı (Android & iPhone PWA) -->
+          <!-- Cihaza Özel Uygulama Kurulum Kartı (Android / iOS / Bilgisayar PWA) -->
           <div class="app-install-section" id="pwa-install-section">
-            <div class="menu-section-title">Mobil Uygulama</div>
             <div class="app-install-card">
               <div class="install-card-head">
                 <div class="install-card-logo">
-                  <img src="icon-192.png?v=39" alt="Rehberim: Kur'an" />
+                  <img src="icon-192.png?v=39" alt="Rehber Kur'an" />
                 </div>
                 <div class="install-card-copy">
-                  <h4>Telefonuna Uygulama Olarak Ekle</h4>
-                  <p>İnternetsiz okuma • Tam ekran • Tek dokunuşla aç</p>
+                  <h4 id="install-card-title">Telefonuna Uygulama Olarak Ekle</h4>
+                  <p id="install-card-desc">İnternetsiz okuma • Tam ekran • Tek dokunuşla aç</p>
                 </div>
               </div>
-              <div class="install-platform-grid">
-                <button type="button" class="install-platform-btn android" id="btn-install-android">
+              <div class="install-platform-grid single-platform">
+                <button type="button" class="install-platform-btn android hidden" id="btn-install-android">
                   <span class="platform-icon-box android" aria-hidden="true">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M17.523 15.341a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm-11.046 0a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.137 8.95A12.15 12.15 0 0 0 12 7.835c-1.85 0-3.59.4-5.137 1.115L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.344-4.103-2.688-7.575-6.118-9.44z"/>
                     </svg>
                   </span>
                   <span class="platform-btn-text">
-                    <strong>Android</strong>
-                    <span id="android-install-sub">Uygulaması</span>
+                    <strong>Android Uygulaması</strong>
+                    <span id="android-install-sub">Hemen Yükle</span>
+                  </span>
+                  <span class="platform-btn-arrow" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
                   </span>
                 </button>
-                <button type="button" class="install-platform-btn ios" id="btn-install-ios">
+
+                <button type="button" class="install-platform-btn ios hidden" id="btn-install-ios">
                   <span class="platform-icon-box ios" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.09-.52 2.72-1.3z"/>
                     </svg>
                   </span>
                   <span class="platform-btn-text">
-                    <strong>iPhone</strong>
-                    <span>Uygulaması</span>
+                    <strong>iOS (iPhone) Uygulaması</strong>
+                    <span>Ana Ekrana Ekle</span>
+                  </span>
+                  <span class="platform-btn-arrow" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                  </span>
+                </button>
+
+                <button type="button" class="install-platform-btn desktop hidden" id="btn-install-desktop">
+                  <span class="platform-icon-box desktop" aria-hidden="true">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="3" width="20" height="14" rx="2.5" ry="2.5"></rect>
+                      <line x1="8" y1="21" x2="16" y2="21"></line>
+                      <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                  </span>
+                  <span class="platform-btn-text">
+                    <strong>Bilgisayara Uygulama Olarak Ekle</strong>
+                    <span id="desktop-install-sub">Masaüstü Uygulaması</span>
+                  </span>
+                  <span class="platform-btn-arrow" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
                   </span>
                 </button>
               </div>
@@ -572,7 +594,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v44</span>
+                <span id="app-version-label" class="settings-version-pill">v45</span>
               </button>
             </div>
           </div>
@@ -695,12 +717,12 @@
           </button>
           <div class="install-hero-app-row">
             <div class="install-hero-icon-wrap">
-              <img src="icon-192.png?v=39" alt="Rehberim: Kur'an" />
+              <img src="icon-192.png?v=39" alt="Rehber Kur'an" />
             </div>
             <div class="install-hero-meta">
-              <span class="install-hero-badge">Mobil Uygulama</span>
-              <h3>Rehberim: Kur'an</h3>
-              <p>Mağaza gerekmeden saniyeler içinde telefonunuza kurun</p>
+              <span class="install-hero-badge" id="install-hero-badge">Mobil Uygulama</span>
+              <h3>Rehber Kur'an</h3>
+              <p id="install-hero-sub">Mağaza gerekmeden saniyeler içinde telefonunuza kurun</p>
             </div>
           </div>
           <div class="install-feature-strip">
@@ -719,7 +741,7 @@
           </div>
         </div>
 
-        <div class="segmented-control cols-2 install-tabs" role="tablist">
+        <div class="segmented-control cols-2 install-tabs hidden" id="install-tabs-bar" role="tablist">
           <button type="button" class="install-tab-btn active" id="tab-install-android" data-install-tab="android" role="tab" aria-selected="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M17.523 15.341a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm-11.046 0a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.137 8.95A12.15 12.15 0 0 0 12 7.835c-1.85 0-3.59.4-5.137 1.115L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.344-4.103-2.688-7.575-6.118-9.44z"/>
@@ -830,15 +852,64 @@
               <div class="install-step-content">
                 <strong class="install-step-heading">Kurulumu tamamlayın</strong>
                 <p class="install-step-text">
-                  Sağ üst köşedeki <strong>“Ekle”</strong> butonuna dokunun. <strong>Rehberim: Kur'an</strong> artık telefonunuzda!
+                  Sağ üst köşedeki <strong>“Ekle”</strong> butonuna dokunun. <strong>Rehber Kur'an</strong> artık telefonunuzda!
                 </p>
               </div>
             </li>
           </ol>
         </div>
 
-        <div class="install-footer-note">
-          Telefonunuzda yer kaplamaz • Tüm notlarınız cihazınızda güvende kalır
+        <!-- DESKTOP INSTALL GUIDE PANEL -->
+        <div class="install-guide-panel hidden" id="install-panel-desktop">
+          <div class="install-native-wrap hidden" id="install-desktop-native-wrap">
+            <button type="button" class="install-native-cta" id="btn-native-install-desktop">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Şimdi Bilgisayara Yükle</span>
+            </button>
+            <p class="install-native-hint">Açılan onay penceresinde <strong>“Yükle”</strong> butonuna tıklamanız yeterlidir.</p>
+            <div class="install-divider"><span>veya tarayıcıdan kurulum</span></div>
+          </div>
+
+          <div class="install-steps-title">Bilgisayar Kurulum Adımları</div>
+          <ol class="install-steps-list">
+            <li class="install-step-item">
+              <span class="install-step-num">1</span>
+              <div class="install-step-content">
+                <strong class="install-step-heading">Yükle simgesine tıklayın</strong>
+                <p class="install-step-text">
+                  Chrome veya Edge adres çubuğunun sağındaki
+                  <span class="install-inline-icon" aria-label="Yükle">⬇</span>
+                  <strong>Yükle</strong> simgesine (veya sağ üst <strong>⋮</strong> menüsüne) tıklayın.
+                </p>
+              </div>
+            </li>
+            <li class="install-step-item">
+              <span class="install-step-num">2</span>
+              <div class="install-step-content">
+                <strong class="install-step-heading">Uygulamayı yükle’yi seçin</strong>
+                <p class="install-step-text">
+                  Açılan pencereden <strong>“Rehber Kur'an uygulamasını yükle”</strong> seçeneğini onaylayın.
+                </p>
+              </div>
+            </li>
+            <li class="install-step-item">
+              <span class="install-step-num">3</span>
+              <div class="install-step-content">
+                <strong class="install-step-heading">Masaüstünden tek tıkla açın</strong>
+                <p class="install-step-text">
+                  <strong>Rehber Kur'an</strong> masaüstünüzde ve görev çubuğunuzda ayrı bir uygulama olarak hazır olacak.
+                </p>
+              </div>
+            </li>
+          </ol>
+        </div>
+
+        <div class="install-footer-note" id="install-footer-note">
+          Cihazınızda yer kaplamaz • Tüm notlarınız güvende kalır
         </div>
       </div>
     </div>
@@ -889,8 +960,8 @@
 
   </div>
 
-  <script src="quran_data.js?v=44"></script>
-  <script src="app.js?v=44"></script>
+  <script src="quran_data.js?v=45"></script>
+  <script src="app.js?v=45"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");

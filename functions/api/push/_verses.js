@@ -415,7 +415,7 @@ export function pickVerseForSlot(slot, now = new Date()) {
   if (slot === "evening") {
     const verse = EVENING_VERSES[dayOfYear % EVENING_VERSES.length];
     return {
-      title: "🌙 Akşam Tefekkürü — Rehberim: Kur'an",
+      title: "🌙 Akşam Tefekkürü — Rehber Kur'an",
       verse
     };
   }
@@ -424,14 +424,14 @@ export function pickVerseForSlot(slot, now = new Date()) {
     const weekIdx = Math.floor(dayOfYear / 7);
     const verse = FRIDAY_VERSES[weekIdx % FRIDAY_VERSES.length];
     return {
-      title: "✨ Hayırlı Cumalar — Rehberim: Kur'an",
+      title: "✨ Hayırlı Cumalar — Rehber Kur'an",
       verse
     };
   }
 
   const verse = MORNING_VERSES[dayOfYear % MORNING_VERSES.length];
   return {
-    title: "☀️ Günün Âyeti — Rehberim: Kur'an",
+    title: "☀️ Günün Âyeti — Rehber Kur'an",
     verse
   };
 }

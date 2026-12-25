@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Rehberim: Kur'an",
-  "short_name": "Kur'an Meali",
+  "name": "Rehber Kur'an",
+  "short_name": "Rehber Kur'an",
   "description": "114 sûre ve tüm âyetleri ayet ayet kaydırarak internetsiz, reklamsız ve huzurlu bir şekilde okuyabileceğiniz Türkçe Kur'an-ı Kerim meali uygulaması.",
   "lang": "tr",
   "dir": "ltr",
@@ -45,7 +45,7 @@
       "sizes": "540x960",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Rehberim: Kur'an ana sayfa ve günlük okuma takibi"
+      "label": "Rehber Kur'an ana sayfa ve günlük okuma takibi"
     },
     {
       "src": "screenshots/mobile-reader.png",
@@ -66,7 +66,7 @@
       "sizes": "1280x720",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Rehberim: Kur'an masaüstü ve tablet önizlemesi"
+      "label": "Rehber Kur'an masaüstü ve tablet önizlemesi"
     }
   ]
 }

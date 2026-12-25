@@ -1,11 +1,11 @@
-const CACHE_NAME = "rehberim-kuran-v44";
+const CACHE_NAME = "rehberim-kuran-v45";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=44",
-  "./app.js?v=44",
-  "./quran_data.js?v=44",
-  "./manifest.json?v=44",
+  "./styles.css?v=45",
+  "./app.js?v=45",
+  "./quran_data.js?v=45",
+  "./manifest.json?v=45",
   "./favicon.png?v=39",
   "./favicon.ico?v=39",
   "./apple-touch-icon.png?v=39",
@@ -96,7 +96,7 @@ self.addEventListener("fetch", (event) => {
 // ==================== WEB PUSH NOTIFICATIONS ====================
 self.addEventListener("push", (event) => {
   let data = {
-    title: "Rehberim: Kur'an",
+    title: "Rehber Kur'an",
     body: "Günün âyetini okumak için dokunun.",
     url: "./",
     tag: "rehberim-kuran-daily"
