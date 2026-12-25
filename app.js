@@ -9,6 +9,9 @@
     theme: "light",
     fontSize: 22,
     fontFamily: "nunito",
+    keepAwake: false,
+    shareTheme: "emerald",
+    shareFormat: "portrait",
     readSurahs: {},       // { [surahId]: true }
     surahProgress: {},    // { [surahId]: verseBlockIndex (0-based) }
     lastActiveSurah: null,
@@ -31,6 +34,13 @@
         if (parsed.theme === "dark" || parsed.theme === "light") state.theme = parsed.theme;
         if (typeof parsed.fontSize === "number") state.fontSize = Math.min(32, Math.max(16, parsed.fontSize));
         if (parsed.fontFamily && FONT_MAP[parsed.fontFamily]) state.fontFamily = parsed.fontFamily;
+        if (typeof parsed.keepAwake === "boolean") state.keepAwake = parsed.keepAwake;
+        if (parsed.shareTheme === "emerald" || parsed.shareTheme === "parchment" || parsed.shareTheme === "night") {
+          state.shareTheme = parsed.shareTheme;
+        }
+        if (parsed.shareFormat === "square" || parsed.shareFormat === "portrait" || parsed.shareFormat === "story") {
+          state.shareFormat = parsed.shareFormat;
+        }
         if (parsed.readSurahs && typeof parsed.readSurahs === "object") state.readSurahs = parsed.readSurahs;
         if (parsed.surahProgress && typeof parsed.surahProgress === "object") state.surahProgress = parsed.surahProgress;
         if (parsed.lastActiveSurah) state.lastActiveSurah = parsed.lastActiveSurah;
@@ -100,6 +110,9 @@
   const drawerNoteSub = document.getElementById("drawer-note-sub");
   const btnForceRefresh = document.getElementById("btn-force-refresh");
   const appVersionLabel = document.getElementById("app-version-label");
+  const btnToggleKeepAwake = document.getElementById("btn-toggle-keep-awake");
+  const keepAwakeDesc = document.getElementById("keep-awake-desc");
+  let wakeLockSentinel = null;
 
   // Home DOM
   const homeProgressText = document.getElementById("home-progress-text");
@@ -158,6 +171,8 @@
   const btnShareWhatsapp = document.getElementById("btn-share-whatsapp");
   const btnShareTwitter = document.getElementById("btn-share-twitter");
   const btnShareTelegram = document.getElementById("btn-share-telegram");
+  const shareThemeBtns = document.querySelectorAll("[data-share-theme]");
+  const shareFormatBtns = document.querySelectorAll("[data-share-format]");
   const btnCopyVerse = document.getElementById("btn-copy-verse");
 
   const toastEl = document.getElementById("toast");
@@ -242,6 +257,47 @@
     enforceVerseFontConsistency();
   }
 
+  function applyKeepAwakeUI() {
+    if (!btnToggleKeepAwake) return;
+    btnToggleKeepAwake.classList.toggle("is-on", !!state.keepAwake);
+    btnToggleKeepAwake.setAttribute("aria-checked", state.keepAwake ? "true" : "false");
+    if (keepAwakeDesc) {
+      keepAwakeDesc.textContent = state.keepAwake
+        ? (currentView === "reader" ? "Şu an okuma ekranında aktif" : "Sûre okurken ekran açık tutulur")
+        : "Okurken ekranın kararmasını önler";
+    }
+  }
+
+  async function syncWakeLock() {
+    applyKeepAwakeUI();
+    const shouldStayAwake = !!(state.keepAwake && currentView === "reader" && document.visibilityState === "visible");
+
+    if (window.AndroidNative && typeof window.AndroidNative.setKeepScreenOn === "function") {
+      try {
+        window.AndroidNative.setKeepScreenOn(shouldStayAwake);
+      } catch (e) {}
+    }
+
+    if (!("wakeLock" in navigator) || !navigator.wakeLock) return;
+
+    if (shouldStayAwake) {
+      if (wakeLockSentinel && !wakeLockSentinel.released) return;
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockSentinel.addEventListener("release", () => {
+          wakeLockSentinel = null;
+        });
+      } catch (e) {
+        wakeLockSentinel = null;
+      }
+    } else if (wakeLockSentinel) {
+      try {
+        await wakeLockSentinel.release();
+      } catch (e) {}
+      wakeLockSentinel = null;
+    }
+  }
+
   function syncDrawerVerseState() {
     if (!drawerVerseActions) return;
     if (currentView === "reader" && activeSurah && activeSurah.verses[activeVerseIdx]) {
@@ -321,6 +377,8 @@
       headerSubtitle.textContent = "Tüm Kur'an Meali İçinde Arama";
       renderSearchView();
     }
+
+    syncWakeLock();
   }
 
   function goBack() {
@@ -717,6 +775,47 @@
     enforceVerseFontConsistency();
   }
 
+  function applyKeepAwakeUI() {
+    if (!btnToggleKeepAwake) return;
+    btnToggleKeepAwake.classList.toggle("is-on", !!state.keepAwake);
+    btnToggleKeepAwake.setAttribute("aria-checked", state.keepAwake ? "true" : "false");
+    if (keepAwakeDesc) {
+      keepAwakeDesc.textContent = state.keepAwake
+        ? (currentView === "reader" ? "Şu an okuma ekranında aktif" : "Sûre okurken ekran açık tutulur")
+        : "Okurken ekranın kararmasını önler";
+    }
+  }
+
+  async function syncWakeLock() {
+    applyKeepAwakeUI();
+    const shouldStayAwake = !!(state.keepAwake && currentView === "reader" && document.visibilityState === "visible");
+
+    if (window.AndroidNative && typeof window.AndroidNative.setKeepScreenOn === "function") {
+      try {
+        window.AndroidNative.setKeepScreenOn(shouldStayAwake);
+      } catch (e) {}
+    }
+
+    if (!("wakeLock" in navigator) || !navigator.wakeLock) return;
+
+    if (shouldStayAwake) {
+      if (wakeLockSentinel && !wakeLockSentinel.released) return;
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request("screen");
+        wakeLockSentinel.addEventListener("release", () => {
+          wakeLockSentinel = null;
+        });
+      } catch (e) {
+        wakeLockSentinel = null;
+      }
+    } else if (wakeLockSentinel) {
+      try {
+        await wakeLockSentinel.release();
+      } catch (e) {}
+      wakeLockSentinel = null;
+    }
+  }
+
   function updateReaderCounter(surah, idx) {
     const v = surah.verses[idx];
     if (!v) return;
@@ -984,42 +1083,113 @@
   // ==================== SOCIAL MEDIA CARD GENERATOR & SHARE ====================
   let currentShareData = null;
 
+  const SHARE_THEMES = {
+    emerald: {
+      bg0: "#14533E",
+      bg1: "#09261C",
+      outerFrame: "rgba(232, 199, 130, 0.48)",
+      innerFrame: "rgba(232, 199, 130, 0.2)",
+      cornerStroke: "rgba(232, 199, 130, 0.28)",
+      accent: "#E8C782",
+      text: "#FFFDF8",
+      ref: "#E8C782",
+      mosque: "rgba(216, 174, 100, 0.11)",
+      watermark: "rgba(255, 253, 248, 0.46)"
+    },
+    parchment: {
+      bg0: "#FFFDF9",
+      bg1: "#F1E8DA",
+      outerFrame: "rgba(184, 137, 61, 0.48)",
+      innerFrame: "rgba(20, 83, 62, 0.15)",
+      cornerStroke: "rgba(184, 137, 61, 0.26)",
+      accent: "#B8893D",
+      text: "#1A211D",
+      ref: "#14533E",
+      mosque: "rgba(20, 83, 62, 0.08)",
+      watermark: "rgba(20, 83, 62, 0.45)"
+    },
+    night: {
+      bg0: "#121720",
+      bg1: "#06080C",
+      outerFrame: "rgba(216, 174, 100, 0.38)",
+      innerFrame: "rgba(255, 255, 255, 0.09)",
+      cornerStroke: "rgba(216, 174, 100, 0.24)",
+      accent: "#D8AE64",
+      text: "#F4EFE6",
+      ref: "#D8AE64",
+      mosque: "rgba(216, 174, 100, 0.09)",
+      watermark: "rgba(244, 239, 230, 0.42)"
+    }
+  };
+
+  const SHARE_FORMATS = {
+    square: { w: 1080, h: 1080 },
+    portrait: { w: 1080, h: 1440 },
+    story: { w: 1080, h: 1920 }
+  };
+
+  function syncShareOptionButtons() {
+    shareThemeBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.shareTheme === state.shareTheme);
+    });
+    shareFormatBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.shareFormat === state.shareFormat);
+    });
+  }
+
   function openShareModal(surah, verse) {
     currentShareData = { surah, verse };
+    syncShareOptionButtons();
     drawShareCardOnCanvas(surah, verse);
     shareModal.classList.remove("hidden");
   }
 
+  function wrapCanvasLines(ctx, text, maxWidth) {
+    const words = text.split(" ");
+    const lines = [];
+    let currentLine = "";
+    words.forEach((word) => {
+      const testLine = currentLine ? `${currentLine} ${word}` : word;
+      if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+        lines.push(currentLine);
+        currentLine = word;
+      } else {
+        currentLine = testLine;
+      }
+    });
+    if (currentLine) lines.push(currentLine);
+    return lines;
+  }
+
   function drawShareCardOnCanvas(surah, verse) {
+    const palette = SHARE_THEMES[state.shareTheme] || SHARE_THEMES.emerald;
+    const fmt = SHARE_FORMATS[state.shareFormat] || SHARE_FORMATS.portrait;
+    if (shareCanvas.width !== fmt.w) shareCanvas.width = fmt.w;
+    if (shareCanvas.height !== fmt.h) shareCanvas.height = fmt.h;
+
     const ctx = shareCanvas.getContext("2d");
-    const W = shareCanvas.width;   // 1080
-    const H = shareCanvas.height;  // 1440
-    const isDark = state.theme === "dark";
+    const W = shareCanvas.width;
+    const H = shareCanvas.height;
 
     // 1. Background Gradient
     const grad = ctx.createLinearGradient(0, 0, W, H);
-    if (isDark) {
-      grad.addColorStop(0, "#12241E");
-      grad.addColorStop(1, "#091310");
-    } else {
-      grad.addColorStop(0, "#FFFDF9");
-      grad.addColorStop(1, "#F2EAE0");
-    }
+    grad.addColorStop(0, palette.bg0);
+    grad.addColorStop(1, palette.bg1);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
     // 2. Outer & Inner Golden Frames
-    ctx.strokeStyle = isDark ? "rgba(216, 174, 100, 0.45)" : "rgba(184, 137, 61, 0.45)";
+    ctx.strokeStyle = palette.outerFrame;
     ctx.lineWidth = 4;
     ctx.strokeRect(48, 48, W - 96, H - 96);
 
-    ctx.strokeStyle = isDark ? "rgba(216, 174, 100, 0.2)" : "rgba(20, 83, 62, 0.15)";
+    ctx.strokeStyle = palette.innerFrame;
     ctx.lineWidth = 2;
     ctx.strokeRect(68, 68, W - 136, H - 136);
 
     // 3. Subtle Geometric Star Ornaments in Corners
     ctx.save();
-    ctx.strokeStyle = isDark ? "rgba(216, 174, 100, 0.22)" : "rgba(184, 137, 61, 0.25)";
+    ctx.strokeStyle = palette.cornerStroke;
     ctx.lineWidth = 2.5;
     const corners = [
       [110, 110],
@@ -1038,82 +1208,89 @@
     ctx.restore();
 
     // 4. Top Bismillah Header
-    ctx.fillStyle = isDark ? "#D8AE64" : "#B8893D";
+    const headerY = state.shareFormat === "story" ? 210 : state.shareFormat === "square" ? 138 : 155;
+    ctx.fillStyle = palette.accent;
     ctx.font = "500 30px 'Nunito', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("Bismillâhirrahmânirrahîm", W / 2, 155);
+    ctx.fillText("Bismillâhirrahmânirrahîm", W / 2, headerY);
 
     // 5. Mosque Silhouette at Bottom
     ctx.save();
-    ctx.fillStyle = isDark ? "rgba(216, 174, 100, 0.08)" : "rgba(20, 83, 62, 0.075)";
+    ctx.fillStyle = palette.mosque;
     const baseY = H - 68;
+    const silScale = state.shareFormat === "square" ? 0.78 : 1;
     ctx.fillRect(68, baseY - 25, W - 136, 25);
-    // Central dome
     ctx.beginPath();
-    ctx.arc(W / 2, baseY - 25, 130, Math.PI, 0);
+    ctx.arc(W / 2, baseY - 25, 130 * silScale, Math.PI, 0);
     ctx.fill();
-    // Side domes
     ctx.beginPath();
-    ctx.arc(W / 2 - 210, baseY - 25, 70, Math.PI, 0);
-    ctx.arc(W / 2 + 210, baseY - 25, 70, Math.PI, 0);
+    ctx.arc(W / 2 - 210, baseY - 25, 70 * silScale, Math.PI, 0);
+    ctx.arc(W / 2 + 210, baseY - 25, 70 * silScale, Math.PI, 0);
     ctx.fill();
-    // Twin minarets
-    ctx.fillRect(W / 2 - 330, baseY - 240, 22, 215);
+    const minH = Math.round(215 * silScale);
+    const minPeak = Math.round(50 * silScale);
+    ctx.fillRect(W / 2 - 330, baseY - 25 - minH, 22, minH);
     ctx.beginPath();
-    ctx.moveTo(W / 2 - 330, baseY - 240);
-    ctx.lineTo(W / 2 - 319, baseY - 290);
-    ctx.lineTo(W / 2 - 308, baseY - 240);
+    ctx.moveTo(W / 2 - 330, baseY - 25 - minH);
+    ctx.lineTo(W / 2 - 319, baseY - 25 - minH - minPeak);
+    ctx.lineTo(W / 2 - 308, baseY - 25 - minH);
     ctx.fill();
 
-    ctx.fillRect(W / 2 + 308, baseY - 240, 22, 215);
+    ctx.fillRect(W / 2 + 308, baseY - 25 - minH, 22, minH);
     ctx.beginPath();
-    ctx.moveTo(W / 2 + 308, baseY - 240);
-    ctx.lineTo(W / 2 + 319, baseY - 290);
-    ctx.lineTo(W / 2 + 330, baseY - 240);
+    ctx.moveTo(W / 2 + 308, baseY - 25 - minH);
+    ctx.lineTo(W / 2 + 319, baseY - 25 - minH - minPeak);
+    ctx.lineTo(W / 2 + 330, baseY - 25 - minH);
     ctx.fill();
     ctx.restore();
 
-    // 6. Centered Verse Text with Dynamic Font Sizing
+    // 6. Centered Verse Text Fitted Inside Safe Vertical Zone
     const text = `“${verse.text}”`;
-    let fontSize = 46;
-    if (text.length > 450) fontSize = 30;
-    else if (text.length > 280) fontSize = 36;
-    else if (text.length > 160) fontSize = 42;
-
     const activeFontCss = FONT_MAP[state.fontFamily] || FONT_MAP.nunito;
+    const maxWidth = W - 210;
+    const safeTop = headerY + 78;
+    const safeBottom = H - (state.shareFormat === "square" ? 210 : 270);
+    const maxSafeHeight = Math.max(300, safeBottom - safeTop);
+
+    let fontSize = state.shareFormat === "story" ? 50 : state.shareFormat === "square" ? 42 : 46;
+    if (text.length > 450) fontSize -= 14;
+    else if (text.length > 280) fontSize -= 9;
+    else if (text.length > 160) fontSize -= 4;
+
+    let lines = [];
+    let lineHeight = fontSize * 1.54;
+    let totalTextHeight = 0;
+
+    while (fontSize >= 23) {
+      ctx.font = `500 ${fontSize}px ${activeFontCss}`;
+      lines = wrapCanvasLines(ctx, text, maxWidth);
+      lineHeight = fontSize * 1.52;
+      totalTextHeight = lines.length * lineHeight;
+      if (totalTextHeight + 70 <= maxSafeHeight) break;
+      fontSize -= 2;
+    }
+
     ctx.font = `500 ${fontSize}px ${activeFontCss}`;
-    ctx.fillStyle = isDark ? "#F4EFE6" : "#1A211D";
+    ctx.fillStyle = palette.text;
     ctx.textAlign = "center";
 
-    const maxWidth = W - 220;
-    const words = text.split(" ");
-    const lines = [];
-    let currentLine = "";
-
-    words.forEach((word) => {
-      const testLine = currentLine ? `${currentLine} ${word}` : word;
-      if (ctx.measureText(testLine).width > maxWidth && currentLine) {
-        lines.push(currentLine);
-        currentLine = word;
-      } else {
-        currentLine = testLine;
-      }
-    });
-    if (currentLine) lines.push(currentLine);
-
-    const lineHeight = fontSize * 1.55;
-    const totalTextHeight = lines.length * lineHeight;
-    let startY = (H - totalTextHeight) / 2 - 20;
+    const zoneCenter = safeTop + (maxSafeHeight - (totalTextHeight + 65)) / 2;
+    const startY = Math.max(safeTop + fontSize, zoneCenter + fontSize * 0.85);
 
     lines.forEach((line, i) => {
       ctx.fillText(line, W / 2, startY + i * lineHeight);
     });
 
-    // 7. Reference Below Verse in Parentheses & Small Letters
+    // 7. Reference Below Verse
     const refText = formatLowerRef(surah.name, verse.verseNumber);
-    ctx.font = "500 28px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillStyle = isDark ? "#D8AE64" : "#14533E";
-    ctx.fillText(refText, W / 2, startY + totalTextHeight + 45);
+    ctx.font = "600 28px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillStyle = palette.ref;
+    ctx.fillText(refText, W / 2, startY + totalTextHeight + 36);
+
+    // 8. Subtle App Brand Signature
+    ctx.font = "500 21px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillStyle = palette.watermark;
+    ctx.fillText("Rehberim: Kur'an", W / 2, H - 104);
   }
 
   function getShareFormattedText() {
@@ -1171,7 +1348,7 @@
     if (btnForceRefresh) {
       btnForceRefresh.addEventListener("click", () => {
         if (!window.location.protocol.startsWith("http")) {
-          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "21") + " kullanılıyor");
+          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "22") + " kullanılıyor");
           return;
         }
         showToast("Güncelleme kontrol ediliyor...");
@@ -1234,6 +1411,43 @@
       });
     }
 
+    if (btnToggleKeepAwake) {
+      btnToggleKeepAwake.addEventListener("click", () => {
+        state.keepAwake = !state.keepAwake;
+        saveState();
+        syncWakeLock();
+        showToast(state.keepAwake ? "Okuma sırasında ekran açık kalacak" : "Ekran kilidi normale döndü");
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (state.keepAwake && currentView === "reader") {
+        syncWakeLock();
+      }
+    });
+
+    shareThemeBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.shareTheme = btn.dataset.shareTheme;
+        saveState();
+        syncShareOptionButtons();
+        if (currentShareData) {
+          drawShareCardOnCanvas(currentShareData.surah, currentShareData.verse);
+        }
+      });
+    });
+
+    shareFormatBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.shareFormat = btn.dataset.shareFormat;
+        saveState();
+        syncShareOptionButtons();
+        if (currentShareData) {
+          drawShareCardOnCanvas(currentShareData.surah, currentShareData.verse);
+        }
+      });
+    });
+
     // Home Menu Buttons
     btnGoSurahs.addEventListener("click", () => navigateTo("surahs"));
     menuTurkceKuran.addEventListener("click", () => navigateTo("surahs"));
@@ -1287,7 +1501,7 @@
         } catch (e) {}
       }
       const link = document.createElement("a");
-      link.download = `ayet-karti-${currentShareData.surah.id}-${currentShareData.verse.verseNumber}.png`;
+      link.download = `ayet-karti-${currentShareData.surah.id}-${currentShareData.verse.verseNumber}-${state.shareFormat}.png`;
       link.href = dataUrl;
       link.click();
       showToast("Ayet kartı görseli indirildi");
@@ -1875,9 +2089,11 @@
     applyTheme(state.theme);
     applyFontFamily(state.fontFamily);
     applyFontSize(state.fontSize);
+    applyKeepAwakeUI();
+    syncShareOptionButtons();
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=21")
+      fetch("quran_data.json?v=22")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {

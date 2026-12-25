@@ -12,6 +12,7 @@ import android.provider.MediaStore;
 import android.util.Base64;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -113,6 +114,24 @@ public class MainActivity extends Activity {
                             flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
                         }
                         decor.setSystemUiVisibility(flags);
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void setKeepScreenOn(final boolean keepOn) {
+            runOnUiThread(() -> {
+                try {
+                    Window window = getWindow();
+                    if (keepOn) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    }
+                    if (webView != null) {
+                        webView.setKeepScreenOn(keepOn);
                     }
                 } catch (Exception ignored) {
                 }

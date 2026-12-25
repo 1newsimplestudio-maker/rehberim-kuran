@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "21";
+      window.APP_BUILD_VERSION = "22";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -51,11 +51,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=21" />
+  <link rel="manifest" href="manifest.json?v=22" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -271,6 +271,20 @@
             <span class="font-preview-ref">İnşirâh, 5</span>
           </div>
         </div>
+
+        <div class="drawer-divider"></div>
+        <div class="drawer-section-heading">Okuma Konforu</div>
+        <div class="setting-group" style="margin-bottom:0;">
+          <button type="button" class="drawer-toggle-card" id="btn-toggle-keep-awake" role="switch" aria-checked="false">
+            <div class="drawer-toggle-info">
+              <span class="drawer-toggle-title">Ekran Açık Kalsın</span>
+              <span class="drawer-toggle-desc" id="keep-awake-desc">Okurken ekranın kararmasını önler</span>
+            </div>
+            <span class="toggle-switch" aria-hidden="true">
+              <span class="toggle-knob"></span>
+            </span>
+          </button>
+        </div>
       </div>
 
       <div class="drawer-footer">
@@ -300,7 +314,7 @@
               <span class="drawer-action-title">Güncellemeyi Kontrol Et</span>
             </span>
             <span class="drawer-action-meta">
-              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v21</span>
+              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v22</span>
             </span>
           </button>
           <a href="admin.html" class="drawer-action-btn">
@@ -591,6 +605,24 @@
           </div>
           <button class="close-mini-btn" id="btn-close-share-modal">&times;</button>
         </div>
+        <div class="share-customize-bar">
+          <div class="share-theme-pills" role="group" aria-label="Kart Rengi">
+            <button type="button" class="share-opt-btn active" data-share-theme="emerald">
+              <span class="swatch emerald"></span>Zümrüt
+            </button>
+            <button type="button" class="share-opt-btn" data-share-theme="parchment">
+              <span class="swatch parchment"></span>Parşömen
+            </button>
+            <button type="button" class="share-opt-btn" data-share-theme="night">
+              <span class="swatch night"></span>Gece
+            </button>
+          </div>
+          <div class="share-format-pills" role="group" aria-label="Kart Boyutu">
+            <button type="button" class="share-opt-btn" data-share-format="square">Kare (1:1)</button>
+            <button type="button" class="share-opt-btn active" data-share-format="portrait">Kart (3:4)</button>
+            <button type="button" class="share-opt-btn" data-share-format="story">Dikey (9:16)</button>
+          </div>
+        </div>
         <div class="share-preview-wrap">
           <canvas id="share-canvas" width="1080" height="1440"></canvas>
         </div>
@@ -634,8 +666,8 @@
 
   </div>
 
-  <script src="quran_data.js?v=21"></script>
-  <script src="app.js?v=21"></script>
+  <script src="quran_data.js?v=22"></script>
+  <script src="app.js?v=22"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
