@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="96" fill="#FFFDF8"/>
-  <!-- Outer crescent minus inner circle using path -->
-  <path fill="#B5883B" d="M 389.6,154.0 A 164,164 0 1,0 389.6,358.0 A 134,134 0 1,1 389.6,154.0 Z"/>
-  <!-- 5-pointed star centered inside crescent -->
-  <polygon fill="#B5883B" points="300,173 319,231 380,231 331,267 349,325 300,289 251,325 269,267 220,231 281,231"/>
-</svg>
-

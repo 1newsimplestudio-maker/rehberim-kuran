@@ -840,9 +840,7 @@
             <div class="verse-center-inner">
               <p class="verse-turkish-text">${verse.text}</p>
               <span class="verse-ref-caption">${lowerRef}</span>
-              <div class="verse-note-indicator ${existingNote ? "" : "hidden"}" data-note-preview="${vKey}">
-                📝 Notunuz: “${existingNote ? existingNote.note.slice(0, 60) : ""}”
-              </div>
+              <div class="verse-note-indicator ${existingNote ? "" : "hidden"}" data-note-preview="${vKey}"></div>
               ${isLastVerse
           ? `
                 <div class="surah-complete-box">
@@ -868,6 +866,9 @@
 
       const noteIndicator = slide.querySelector(".verse-note-indicator");
       if (noteIndicator) {
+        if (existingNote) {
+          noteIndicator.textContent = `📝 Notunuz: “${existingNote.note.slice(0, 60)}”`;
+        }
         noteIndicator.addEventListener("click", () => {
           openNoteModal(surah, verse, idx);
         });
@@ -1053,7 +1054,7 @@
             </svg>
           </div>
           <h2 class="empty-state-title">Henüz Kaydedilen Ayet Yok</h2>
-          <p class="empty-state-desc">Okuma ekranında beğendiğiniz ayetlerin sağ tarafındaki “Kaydet” butonuna dokunarak buraya ekleyebilirsiniz.</p>
+          <p class="empty-state-desc">Okuma ekranında beğendiğiniz ayetleri sağ üstteki menüden “Kaydet” seçeneğine dokunarak buraya ekleyebilirsiniz.</p>
         </div>
       `;
       return;
@@ -1194,7 +1195,7 @@
             </svg>
           </div>
           <h2 class="empty-state-title">Henüz Kayıtlı Not Yok</h2>
-          <p class="empty-state-desc">Ayetleri okurken sağ taraftaki “Not Al” butonuna dokunarak kendinize özel tefekkür notları oluşturabilirsiniz.</p>
+          <p class="empty-state-desc">Ayetleri okurken sağ üstteki menüden “Not Al” seçeneğine dokunarak kendinize özel tefekkür notları oluşturabilirsiniz.</p>
         </div>
       `;
       return;
@@ -1874,12 +1875,29 @@
 
     btnCopyVerse.addEventListener("click", async () => {
       const text = getShareFormattedText();
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast("Ayet metni panoya kopyalandı");
-      } catch (e) {
-        showToast("Kopyalandı");
+      if (!text) return;
+      let copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (e) {}
       }
+      if (!copied) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, ta.value.length);
+          copied = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (e) {}
+      }
+      showToast(copied ? "Ayet metni panoya kopyalandı" : "Kopyalama başarısız oldu");
     });
 
     function scrollToVerseIndex(idx) {
@@ -2411,7 +2429,7 @@
     syncShareOptionButtons();
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=30")
+      fetch("quran_data.json?v=31")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
