@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "42";
+      window.APP_BUILD_VERSION = "43";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=42" />
+  <link rel="manifest" href="manifest.json?v=43" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=42" />
+  <link rel="stylesheet" href="styles.css?v=43" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -117,210 +117,15 @@
           </svg>
         </button>
 
-        <!-- Menu & Settings Button (Top Right Corner) -->
-        <button class="icon-btn settings-btn" id="btn-settings" aria-label="Menü ve Ayarlar" title="Menü ve Ayarlar">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="4" y1="6" x2="20" y2="6"></line>
-            <line x1="4" y1="12" x2="20" y2="12"></line>
-            <line x1="10" y1="18" x2="20" y2="18"></line>
+        <!-- Settings Page Button (Top Right Corner - Gear Icon) -->
+        <button class="icon-btn settings-btn" id="btn-settings" aria-label="Ayarlar" title="Ayarlar">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
       </div>
     </header>
-
-    <!-- SIDE DRAWER (Slides in from right: Ayet İşlemleri & Ayarlar) -->
-    <div class="settings-backdrop hidden" id="settings-backdrop"></div>
-    <aside class="settings-popover hidden" id="settings-popover" aria-label="Ayarlar">
-      <div class="settings-header">
-        <h3 id="drawer-main-title">Ayarlar</h3>
-        <button class="close-mini-btn" id="btn-close-settings" aria-label="Kapat">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-
-      <div class="drawer-scroll-body">
-        <!-- Verse Actions Section (Visible when reading a Surah) -->
-        <div class="setting-group verse-drawer-section hidden" id="drawer-verse-actions">
-          <div class="setting-label-row">
-            <span class="drawer-section-heading">Ayet</span>
-            <span class="drawer-verse-ref-tag" id="drawer-verse-badge">1. Âyet</span>
-          </div>
-          <div class="drawer-actions-list">
-            <button class="drawer-action-btn" id="drawer-btn-share" type="button">
-              <span class="drawer-action-left">
-                <span class="drawer-action-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="18" cy="5" r="3"></circle>
-                    <circle cx="6" cy="12" r="3"></circle>
-                    <circle cx="18" cy="19" r="3"></circle>
-                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-                  </svg>
-                </span>
-                <span class="drawer-action-title">Paylaş</span>
-              </span>
-              <span class="drawer-action-meta">
-                <svg class="drawer-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </span>
-            </button>
-
-            <button class="drawer-action-btn" id="drawer-btn-save" type="button">
-              <span class="drawer-action-left">
-                <span class="drawer-action-icon" id="drawer-save-icon-wrap">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-                  </svg>
-                </span>
-                <span class="drawer-action-title" id="drawer-save-title">Kaydet</span>
-              </span>
-              <span class="drawer-action-meta">
-                <span class="drawer-action-state" id="drawer-save-sub"></span>
-                <svg class="drawer-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </span>
-            </button>
-
-            <button class="drawer-action-btn" id="drawer-btn-note" type="button">
-              <span class="drawer-action-left">
-                <span class="drawer-action-icon">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 20h9"></path>
-                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                  </svg>
-                </span>
-                <span class="drawer-action-title" id="drawer-note-title">Not Al</span>
-              </span>
-              <span class="drawer-action-meta">
-                <span class="drawer-action-state" id="drawer-note-sub"></span>
-                <svg class="drawer-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </span>
-            </button>
-          </div>
-          <div class="drawer-divider"></div>
-        </div>
-
-        <div class="drawer-section-heading">Görünüm</div>
-
-        <!-- Theme Switcher -->
-        <div class="setting-group">
-          <label class="setting-label">Tema</label>
-          <div class="segmented-control cols-2">
-            <button class="theme-option active" id="btn-theme-light" data-theme-val="light" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="4.5"></circle>
-                <line x1="12" y1="2" x2="12" y2="4"></line>
-                <line x1="12" y1="20" x2="12" y2="22"></line>
-                <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
-                <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
-                <line x1="2" y1="12" x2="4" y2="12"></line>
-                <line x1="20" y1="12" x2="22" y2="12"></line>
-                <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
-                <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
-              </svg>
-              <span>Aydınlık</span>
-            </button>
-            <button class="theme-option" id="btn-theme-dark" data-theme-val="dark" type="button">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-              </svg>
-              <span>Karanlık</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Font Family Selector -->
-        <div class="setting-group">
-          <label class="setting-label">Yazı Tipi</label>
-          <div class="segmented-control cols-3">
-            <button class="font-family-option active" data-font="nunito" type="button" style="font-family: 'Nunito', sans-serif;">
-              Yumuşak
-            </button>
-            <button class="font-family-option" data-font="quicksand" type="button" style="font-family: 'Quicksand', sans-serif;">
-              Yuvarlak
-            </button>
-            <button class="font-family-option" data-font="literata" type="button" style="font-family: 'Literata', serif;">
-              Kitap
-            </button>
-          </div>
-        </div>
-
-        <!-- Font Size Controls -->
-        <div class="setting-group">
-          <div class="setting-label-row">
-            <label class="setting-label" style="margin-bottom:0;">Metin Boyutu</label>
-            <span class="font-size-badge" id="font-size-label">22 px</span>
-          </div>
-          <div class="font-controls-row">
-            <button class="font-step-btn" id="btn-font-decrease" type="button" title="Küçült" aria-label="Metni Küçült">A−</button>
-            <input type="range" id="font-size-slider" min="16" max="32" step="1" value="22" aria-label="Ayet metin boyutu" />
-            <button class="font-step-btn" id="btn-font-increase" type="button" title="Büyüt" aria-label="Metni Büyüt">A+</button>
-          </div>
-          <div class="font-preview-box" id="font-preview-box">
-            “Şüphesiz güçlükle beraber bir kolaylık vardır.”
-            <span class="font-preview-ref">İnşirâh, 5</span>
-          </div>
-        </div>
-
-        <div class="drawer-divider"></div>
-        <div class="drawer-section-heading">Okuma Konforu</div>
-        <div class="setting-group drawer-toggles-stack" style="margin-bottom:0;">
-          <button type="button" class="drawer-toggle-card" id="btn-toggle-keep-awake" role="switch" aria-checked="false">
-            <div class="drawer-toggle-info">
-              <span class="drawer-toggle-title">Ekran Açık Kalsın</span>
-              <span class="drawer-toggle-desc" id="keep-awake-desc">Okurken ekranın kararmasını önler</span>
-            </div>
-            <span class="toggle-switch" aria-hidden="true">
-              <span class="toggle-knob"></span>
-            </span>
-          </button>
-
-          <button type="button" class="drawer-toggle-card" id="btn-toggle-daily-push" role="switch" aria-checked="false">
-            <div class="drawer-toggle-info">
-              <span class="drawer-toggle-title">Günlük Âyet Bildirimleri</span>
-              <span class="drawer-toggle-desc" id="daily-push-desc">Sabah 09:00 ve akşam 21:00’de</span>
-            </div>
-            <span class="toggle-switch" aria-hidden="true">
-              <span class="toggle-knob"></span>
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <div class="drawer-footer">
-        <div class="drawer-actions-list">
-          <button type="button" class="drawer-action-btn" id="drawer-btn-search">
-            <span class="drawer-action-left">
-              <span class="drawer-action-icon">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-              </span>
-              <span class="drawer-action-title">Âyet / Kelime Ara</span>
-            </span>
-            <span class="drawer-action-meta">
-              <svg class="drawer-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </span>
-          </button>
-          <button type="button" class="drawer-action-btn" id="btn-force-refresh">
-            <span class="drawer-action-left">
-              <span class="drawer-action-icon">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="23 4 23 10 17 10"></polyline>
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                </svg>
-              </span>
-              <span class="drawer-action-title">Güncellemeyi Kontrol Et</span>
-            </span>
-            <span class="drawer-action-meta">
-              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v42</span>
-            </span>
-          </button>
-        </div>
-      </div>
-    </aside>
 
     <!-- MAIN CONTENT VIEWS -->
     <main class="views-container" id="views-container">
@@ -646,6 +451,173 @@
         </div>
       </section>
 
+      <!-- ==================== 8. DEDICATED SETTINGS VIEW ==================== -->
+      <section class="view" id="view-settings">
+        <div class="settings-page-scroll">
+          <!-- Active Verse Quick Bar (Only visible when opened from Reader) -->
+          <div class="settings-section hidden" id="drawer-verse-actions">
+            <div class="settings-section-head">
+              <span class="settings-section-title">Aktif Âyet</span>
+              <span class="drawer-verse-ref-tag" id="drawer-verse-badge">1. Âyet</span>
+            </div>
+            <div class="settings-verse-quick-grid">
+              <button class="settings-quick-btn" id="drawer-btn-share" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span>Paylaş</span>
+              </button>
+
+              <button class="settings-quick-btn" id="drawer-btn-save" type="button">
+                <span id="drawer-save-icon-wrap" class="settings-quick-icon-wrap">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                  </svg>
+                </span>
+                <span id="drawer-save-title">Kaydet</span>
+                <span class="hidden" id="drawer-save-sub"></span>
+              </button>
+
+              <button class="settings-quick-btn" id="drawer-btn-note" type="button">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+                <span id="drawer-note-title">Not Al</span>
+                <span class="hidden" id="drawer-note-sub"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Görünüm -->
+          <div class="settings-section">
+            <div class="settings-section-title">Görünüm</div>
+            <div class="settings-card">
+              <div class="settings-field">
+                <span class="settings-field-label">Tema</span>
+                <div class="segmented-control cols-2 compact-seg">
+                  <button class="theme-option active" id="btn-theme-light" data-theme-val="light" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="4.5"></circle>
+                      <line x1="12" y1="2" x2="12" y2="4"></line>
+                      <line x1="12" y1="20" x2="12" y2="22"></line>
+                      <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+                      <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+                      <line x1="2" y1="12" x2="4" y2="12"></line>
+                      <line x1="20" y1="12" x2="22" y2="12"></line>
+                    </svg>
+                    <span>Aydınlık</span>
+                  </button>
+                  <button class="theme-option" id="btn-theme-dark" data-theme-val="dark" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <span>Karanlık</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="settings-hairline"></div>
+
+              <div class="settings-field">
+                <span class="settings-field-label">Yazı Tipi</span>
+                <div class="segmented-control cols-3 compact-seg">
+                  <button class="font-family-option active" data-font="nunito" type="button" style="font-family: 'Nunito', sans-serif;">
+                    Yumuşak
+                  </button>
+                  <button class="font-family-option" data-font="quicksand" type="button" style="font-family: 'Quicksand', sans-serif;">
+                    Yuvarlak
+                  </button>
+                  <button class="font-family-option" data-font="literata" type="button" style="font-family: 'Literata', serif;">
+                    Kitap
+                  </button>
+                </div>
+              </div>
+
+              <div class="settings-hairline"></div>
+
+              <div class="settings-field">
+                <div class="settings-field-head">
+                  <span class="settings-field-label">Metin Boyutu</span>
+                  <span class="font-size-badge" id="font-size-label">22 px</span>
+                </div>
+                <div class="font-controls-row compact-slider-row">
+                  <button class="font-step-btn" id="btn-font-decrease" type="button" title="Küçült" aria-label="Metni Küçült">A−</button>
+                  <input type="range" id="font-size-slider" min="16" max="32" step="1" value="22" aria-label="Ayet metin boyutu" />
+                  <button class="font-step-btn" id="btn-font-increase" type="button" title="Büyüt" aria-label="Metni Büyüt">A+</button>
+                </div>
+                <div class="font-preview-box compact-preview" id="font-preview-box">
+                  “Şüphesiz güçlükle beraber bir kolaylık vardır.”
+                  <span class="font-preview-ref">İnşirâh, 5</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Okuma & Bildirimler -->
+          <div class="settings-section">
+            <div class="settings-section-title">Okuma &amp; Bildirimler</div>
+            <div class="settings-card settings-list-card">
+              <button type="button" class="settings-list-row" id="btn-toggle-keep-awake" role="switch" aria-checked="false">
+                <div class="drawer-toggle-info">
+                  <span class="drawer-toggle-title">Ekran Açık Kalsın</span>
+                  <span class="drawer-toggle-desc" id="keep-awake-desc">Okurken ekranın kararmasını önler</span>
+                </div>
+                <span class="toggle-switch" aria-hidden="true">
+                  <span class="toggle-knob"></span>
+                </span>
+              </button>
+
+              <div class="settings-hairline"></div>
+
+              <button type="button" class="settings-list-row" id="btn-toggle-daily-push" role="switch" aria-checked="false">
+                <div class="drawer-toggle-info">
+                  <span class="drawer-toggle-title">Günlük Âyet Bildirimleri</span>
+                  <span class="drawer-toggle-desc" id="daily-push-desc">Sabah 09:00 ve akşam 21:00’de</span>
+                </div>
+                <span class="toggle-switch" aria-hidden="true">
+                  <span class="toggle-knob"></span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Uygulama -->
+          <div class="settings-section">
+            <div class="settings-section-title">Uygulama</div>
+            <div class="settings-card settings-list-card">
+              <button type="button" class="settings-list-row" id="drawer-btn-search">
+                <span class="settings-row-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <span class="drawer-toggle-title">Âyet / Kelime Ara</span>
+                </span>
+                <svg class="drawer-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+
+              <div class="settings-hairline"></div>
+
+              <button type="button" class="settings-list-row" id="btn-force-refresh">
+                <span class="settings-row-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                  </svg>
+                  <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
+                </span>
+                <span id="app-version-label" class="settings-version-pill">v43</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
 
     <!-- ==================== NOTE MODAL ==================== -->
@@ -956,8 +928,8 @@
 
   </div>
 
-  <script src="quran_data.js?v=42"></script>
-  <script src="app.js?v=42"></script>
+  <script src="quran_data.js?v=43"></script>
+  <script src="app.js?v=43"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");

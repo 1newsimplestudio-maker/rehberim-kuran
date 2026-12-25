@@ -102,9 +102,6 @@
 
   // Settings DOM
   const btnSettings = document.getElementById("btn-settings");
-  const settingsPopover = document.getElementById("settings-popover");
-  const settingsBackdrop = document.getElementById("settings-backdrop");
-  const btnCloseSettings = document.getElementById("btn-close-settings");
   const btnThemeLight = document.getElementById("btn-theme-light");
   const btnThemeDark = document.getElementById("btn-theme-dark");
   const btnFontDecrease = document.getElementById("btn-font-decrease");
@@ -347,7 +344,10 @@
 
   function syncDrawerVerseState() {
     if (!drawerVerseActions) return;
-    if (currentView === "reader" && activeSurah && activeSurah.verses[activeVerseIdx]) {
+    const cameFromReader =
+      currentView === "reader" ||
+      (currentView === "settings" && viewHistory[viewHistory.length - 1] === "reader");
+    if (cameFromReader && activeSurah && activeSurah.verses[activeVerseIdx]) {
       const verse = activeSurah.verses[activeVerseIdx];
       const vKey = makeVerseKey(activeSurah.id, verse.verseNumber);
       const isSaved = !!state.savedVerses[vKey];
@@ -358,30 +358,24 @@
 
       drawerBtnSave.classList.toggle("active", isSaved);
       drawerSaveTitle.textContent = isSaved ? "Kaydedildi" : "Kaydet";
-      drawerSaveSub.textContent = isSaved ? "Kayıtlı" : "";
-      const svg = drawerSaveIconWrap.querySelector("svg");
+      if (drawerSaveSub) drawerSaveSub.textContent = isSaved ? "Kayıtlı" : "";
+      const svg = drawerSaveIconWrap && drawerSaveIconWrap.querySelector("svg");
       if (svg) svg.setAttribute("fill", isSaved ? "currentColor" : "none");
 
       drawerBtnNote.classList.toggle("active", !!existingNote);
       drawerNoteTitle.textContent = existingNote ? "Notu Düzenle" : "Not Al";
-      drawerNoteSub.textContent = existingNote ? "Kayıtlı" : "";
+      if (drawerNoteSub) drawerNoteSub.textContent = existingNote ? "Kayıtlı" : "";
     } else {
       drawerVerseActions.classList.add("hidden");
     }
   }
 
-  function toggleSettings(forceOpen, options = {}) {
-    const isHidden = settingsPopover.classList.contains("hidden");
-    const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : isHidden;
-    if (shouldOpen === !isHidden) return;
-    if (shouldOpen) {
-      syncDrawerVerseState();
-      if (!options.reuseHistorySlot) pushUiHistoryStep();
-    } else if (!options.fromPopState && !options.reuseHistorySlot) {
-      popUiHistoryStep();
+  function openSettingsPage() {
+    if (currentView === "settings") {
+      goBack(false);
+      return;
     }
-    settingsPopover.classList.toggle("hidden", !shouldOpen);
-    settingsBackdrop.classList.toggle("hidden", !shouldOpen);
+    navigateTo("settings");
   }
 
   // ==================== NAVIGATION & BROWSER HISTORY ====================
@@ -436,7 +430,7 @@
     btnBack.classList.toggle("hidden", viewName === "home");
     btnJumpVerse.classList.add("hidden");
     if (btnOpenSearch) btnOpenSearch.classList.toggle("hidden", viewName === "search");
-    btnSettings.classList.remove("hidden");
+    btnSettings.classList.toggle("hidden", viewName === "settings");
 
     if (viewName === "home") {
       headerTitle.textContent = "Rehberim: Kur'an";
@@ -468,6 +462,12 @@
       headerTitle.textContent = "Âyet / Kelime Ara";
       headerSubtitle.textContent = "Tüm Kur'an Meali İçinde Arama";
       renderSearchView();
+    } else if (viewName === "settings") {
+      headerTitle.textContent = "Ayarlar";
+      headerSubtitle.textContent = "Görünüm ve Okuma Tercihleri";
+      syncDrawerVerseState();
+      applyKeepAwakeUI();
+      syncDailyPushState();
     }
 
     syncWakeLock();
@@ -486,10 +486,6 @@
   }
 
   function handleHardwareOrBrowserBack(fromPopState = false) {
-    if (!settingsPopover.classList.contains("hidden")) {
-      toggleSettings(false, { fromPopState });
-      return true;
-    }
     if (!noteModal.classList.contains("hidden")) {
       closeNoteModal({ fromPopState });
       return true;
@@ -1651,28 +1647,24 @@
       handleHardwareOrBrowserBack(true);
     });
 
-    // Settings & Side Drawer Actions
-    btnSettings.addEventListener("click", () => toggleSettings());
-    btnCloseSettings.addEventListener("click", () => toggleSettings(false));
-    settingsBackdrop.addEventListener("click", () => toggleSettings(false));
+    // Settings Page & Active Verse Actions
+    btnSettings.addEventListener("click", () => openSettingsPage());
 
     drawerBtnShare.addEventListener("click", () => {
-      if (currentView === "reader" && activeSurah && activeSurah.verses[activeVerseIdx]) {
-        toggleSettings(false, { reuseHistorySlot: true });
-        openShareModal(activeSurah, activeSurah.verses[activeVerseIdx], { reuseHistorySlot: true });
+      if (activeSurah && activeSurah.verses[activeVerseIdx]) {
+        openShareModal(activeSurah, activeSurah.verses[activeVerseIdx]);
       }
     });
 
     drawerBtnSave.addEventListener("click", () => {
-      if (currentView === "reader" && activeSurah && activeSurah.verses[activeVerseIdx]) {
+      if (activeSurah && activeSurah.verses[activeVerseIdx]) {
         toggleSaveVerse(activeSurah, activeSurah.verses[activeVerseIdx], null);
       }
     });
 
     drawerBtnNote.addEventListener("click", () => {
-      if (currentView === "reader" && activeSurah && activeSurah.verses[activeVerseIdx]) {
-        toggleSettings(false, { reuseHistorySlot: true });
-        openNoteModal(activeSurah, activeSurah.verses[activeVerseIdx], activeVerseIdx, { reuseHistorySlot: true });
+      if (activeSurah && activeSurah.verses[activeVerseIdx]) {
+        openNoteModal(activeSurah, activeSurah.verses[activeVerseIdx], activeVerseIdx);
       }
     });
 
@@ -1737,12 +1729,8 @@
     }
     if (drawerBtnSearch) {
       drawerBtnSearch.addEventListener("click", () => {
-        if (currentView === "search") {
-          toggleSettings(false);
-          return;
-        }
-        toggleSettings(false, { reuseHistorySlot: true });
-        openSearchView(undefined, { reuseHistorySlot: true });
+        if (currentView === "search") return;
+        openSearchView();
       });
     }
     if (globalSearchInput) {
@@ -2630,7 +2618,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "42"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "43"))
           .then((reg) => {
             try {
               reg.update();
@@ -2683,9 +2671,9 @@
     if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
     if (isPushSubscribed || Notification.permission === "granted" || Notification.permission === "denied") return;
 
-    // Don't interrupt if another modal or drawer is currently open
+    // Don't interrupt if another modal or settings page is currently open
     if (
-      !settingsPopover.classList.contains("hidden") ||
+      currentView === "settings" ||
       !noteModal.classList.contains("hidden") ||
       !shareModal.classList.contains("hidden") ||
       !jumpModal.classList.contains("hidden") ||
@@ -2783,9 +2771,8 @@
     }
     if (isIosDevice() && !isRunningStandalone()) {
       showToast("iPhone’da bildirim için önce Ana Ekrana Ekleyin");
-      toggleSettings(false);
       openInstallModal("ios");
-      return;
+      return false;
     }
     if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
       showToast("Bu tarayıcı bildirimleri desteklemiyor");
@@ -2821,7 +2808,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "42"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "43"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -2932,7 +2919,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=42")
+      fetch("quran_data.json?v=43")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {

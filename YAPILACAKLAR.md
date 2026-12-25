@@ -23,11 +23,14 @@
 ### 2. Türkçe Hadis Modülü
 - [ ] Doğrulanmış hadis veri yapısının (`hadis_data.json`) ve okuma arayüzünün hazırlanması.
 
-### 3. Android Açılış Ekranı (Çift Logo) İyileştirmesi *(Değerlendirme Aşamasında)*
+### 3. Çoklu Dil Desteği (Birden Fazla Dil Seçeneği)
+- [ ] Uygulama arayüzü ve meal içerikleri için birden fazla dil seçeneği (ör. Türkçe, İngilizce, Almanca vb.) altyapısının ve Ayarlar sayfasında dil seçicisinin eklenmesi.
+
+### 4. Android Açılış Ekranı (Çift Logo) İyileştirmesi *(Değerlendirme Aşamasında)*
 - [ ] Yüklü uygulamada Android sistem açılış ekranı ile kendi splash ekranımızın tek parça akıcı geçişe dönüştürülmesi.
 
-### 4. Google Play Store Yayını *(Tüm Web/PWA Geliştirmeleri Tamamlandıktan Sonra)*
+### 5. Google Play Store Yayını *(Tüm Web/PWA Geliştirmeleri Tamamlandıktan Sonra)*
 - [ ] Temiz Android paketinin (`WebViewAssetLoader` + lokal veri koruması) hazırlanması, mağaza görselleri ve gizlilik politikası.
 
-### 5. Lansman Sonrası *(İsteğe Bağlı)*
+### 6. Lansman Sonrası *(İsteğe Bağlı)*
 - [ ] Kullanım ilgisine göre özel alan adı (`.com`) bağlanması ve App Store (iOS) değerlendirmesi.
