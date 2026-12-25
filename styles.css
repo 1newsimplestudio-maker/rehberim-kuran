@@ -949,6 +949,32 @@ html, body {
   color: #378291;
 }
 
+.menu-card-icon.amber {
+  background: rgba(184, 137, 61, 0.14);
+  color: var(--accent-gold);
+}
+
+.menu-card.menu-card-wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.menu-card.menu-card-wide .menu-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-card-wide-arrow {
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .menu-card-text h4 {
   font-size: 14px;
   font-weight: 600;

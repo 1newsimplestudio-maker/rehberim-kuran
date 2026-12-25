@@ -153,6 +153,7 @@
   const btnQuickResume = document.getElementById("btn-quick-resume");
   const quickResumeTarget = document.getElementById("quick-resume-target");
   const menuTurkceKuran = document.getElementById("menu-turkce-kuran");
+  const menuArapcaKuran = document.getElementById("menu-arapca-kuran");
   const menuHadis = document.getElementById("menu-hadis");
   const menuSavedVerses = document.getElementById("menu-saved-verses");
   const menuSavedNotes = document.getElementById("menu-saved-notes");
@@ -173,6 +174,7 @@
   const savedVersesContainer = document.getElementById("saved-verses-container");
   const savedNotesContainer = document.getElementById("saved-notes-container");
   const btnHadisBackHome = document.getElementById("btn-hadis-back-home");
+  const btnArapcaBackHome = document.getElementById("btn-arapca-back-home");
   const globalSearchInput = document.getElementById("global-search-input");
   const btnClearGlobalSearch = document.getElementById("btn-clear-global-search");
   const searchStatusRow = document.getElementById("search-status-row");
@@ -451,6 +453,9 @@
     } else if (viewName === "hadis") {
       headerTitle.textContent = "Türkçe Hadis";
       headerSubtitle.textContent = "Yapım Aşamasında";
+    } else if (viewName === "arapca-kuran") {
+      headerTitle.textContent = "Arapça Kur'an";
+      headerSubtitle.textContent = "Çok Yakında Sizlerle";
     } else if (viewName === "saved-verses") {
       headerTitle.textContent = "Kaydedilen Ayetler";
       headerSubtitle.textContent = `${Object.keys(state.savedVerses).length} Kayıtlı Ayet Kartı`;
@@ -1637,6 +1642,7 @@
   function bindEvents() {
     btnBack.addEventListener("click", () => goBack(false));
     btnHadisBackHome.addEventListener("click", () => goBack(false));
+    if (btnArapcaBackHome) btnArapcaBackHome.addEventListener("click", () => goBack(false));
 
     window.addEventListener("popstate", (e) => {
       const incomingSeq = e && e.state && typeof e.state.rkSeq === "number" ? e.state.rkSeq : 0;
@@ -1805,6 +1811,7 @@
     // Home Menu Buttons
     btnGoSurahs.addEventListener("click", () => navigateTo("surahs"));
     menuTurkceKuran.addEventListener("click", () => navigateTo("surahs"));
+    if (menuArapcaKuran) menuArapcaKuran.addEventListener("click", () => navigateTo("arapca-kuran"));
     menuHadis.addEventListener("click", () => navigateTo("hadis"));
     menuSavedVerses.addEventListener("click", () => navigateTo("saved-verses"));
     menuSavedNotes.addEventListener("click", () => navigateTo("saved-notes"));
@@ -2623,7 +2630,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "41"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "42"))
           .then((reg) => {
             try {
               reg.update();
@@ -2814,7 +2821,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "41"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "42"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -2925,7 +2932,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=41")
+      fetch("quran_data.json?v=42")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
