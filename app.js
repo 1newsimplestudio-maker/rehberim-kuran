@@ -1287,10 +1287,107 @@
     ctx.fillStyle = palette.ref;
     ctx.fillText(refText, W / 2, startY + totalTextHeight + 36);
 
-    // 8. Subtle App Brand Signature
-    ctx.font = "500 21px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillStyle = palette.watermark;
-    ctx.fillText("Rehberim: Kur'an", W / 2, H - 104);
+    // 8. App Brand Logo & Signature Lockup at Bottom
+    drawShareLogoLockup(ctx, W, H, palette, state.shareFormat);
+  }
+
+  function traceRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawShareLogoLockup(ctx, W, H, palette, format) {
+    const centerY = H - (format === "square" ? 114 : 124);
+    const badgeSize = 46;
+    const badgeRadius = 11;
+    const gap = 14;
+    const brandText = "Rehberim: Kur'an";
+
+    ctx.save();
+    ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
+    const textWidth = ctx.measureText(brandText).width;
+    const totalW = badgeSize + gap + textWidth;
+    const startX = (W - totalW) / 2;
+    const badgeX = startX;
+    const badgeY = centerY - badgeSize / 2;
+
+    // Subtle flanking golden hairlines
+    const lineGap = 24;
+    const lineLen = Math.max(40, Math.min(110, startX - 110));
+    if (lineLen > 24) {
+      const leftGrad = ctx.createLinearGradient(startX - lineGap - lineLen, centerY, startX - lineGap, centerY);
+      leftGrad.addColorStop(0, "rgba(216, 174, 100, 0)");
+      leftGrad.addColorStop(1, palette.outerFrame);
+      ctx.strokeStyle = leftGrad;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(startX - lineGap - lineLen, centerY);
+      ctx.lineTo(startX - lineGap, centerY);
+      ctx.stroke();
+
+      const rightStart = startX + totalW + lineGap;
+      const rightGrad = ctx.createLinearGradient(rightStart, centerY, rightStart + lineLen, centerY);
+      rightGrad.addColorStop(0, palette.outerFrame);
+      rightGrad.addColorStop(1, "rgba(216, 174, 100, 0)");
+      ctx.strokeStyle = rightGrad;
+      ctx.beginPath();
+      ctx.moveTo(rightStart, centerY);
+      ctx.lineTo(rightStart + lineLen, centerY);
+      ctx.stroke();
+    }
+
+    // Logo Rounded Badge (matches logo.svg)
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 3;
+    traceRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, badgeRadius);
+    ctx.fillStyle = "#FFFDF8";
+    ctx.fill();
+    ctx.restore();
+
+    traceRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, badgeRadius);
+    ctx.strokeStyle = "rgba(181, 136, 59, 0.55)";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Vector Crescent & Star from logo.svg
+    ctx.save();
+    ctx.translate(badgeX, badgeY);
+    const scale = badgeSize / 512;
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#B5883B";
+
+    if (typeof Path2D !== "undefined") {
+      const crescent = new Path2D("M 389.6,154.0 A 164,164 0 1,0 389.6,358.0 A 134,134 0 1,1 389.6,154.0 Z");
+      ctx.fill(crescent);
+    }
+
+    const starPts = [
+      [300, 173], [319, 231], [380, 231], [331, 267], [349, 325],
+      [300, 289], [251, 325], [269, 267], [220, 231], [281, 231]
+    ];
+    ctx.beginPath();
+    ctx.moveTo(starPts[0][0], starPts[0][1]);
+    for (let i = 1; i < starPts.length; i++) {
+      ctx.lineTo(starPts[i][0], starPts[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Brand Name beside Logo
+    ctx.fillStyle = palette.ref;
+    ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(brandText, badgeX + badgeSize + gap, centerY + 1);
+    ctx.restore();
   }
 
   function getShareFormattedText() {
@@ -1348,7 +1445,7 @@
     if (btnForceRefresh) {
       btnForceRefresh.addEventListener("click", () => {
         if (!window.location.protocol.startsWith("http")) {
-          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "22") + " kullanılıyor");
+          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "23") + " kullanılıyor");
           return;
         }
         showToast("Güncelleme kontrol ediliyor...");
@@ -2093,7 +2190,7 @@
     syncShareOptionButtons();
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=22")
+      fetch("quran_data.json?v=23")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
