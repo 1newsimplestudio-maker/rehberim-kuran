@@ -893,6 +893,11 @@
       fragment.appendChild(slide);
     });
 
+    // Reset scroll instantly (bypass smooth-scroll & snap) before populating slides
+    verseFeed.style.scrollBehavior = "auto";
+    verseFeed.style.scrollSnapType = "none";
+    verseFeed.scrollTop = 0;
+
     verseFeed.innerHTML = "";
     verseFeed.appendChild(fragment);
 
@@ -901,18 +906,53 @@
       recordVerseReadToday(surah, surah.verses[startIdx]);
     }
 
-    // Scroll immediately to the starting verse if resuming
+    // Position synchronously to the starting slide before attaching IntersectionObserver
     if (startIdx > 0) {
       const targetSlide = verseFeed.children[startIdx];
       if (targetSlide) {
-        requestAnimationFrame(() => {
-          targetSlide.scrollIntoView({ behavior: "instant", block: "start" });
-          showToast(`Kaldığınız ${surah.verses[startIdx].verseNumber}. âyetten devam ediliyor`);
-        });
+        verseFeed.scrollTop = targetSlide.offsetTop;
+        showToast(`Kaldığınız ${surah.verses[startIdx].verseNumber}. âyetten devam ediliyor`);
       }
     } else {
       verseFeed.scrollTop = 0;
     }
+
+    // Force layout, then restore snap/smooth-scroll and attach observer on next frame
+    void verseFeed.offsetHeight;
+    requestAnimationFrame(() => {
+      if (activeSurah !== surah) return;
+      if (startIdx > 0 && verseFeed.children[startIdx]) {
+        verseFeed.scrollTop = verseFeed.children[startIdx].offsetTop;
+      } else {
+        verseFeed.scrollTop = 0;
+      }
+      verseFeed.style.scrollSnapType = "";
+      verseFeed.style.scrollBehavior = "";
+
+      readerObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
+              const idx = Number(entry.target.dataset.idx);
+              if (!Number.isNaN(idx) && activeSurah) {
+                activeVerseIdx = idx;
+                state.surahProgress[activeSurah.id] = idx;
+                recordVerseReadToday(activeSurah, activeSurah.verses[idx]);
+                saveState();
+                updateReaderCounter(activeSurah, idx);
+                if (idx > 0) swipeHint.classList.add("fade-out");
+              }
+            }
+          });
+        },
+        {
+          root: verseFeed,
+          threshold: 0.55
+        }
+      );
+
+      Array.from(verseFeed.children).forEach((child) => readerObserver.observe(child));
+    });
 
     // Show swipe hint briefly
     swipeHint.classList.remove("fade-out");
@@ -920,30 +960,6 @@
       swipeHint.classList.add("fade-out");
     }, 3200);
 
-    // Observe active slide to persist progress automatically on swipe
-    readerObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
-            const idx = Number(entry.target.dataset.idx);
-            if (!Number.isNaN(idx) && activeSurah) {
-              activeVerseIdx = idx;
-              state.surahProgress[activeSurah.id] = idx;
-              recordVerseReadToday(activeSurah, activeSurah.verses[idx]);
-              saveState();
-              updateReaderCounter(activeSurah, idx);
-              if (idx > 0) swipeHint.classList.add("fade-out");
-            }
-          }
-        });
-      },
-      {
-        root: verseFeed,
-        threshold: 0.55
-      }
-    );
-
-    Array.from(verseFeed.children).forEach((child) => readerObserver.observe(child));
     enforceVerseFontConsistency();
   }
 
@@ -2416,7 +2432,7 @@
     syncShareOptionButtons();
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=28")
+      fetch("quran_data.json?v=29")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
