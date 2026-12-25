@@ -2650,7 +2650,11 @@ html.splash-pending .app-shell {
 /* Install Guide Modal (Premium Branded Sheet) */
 .install-sheet {
   padding: 10px 16px max(22px, env(safe-area-inset-bottom));
-  gap: 13px;
+  gap: 12px;
+}
+
+.install-sheet > * {
+  flex-shrink: 0;
 }
 
 .install-sheet-handle {
