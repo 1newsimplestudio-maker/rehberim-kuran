@@ -323,20 +323,62 @@
     }
   }
 
-  function toggleSettings(forceOpen) {
+  function toggleSettings(forceOpen, options = {}) {
     const isHidden = settingsPopover.classList.contains("hidden");
     const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : isHidden;
+    if (shouldOpen === !isHidden) return;
     if (shouldOpen) {
       syncDrawerVerseState();
+      if (!options.reuseHistorySlot) pushUiHistoryStep();
+    } else if (!options.fromPopState && !options.reuseHistorySlot) {
+      popUiHistoryStep();
     }
     settingsPopover.classList.toggle("hidden", !shouldOpen);
     settingsBackdrop.classList.toggle("hidden", !shouldOpen);
   }
 
-  // ==================== NAVIGATION ====================
-  function navigateTo(viewName, pushHistory = true) {
+  // ==================== NAVIGATION & BROWSER HISTORY ====================
+  let uiHistorySeq = 0;
+
+  function initBrowserHistoryBase() {
+    try {
+      if (window.history && typeof window.history.replaceState === "function") {
+        window.history.replaceState({ rkSeq: 0 }, "");
+        uiHistorySeq = 0;
+      }
+    } catch (e) {}
+  }
+
+  function pushUiHistoryStep() {
+    try {
+      if (window.history && typeof window.history.pushState === "function") {
+        uiHistorySeq += 1;
+        window.history.pushState({ rkSeq: uiHistorySeq }, "");
+      }
+    } catch (e) {}
+  }
+
+  function popUiHistoryStep() {
+    if (uiHistorySeq <= 0) return;
+    uiHistorySeq = Math.max(0, uiHistorySeq - 1);
+    try {
+      if (
+        window.history &&
+        window.history.state &&
+        typeof window.history.state.rkSeq === "number" &&
+        window.history.state.rkSeq > uiHistorySeq
+      ) {
+        window.history.back();
+      }
+    } catch (e) {}
+  }
+
+  function navigateTo(viewName, pushHistory = true, options = {}) {
     if (pushHistory && currentView !== viewName) {
       viewHistory.push(currentView);
+      if (!options.reuseHistorySlot) {
+        pushUiHistoryStep();
+      }
     }
     currentView = viewName;
 
@@ -362,7 +404,7 @@
       headerTitle.textContent = `${activeSurah.id}. ${activeSurah.name} Sûresi`;
       headerSubtitle.textContent = `${activeSurah.revelationType} Dönemi • ${activeSurah.totalVerses} Âyet`;
     } else if (viewName === "hadis") {
-      headerTitle.textContent = "Hadis-i Şerif";
+      headerTitle.textContent = "Türkçe Hadis";
       headerSubtitle.textContent = "Yapım Aşamasında";
     } else if (viewName === "saved-verses") {
       headerTitle.textContent = "Kaydedilen Ayetler";
@@ -381,37 +423,44 @@
     syncWakeLock();
   }
 
-  function goBack() {
+  function goBack(fromPopState = false) {
     if (viewHistory.length > 0) {
       const prev = viewHistory.pop();
       navigateTo(prev, false);
     } else {
       navigateTo("home", false);
     }
+    if (!fromPopState) {
+      popUiHistoryStep();
+    }
   }
 
-  window.__handleAndroidBack = function () {
+  function handleHardwareOrBrowserBack(fromPopState = false) {
     if (!settingsPopover.classList.contains("hidden")) {
-      toggleSettings(false);
+      toggleSettings(false, { fromPopState });
       return true;
     }
     if (!noteModal.classList.contains("hidden")) {
-      closeNoteModal();
+      closeNoteModal({ fromPopState });
       return true;
     }
     if (!shareModal.classList.contains("hidden")) {
-      shareModal.classList.add("hidden");
+      closeShareModal({ fromPopState });
       return true;
     }
     if (!jumpModal.classList.contains("hidden")) {
-      jumpModal.classList.add("hidden");
+      closeJumpModal({ fromPopState });
       return true;
     }
     if (currentView !== "home") {
-      goBack();
+      goBack(fromPopState);
       return true;
     }
     return false;
+  }
+
+  window.__handleAndroidBack = function () {
+    return handleHardwareOrBrowserBack(false);
   };
 
   // ==================== HOME VIEW ====================
@@ -914,7 +963,8 @@
   }
 
   // ==================== NOTES MODAL & SAVED NOTES VIEW ====================
-  function openNoteModal(surah, verse, idx) {
+  function openNoteModal(surah, verse, idx, options = {}) {
+    const wasHidden = noteModal.classList.contains("hidden");
     modalTargetVerse = { surah, verse, idx };
     const key = makeVerseKey(surah.id, verse.verseNumber);
     const existing = state.savedNotes[key];
@@ -925,12 +975,15 @@
     btnDeleteNote.classList.toggle("hidden", !existing);
 
     noteModal.classList.remove("hidden");
+    if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep();
     setTimeout(() => noteTextarea.focus(), 80);
   }
 
-  function closeNoteModal() {
+  function closeNoteModal(options = {}) {
+    const wasOpen = !noteModal.classList.contains("hidden");
     noteModal.classList.add("hidden");
     modalTargetVerse = null;
+    if (wasOpen && !options.fromPopState) popUiHistoryStep();
   }
 
   function saveCurrentNote() {
@@ -1057,8 +1110,15 @@
   }
 
   // ==================== JUMP TO VERSE MODAL ====================
+  function closeJumpModal(options = {}) {
+    const wasOpen = !jumpModal.classList.contains("hidden");
+    jumpModal.classList.add("hidden");
+    if (wasOpen && !options.fromPopState) popUiHistoryStep();
+  }
+
   function openJumpModal() {
     if (!activeSurah) return;
+    const wasHidden = jumpModal.classList.contains("hidden");
     jumpModalSub.textContent = `${activeSurah.name} Sûresi (${activeSurah.totalVerses} Âyet)`;
     const fragment = document.createDocumentFragment();
     activeSurah.verses.forEach((v, idx) => {
@@ -1067,7 +1127,7 @@
       btn.className = `jump-num-btn${idx === activeVerseIdx ? " active" : ""}`;
       btn.textContent = v.verseNumber;
       btn.addEventListener("click", () => {
-        jumpModal.classList.add("hidden");
+        closeJumpModal();
         const target = verseFeed.children[idx];
         if (target) {
           target.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1078,6 +1138,7 @@
     jumpGrid.innerHTML = "";
     jumpGrid.appendChild(fragment);
     jumpModal.classList.remove("hidden");
+    if (wasHidden) pushUiHistoryStep();
   }
 
   // ==================== SOCIAL MEDIA CARD GENERATOR & SHARE ====================
@@ -1137,11 +1198,19 @@
     });
   }
 
-  function openShareModal(surah, verse) {
+  function openShareModal(surah, verse, options = {}) {
+    const wasHidden = shareModal.classList.contains("hidden");
     currentShareData = { surah, verse };
     syncShareOptionButtons();
     drawShareCardOnCanvas(surah, verse);
     shareModal.classList.remove("hidden");
+    if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep();
+  }
+
+  function closeShareModal(options = {}) {
+    const wasOpen = !shareModal.classList.contains("hidden");
+    shareModal.classList.add("hidden");
+    if (wasOpen && !options.fromPopState) popUiHistoryStep();
   }
 
   function wrapCanvasLines(ctx, text, maxWidth) {
@@ -1398,8 +1467,15 @@
 
   // ==================== EVENT LISTENERS ====================
   function bindEvents() {
-    btnBack.addEventListener("click", goBack);
-    btnHadisBackHome.addEventListener("click", () => navigateTo("home", false));
+    btnBack.addEventListener("click", () => goBack(false));
+    btnHadisBackHome.addEventListener("click", () => goBack(false));
+
+    window.addEventListener("popstate", (e) => {
+      const incomingSeq = e && e.state && typeof e.state.rkSeq === "number" ? e.state.rkSeq : 0;
+      if (incomingSeq >= uiHistorySeq) return;
+      uiHistorySeq = incomingSeq;
+      handleHardwareOrBrowserBack(true);
+    });
 
     // Settings & Side Drawer Actions
     btnSettings.addEventListener("click", () => toggleSettings());
@@ -1408,8 +1484,8 @@
 
     drawerBtnShare.addEventListener("click", () => {
       if (currentView === "reader" && activeSurah && activeSurah.verses[activeVerseIdx]) {
-        toggleSettings(false);
-        openShareModal(activeSurah, activeSurah.verses[activeVerseIdx]);
+        toggleSettings(false, { reuseHistorySlot: true });
+        openShareModal(activeSurah, activeSurah.verses[activeVerseIdx], { reuseHistorySlot: true });
       }
     });
 
@@ -1421,8 +1497,8 @@
 
     drawerBtnNote.addEventListener("click", () => {
       if (currentView === "reader" && activeSurah && activeSurah.verses[activeVerseIdx]) {
-        toggleSettings(false);
-        openNoteModal(activeSurah, activeSurah.verses[activeVerseIdx], activeVerseIdx);
+        toggleSettings(false, { reuseHistorySlot: true });
+        openNoteModal(activeSurah, activeSurah.verses[activeVerseIdx], activeVerseIdx, { reuseHistorySlot: true });
       }
     });
 
@@ -1445,7 +1521,7 @@
     if (btnForceRefresh) {
       btnForceRefresh.addEventListener("click", () => {
         if (!window.location.protocol.startsWith("http")) {
-          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "23") + " kullanılıyor");
+          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "24") + " kullanılıyor");
           return;
         }
         showToast("Güncelleme kontrol ediliyor...");
@@ -1478,8 +1554,12 @@
     }
     if (drawerBtnSearch) {
       drawerBtnSearch.addEventListener("click", () => {
-        toggleSettings(false);
-        openSearchView();
+        if (currentView === "search") {
+          toggleSettings(false);
+          return;
+        }
+        toggleSettings(false, { reuseHistorySlot: true });
+        openSearchView(undefined, { reuseHistorySlot: true });
       });
     }
     if (globalSearchInput) {
@@ -1569,13 +1649,13 @@
 
     // Reader Jump Modal
     btnJumpVerse.addEventListener("click", openJumpModal);
-    btnCloseJumpModal.addEventListener("click", () => jumpModal.classList.add("hidden"));
+    btnCloseJumpModal.addEventListener("click", () => closeJumpModal());
     jumpModal.addEventListener("click", (e) => {
-      if (e.target === jumpModal) jumpModal.classList.add("hidden");
+      if (e.target === jumpModal) closeJumpModal();
     });
 
     // Note Modal
-    btnCloseNoteModal.addEventListener("click", closeNoteModal);
+    btnCloseNoteModal.addEventListener("click", () => closeNoteModal());
     btnSaveNote.addEventListener("click", saveCurrentNote);
     btnDeleteNote.addEventListener("click", deleteCurrentNote);
     noteModal.addEventListener("click", (e) => {
@@ -1583,9 +1663,9 @@
     });
 
     // Share Modal
-    btnCloseShareModal.addEventListener("click", () => shareModal.classList.add("hidden"));
+    btnCloseShareModal.addEventListener("click", () => closeShareModal());
     shareModal.addEventListener("click", (e) => {
-      if (e.target === shareModal) shareModal.classList.add("hidden");
+      if (e.target === shareModal) closeShareModal();
     });
 
     btnDownloadCard.addEventListener("click", () => {
@@ -2161,12 +2241,12 @@
     searchResultsContainer.appendChild(card);
   }
 
-  function openSearchView(initialQuery) {
+  function openSearchView(initialQuery, options = {}) {
     if (typeof initialQuery === "string") {
       globalSearchQuery = initialQuery;
       globalSearchLimit = 60;
     }
-    navigateTo("search");
+    navigateTo("search", true, options);
   }
 
   function applyAdminLocalOverrides() {
@@ -2182,6 +2262,7 @@
 
   // Initialize App
   function init() {
+    initBrowserHistoryBase();
     loadState();
     applyTheme(state.theme);
     applyFontFamily(state.fontFamily);
@@ -2190,7 +2271,7 @@
     syncShareOptionButtons();
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=23")
+      fetch("quran_data.json?v=24")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
