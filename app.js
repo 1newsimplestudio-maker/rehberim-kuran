@@ -643,7 +643,7 @@
     const hasProgress = resumeIdx > 0 || readCount > 0;
     if (hasProgress) {
       const vObj = resumeSurah.verses[resumeIdx] || resumeSurah.verses[0];
-      quickResumeTarget.textContent = `${resumeSurah.id}. ${resumeSurah.name} Sûresi • ${vObj.verseNumber}. Âyet`;
+      quickResumeTarget.textContent = `${resumeSurah.id}. ${resumeSurah.name} • ${vObj.verseNumber}. Âyet`;
       btnQuickResume.classList.remove("hidden");
       homeNextSurahBadge.classList.add("hidden");
       btnQuickResume.onclick = () => openSurahReader(resumeSurah.id);
@@ -2623,7 +2623,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "40"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "41"))
           .then((reg) => {
             try {
               reg.update();
@@ -2814,7 +2814,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "40"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "41"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -2925,7 +2925,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=40")
+      fetch("quran_data.json?v=41")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
