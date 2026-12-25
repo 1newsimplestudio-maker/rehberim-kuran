@@ -2416,7 +2416,7 @@
     syncShareOptionButtons();
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=26")
+      fetch("quran_data.json?v=27")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
