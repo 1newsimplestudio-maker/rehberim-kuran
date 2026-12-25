@@ -2617,7 +2617,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "37"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "38"))
           .then((reg) => {
             try {
               reg.update();
@@ -2904,7 +2904,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=37")
+      fetch("quran_data.json?v=38")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
