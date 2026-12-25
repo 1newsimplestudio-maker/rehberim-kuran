@@ -126,6 +126,15 @@
   const appVersionLabel = document.getElementById("app-version-label");
   const btnToggleKeepAwake = document.getElementById("btn-toggle-keep-awake");
   const keepAwakeDesc = document.getElementById("keep-awake-desc");
+  const btnToggleDailyPush = document.getElementById("btn-toggle-daily-push");
+  const dailyPushDesc = document.getElementById("daily-push-desc");
+  const pushInviteBanner = document.getElementById("push-invite-banner");
+  const btnEnablePushBanner = document.getElementById("btn-enable-push-banner");
+  const btnDismissPushBanner = document.getElementById("btn-dismiss-push-banner");
+  const FALLBACK_VAPID_PUBLIC_KEY = "BCe7qmAJPs-9kAtvGqSrQyrULJ56OXRk0y4_Xpv8jhwITAMpw57EW5I2-cLqf83E76hEcwZP9M8gI2Oqxvo_UNg";
+  const PUSH_BANNER_DISMISSED_KEY = "rk_push_banner_dismissed_v1";
+  let isPushSubscribed = false;
+  let isPushBusy = false;
   let wakeLockSentinel = null;
 
   // Home DOM
@@ -1861,6 +1870,28 @@
       btnNativeInstallTrigger.addEventListener("click", () => triggerNativeInstall());
     }
 
+    // Daily Web Push Notifications
+    if (btnToggleDailyPush) {
+      btnToggleDailyPush.addEventListener("click", () => {
+        if (isPushSubscribed) {
+          disableDailyPushNotifications();
+        } else {
+          enableDailyPushNotifications();
+        }
+      });
+    }
+    if (btnEnablePushBanner) {
+      btnEnablePushBanner.addEventListener("click", () => enableDailyPushNotifications());
+    }
+    if (btnDismissPushBanner) {
+      btnDismissPushBanner.addEventListener("click", () => {
+        try {
+          localStorage.setItem(PUSH_BANNER_DISMISSED_KEY, "1");
+        } catch (e) {}
+        if (pushInviteBanner) pushInviteBanner.classList.add("hidden");
+      });
+    }
+
     btnDownloadCard.addEventListener("click", () => {
       if (!currentShareData) return;
       const dataUrl = shareCanvas.toDataURL("image/png");
@@ -2553,15 +2584,194 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "35"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "36"))
           .then((reg) => {
             try {
               reg.update();
             } catch (e) {}
+            syncDailyPushState();
           })
           .catch(() => {});
       });
     }
+  }
+
+  // ==================== DAILY WEB PUSH NOTIFICATIONS ====================
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const out = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; i++) {
+      out[i] = rawData.charCodeAt(i);
+    }
+    return out;
+  }
+
+  function isIosDevice() {
+    const ua = navigator.userAgent || "";
+    return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+
+  function updateDailyPushUI(subscribed, customDesc) {
+    isPushSubscribed = !!subscribed;
+    if (btnToggleDailyPush) {
+      btnToggleDailyPush.classList.toggle("is-on", isPushSubscribed);
+      btnToggleDailyPush.setAttribute("aria-checked", isPushSubscribed ? "true" : "false");
+    }
+    if (dailyPushDesc) {
+      if (customDesc) {
+        dailyPushDesc.textContent = customDesc;
+      } else if (isPushSubscribed) {
+        dailyPushDesc.textContent = "Aktif • Her gün 09:00 ve 21:00";
+      } else {
+        dailyPushDesc.textContent = "Sabah 09:00 ve akşam 21:00’de";
+      }
+    }
+    if (pushInviteBanner) {
+      let dismissed = false;
+      try {
+        dismissed = localStorage.getItem(PUSH_BANNER_DISMISSED_KEY) === "1";
+      } catch (e) {}
+      const canShowBanner =
+        isRunningStandalone() &&
+        !isPushSubscribed &&
+        !dismissed &&
+        "Notification" in window &&
+        Notification.permission === "default" &&
+        "PushManager" in window;
+      pushInviteBanner.classList.toggle("hidden", !canShowBanner);
+    }
+  }
+
+  async function syncDailyPushState() {
+    if (!window.location.protocol.startsWith("http") || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      if (isIosDevice() && !isRunningStandalone()) {
+        updateDailyPushUI(false, "iPhone’da önce Ana Ekrana Ekleyin");
+      }
+      return;
+    }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      updateDailyPushUI(!!sub);
+    } catch (e) {}
+  }
+
+  async function enableDailyPushNotifications() {
+    if (isPushBusy) return;
+    if (!window.location.protocol.startsWith("http")) {
+      showToast("Bildirimler yalnızca canlı sitede çalışır");
+      return;
+    }
+    if (isIosDevice() && !isRunningStandalone()) {
+      showToast("iPhone’da bildirim için önce Ana Ekrana Ekleyin");
+      toggleSettings(false);
+      openInstallModal("ios");
+      return;
+    }
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      showToast("Bu tarayıcı bildirimleri desteklemiyor");
+      return;
+    }
+
+    isPushBusy = true;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        updateDailyPushUI(false, "Tarayıcı ayarlarından bildirim izni verin");
+        showToast("Bildirim izni verilmedi");
+        return;
+      }
+
+      let vapidPublicKey = FALLBACK_VAPID_PUBLIC_KEY;
+      try {
+        const cfgRes = await fetch("/api/push/config", { cache: "no-store" });
+        if (cfgRes.ok) {
+          const cfg = await cfgRes.json();
+          if (cfg && cfg.vapidPublicKey) vapidPublicKey = cfg.vapidPublicKey;
+        }
+      } catch (e) {}
+
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
+        });
+      }
+
+      const res = await fetch("/api/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subscription: sub.toJSON() })
+      });
+
+      if (!res.ok) throw new Error("Subscribe failed");
+      updateDailyPushUI(true);
+      showToast("Günlük 09:00 & 21:00 bildirimleri açıldı!");
+    } catch (e) {
+      updateDailyPushUI(false);
+      showToast("Bildirim aboneliği açılamadı, tekrar deneyin");
+    } finally {
+      isPushBusy = false;
+    }
+  }
+
+  async function disableDailyPushNotifications() {
+    if (isPushBusy) return;
+    isPushBusy = true;
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          const endpoint = sub.endpoint;
+          await sub.unsubscribe();
+          fetch("/api/push/unsubscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ endpoint })
+          }).catch(() => {});
+        }
+      }
+      updateDailyPushUI(false);
+      showToast("Günlük bildirimler kapatıldı");
+    } catch (e) {
+      showToast("Bildirim kapatılırken hata oluştu");
+    } finally {
+      isPushBusy = false;
+    }
+  }
+
+  function handleDeepLinkQuery() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const surahParam = Number(params.get("surah"));
+      const verseParam = params.get("verse");
+      if (!surahParam || !Array.isArray(SURAHS) || SURAHS.length === 0) return;
+
+      const targetSurah = SURAHS.find((s) => s.id === surahParam);
+      if (!targetSurah) return;
+
+      let vIdx = 0;
+      if (verseParam) {
+        const cleanV = String(verseParam).trim();
+        const foundIdx = targetSurah.verses.findIndex(
+          (v) => String(v.verseNumber).trim() === cleanV || String(v.verseNumber).split(/[,-]/).map((x) => x.trim()).includes(cleanV)
+        );
+        if (foundIdx >= 0) vIdx = foundIdx;
+      }
+
+      // Clean URL params so refresh does not re-jump
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete("surah");
+      cleanUrl.searchParams.delete("verse");
+      window.history.replaceState({ rkSeq: 0 }, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+
+      openSurahReader(targetSurah.id, vIdx);
+    } catch (e) {}
   }
 
   function cleanupLegacyAdminStorage() {
@@ -2588,7 +2798,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=35")
+      fetch("quran_data.json?v=36")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
@@ -2596,6 +2806,7 @@
             SURAHS = data;
             cachedSearchIndex = null;
             renderHomeStats();
+            handleDeepLinkQuery();
             if (currentView === "surahs") renderSurahList(true);
             if (currentView === "search") executeGlobalSearch();
           }
@@ -2603,6 +2814,7 @@
         .catch((err) => console.error("Veri yüklenemedi:", err));
     } else {
       renderHomeStats();
+      handleDeepLinkQuery();
     }
   }
 

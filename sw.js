@@ -1,11 +1,11 @@
-const CACHE_NAME = "rehberim-kuran-v35";
+const CACHE_NAME = "rehberim-kuran-v36";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=35",
-  "./app.js?v=35",
-  "./quran_data.js?v=35",
-  "./manifest.json?v=35",
+  "./styles.css?v=36",
+  "./app.js?v=36",
+  "./quran_data.js?v=36",
+  "./manifest.json?v=36",
   "./logo.svg?v=8",
   "./favicon.png?v=8",
   "./favicon.ico?v=8",
@@ -40,8 +40,12 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Never cache version.json so auto-update checks are always live
-  if (url.pathname.endsWith("/version.json") || url.pathname === "/version.json") {
+  // Never cache API endpoints or version.json
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.endsWith("/version.json") ||
+    url.pathname === "/version.json"
+  ) {
     event.respondWith(fetch(req, { cache: "no-store" }));
     return;
   }
@@ -88,4 +92,57 @@ self.addEventListener("fetch", (event) => {
         )
     );
   }
+});
+
+// ==================== WEB PUSH NOTIFICATIONS ====================
+self.addEventListener("push", (event) => {
+  let data = {
+    title: "Rehberim: Kur'an",
+    body: "Günün âyetini okumak için dokunun.",
+    url: "./",
+    tag: "rehberim-kuran-daily"
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") {
+        data = Object.assign(data, parsed);
+      }
+    } catch (e) {
+      try {
+        data.body = event.data.text();
+      } catch (err) {}
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: "./icon-192.png",
+      badge: "./icon-192.png",
+      tag: data.tag || "rehberim-kuran-daily",
+      renotify: true,
+      data: { url: data.url || "./" }
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "./";
+  const fullUrl = new URL(targetUrl, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          return client.navigate(fullUrl).then(() => client.focus()).catch(() => client.focus());
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(fullUrl);
+      }
+    })
+  );
 });
