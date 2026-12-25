@@ -68,7 +68,8 @@
       {
         "verseNumber": "5",
         "text": "İşte onlar Rab’lerinden (gelen) bir doğru yol üzeredirler ve kurtuluşa erenler de işte onlardır.",
-        "index": 5
+        "index": 5,
+        "verified": true
       },
       {
         "verseNumber": "6",
@@ -2417,7 +2418,8 @@
       {
         "verseNumber": "112",
         "text": "Onlar nerede bulunurlarsa bulunsunlar, Allah’ın ve (mü’min) insanların güvencesine sığınmadıkça kendilerini zillet kaplamıştır. Onlar Allah’ın gazabına uğradılar ve yoksulluk onları kapladı. Bunun sebebi onların; Allah’ın âyetlerini inkâr ediyor ve peygamberleri haksız yere öldürüyor olmaları idi. Bütün bunların sebebi ise, isyan etmekte ve (Allah’ın koyduğu) sınırları çiğnemekte oluşları idi.",
-        "index": 109
+        "index": 109,
+        "verified": true
       },
       {
         "verseNumber": "113",
@@ -2452,7 +2454,8 @@
       {
         "verseNumber": "118",
         "text": "Ey iman edenler! Sizden olmayanlardan hiçbir sırdaş edinmeyin. Onlar size fenalık etmekten asla geri kalmazlar. Hep sıkıntıya düşmenizi isterler. Onların kinleri konuşmalarından apaçık ortaya çıkmıştır. Kalplerinde gizledikleri ise daha büyüktür. Eğer düşünürseniz size âyetleri açıkladık.",
-        "index": 115
+        "index": 115,
+        "verified": true
       },
       {
         "verseNumber": "119",
@@ -2751,7 +2754,8 @@
       {
         "verseNumber": "169, 170",
         "text": "Allah yolunda öldürülenleri sakın ölüler sanma. Bilakis onlar diridirler, Rableri katında Allah’ın, lütfundan kendilerine verdiği nimetlerin sevincini yaşayarak rızıklandırılmaktadırlar. Arkalarından kendilerine ulaşamayan (henüz şehit olmamış) kimselere de hiçbir korku olmayacağına ve onların üzülmeyeceklerine sevinirler.",
-        "index": 165
+        "index": 165,
+        "verified": true
       },
       {
         "verseNumber": "171",
@@ -8107,8 +8111,9 @@
       },
       {
         "verseNumber": "118",
-        "text": "Savaştan geri kalan üç kişinin de tövbelerini kabul etti. Yeryüzü bütün genişliğine rağmen onlara dar gelmiş, vicdanları da kendilerini sıktıkça sıkmış, böylece Allah’(ın azabın)dan yine O’na sığınmaktan başka çare olmadığını anlamışlardı. Sonra (eski hâllerine) dönsünler diye, onların tövbelerini de kabul etti. Şüphesiz Allah, tövbeyi çok kabul eden ve çok merhamet edendir.",
-        "index": 117
+        "text": "Savaştan geri kalan üç kişinin de tövbelerini kabul etti. Yeryüzü bütün genişliğine rağmen onlara dar gelmiş, vicdanları da kendilerini sıktıkça sıkmış, böylece Allah’ın azabından yine O’na sığınmaktan başka çare olmadığını anlamışlardı. Sonra (eski hâllerine) dönsünler diye, onların tövbelerini de kabul etti. Şüphesiz Allah, tövbeyi çok kabul eden ve çok merhamet edendir.",
+        "index": 117,
+        "verified": true
       },
       {
         "verseNumber": "119",
@@ -16681,7 +16686,8 @@
       {
         "verseNumber": "23, 24",
         "text": "İffetli ve (haklarında uydurulan kötülüklerden) habersiz mü’min kadınlara zina isnat edenler, gerçekten dünya ve ahirette lânetlenmişlerdir. İşlemiş oldukları günahtan dolayı dillerinin, ellerinin ve ayaklarının kendi aleyhlerine şahitlik edecekleri günde onlara çok büyük bir azap vardır.",
-        "index": 21
+        "index": 21,
+        "verified": true
       },
       {
         "verseNumber": "25",
@@ -21818,7 +21824,8 @@
       {
         "verseNumber": "32",
         "text": "Sonra biz, o kitabı kullarımızdan seçtiğimiz kimselere (Muhammed’in ümmetine) miras olarak verdik. Onlardan kendine zulmedenler vardır. Onlardan ortada olanlar vardır. Yine onlardan Allah’ın izniyle hayırlı işlerde öne geçenler vardır. İşte bu büyük lütuftur.",
-        "index": 32
+        "index": 32,
+        "verified": true
       },
       {
         "verseNumber": "33",
@@ -25605,7 +25612,8 @@
       {
         "verseNumber": "40",
         "text": "(Gerçeği işitmeyen) sağırlara sen mi duyuracaksın yahut (gerçeği görmeyen) körleri ve apaçık bir sapıklık içinde olanları sen mi doğru yola ileteceksin?",
-        "index": 36
+        "index": 36,
+        "verified": true
       },
       {
         "verseNumber": "41",
@@ -31412,7 +31420,8 @@
       {
         "verseNumber": "24, 25",
         "text": "Onlar, mallarında; isteyenler ve (isteyemeyip) mahrum kalanlar için belli bir hak bulunan kimselerdir.",
-        "index": 16
+        "index": 16,
+        "verified": true
       },
       {
         "verseNumber": "26",
