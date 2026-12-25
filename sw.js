@@ -1,17 +1,16 @@
-const CACHE_NAME = "rehberim-kuran-v38";
+const CACHE_NAME = "rehberim-kuran-v39";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=38",
-  "./app.js?v=38",
-  "./quran_data.js?v=38",
-  "./manifest.json?v=38",
-  "./logo.svg?v=8",
-  "./favicon.png?v=8",
-  "./favicon.ico?v=8",
-  "./apple-touch-icon.png?v=8",
-  "./icon-192.png",
-  "./icon-512.png"
+  "./styles.css?v=39",
+  "./app.js?v=39",
+  "./quran_data.js?v=39",
+  "./manifest.json?v=39",
+  "./favicon.png?v=39",
+  "./favicon.ico?v=39",
+  "./apple-touch-icon.png?v=39",
+  "./icon-192.png?v=39",
+  "./icon-512.png?v=39"
 ];
 
 self.addEventListener("install", (event) => {

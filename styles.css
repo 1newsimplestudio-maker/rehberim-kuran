@@ -163,13 +163,13 @@ html, body {
 }
 
 .brand-logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  object-fit: contain;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: cover;
   flex-shrink: 0;
-  border: 1px solid var(--border-gold);
-  box-shadow: 0 2px 6px rgba(184, 137, 61, 0.14);
+  border: 1.5px solid var(--border-gold);
+  box-shadow: 0 3px 8px rgba(15, 53, 40, 0.18);
 }
 
 .app-title {
@@ -2306,14 +2306,14 @@ html.splash-pending .app-shell {
 
 .splash-logo-card {
   position: relative;
-  width: 96px;
-  height: 96px;
-  border-radius: 24px;
-  background: #FFFDF8;
-  border: 1.5px solid rgba(184, 137, 61, 0.38);
+  width: 104px;
+  height: 104px;
+  border-radius: 26px;
+  background: #0E3B2B;
+  border: 1.5px solid rgba(216, 174, 100, 0.55);
   box-shadow:
-    0 18px 42px rgba(20, 52, 39, 0.14),
-    0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+    0 18px 42px rgba(14, 59, 43, 0.28),
+    0 0 28px rgba(216, 174, 100, 0.18);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2323,11 +2323,18 @@ html.splash-pending .app-shell {
 }
 
 [data-theme="dark"] .splash-logo-card {
-  background: #13251F;
-  border-color: rgba(216, 174, 100, 0.42);
+  background: #0E3B2B;
+  border-color: rgba(216, 174, 100, 0.58);
   box-shadow:
-    0 20px 46px rgba(0, 0, 0, 0.55),
-    0 0 28px rgba(216, 174, 100, 0.14);
+    0 20px 46px rgba(0, 0, 0, 0.6),
+    0 0 32px rgba(216, 174, 100, 0.22);
+}
+
+.splash-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .splash-logo-svg {
@@ -2537,16 +2544,24 @@ html.splash-pending .app-shell {
 }
 
 .install-card-logo {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
-  background: var(--bg-surface-elevated);
-  border: 1px solid var(--border-gold);
+  background: #0E3B2B;
+  border: 1.5px solid var(--border-gold);
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(20, 83, 62, 0.08);
+  box-shadow: 0 4px 12px rgba(14, 59, 43, 0.2);
+}
+
+.install-card-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .install-card-copy h4 {
@@ -2723,16 +2738,24 @@ html.splash-pending .app-shell {
 }
 
 .install-hero-icon-wrap {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   border-radius: 15px;
-  background: linear-gradient(150deg, #FFFDF8, #F3EBDC);
+  background: #0E3B2B;
   border: 1.5px solid rgba(216, 174, 100, 0.65);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
   flex-shrink: 0;
+}
+
+.install-hero-icon-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .install-hero-meta {

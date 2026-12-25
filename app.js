@@ -1537,6 +1537,14 @@
     drawShareLogoLockup(ctx, W, H, palette, state.shareFormat);
   }
 
+  const shareBrandLogoImg = new Image();
+  shareBrandLogoImg.src = "icon-192.png?v=39";
+  shareBrandLogoImg.onload = () => {
+    if (currentShareData && shareModal && !shareModal.classList.contains("hidden")) {
+      drawShareCardOnCanvas(currentShareData.surah, currentShareData.verse);
+    }
+  };
+
   function traceRoundedRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -1587,45 +1595,28 @@
       ctx.stroke();
     }
 
-    // Logo Rounded Badge (matches logo.svg)
+    // Logo Rounded Badge (Open Mushaf & Gold Crescent)
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
     ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 3;
     traceRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, badgeRadius);
-    ctx.fillStyle = "#FFFDF8";
+    ctx.fillStyle = "#0E3B2B";
     ctx.fill();
     ctx.restore();
+
+    if (shareBrandLogoImg.complete && shareBrandLogoImg.naturalWidth > 0) {
+      ctx.save();
+      traceRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, badgeRadius);
+      ctx.clip();
+      ctx.drawImage(shareBrandLogoImg, badgeX, badgeY, badgeSize, badgeSize);
+      ctx.restore();
+    }
 
     traceRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, badgeRadius);
-    ctx.strokeStyle = "rgba(181, 136, 59, 0.55)";
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "rgba(216, 174, 100, 0.7)";
+    ctx.lineWidth = 1.8;
     ctx.stroke();
-
-    // Vector Crescent & Star from logo.svg
-    ctx.save();
-    ctx.translate(badgeX, badgeY);
-    const scale = badgeSize / 512;
-    ctx.scale(scale, scale);
-    ctx.fillStyle = "#B5883B";
-
-    if (typeof Path2D !== "undefined") {
-      const crescent = new Path2D("M 389.6,154.0 A 164,164 0 1,0 389.6,358.0 A 134,134 0 1,1 389.6,154.0 Z");
-      ctx.fill(crescent);
-    }
-
-    const starPts = [
-      [300, 173], [319, 231], [380, 231], [331, 267], [349, 325],
-      [300, 289], [251, 325], [269, 267], [220, 231], [281, 231]
-    ];
-    ctx.beginPath();
-    ctx.moveTo(starPts[0][0], starPts[0][1]);
-    for (let i = 1; i < starPts.length; i++) {
-      ctx.lineTo(starPts[i][0], starPts[i][1]);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
 
     // Brand Name beside Logo
     ctx.fillStyle = palette.ref;
@@ -2617,7 +2608,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "38"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "39"))
           .then((reg) => {
             try {
               reg.update();
@@ -2904,7 +2895,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=38")
+      fetch("quran_data.json?v=39")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
