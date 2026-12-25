@@ -3095,3 +3095,136 @@ html.splash-pending .app-shell {
   justify-content: center;
 }
 
+/* Push Permission Prompt Sheet */
+.push-prompt-sheet {
+  padding: 10px 18px max(24px, env(safe-area-inset-bottom));
+  gap: 14px;
+  text-align: center;
+}
+
+.push-prompt-sheet > * {
+  flex-shrink: 0;
+}
+
+.push-prompt-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding-top: 4px;
+}
+
+.push-prompt-bell-wrap {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #14533E, #1B6B50);
+  border: 1.5px solid rgba(216, 174, 100, 0.55);
+  color: #F3D999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px rgba(20, 83, 62, 0.25);
+  margin-bottom: 4px;
+}
+
+.push-prompt-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.push-prompt-title {
+  font-family: 'Nunito', sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.28;
+  max-width: 300px;
+}
+
+.push-prompt-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  max-width: 320px;
+}
+
+.push-prompt-schedule {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.push-schedule-pill {
+  padding: 10px 10px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.push-schedule-time {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.push-schedule-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.push-prompt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.push-prompt-accept-btn {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(216, 174, 100, 0.45);
+  background: linear-gradient(135deg, #14533E, #1B6B50);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(20, 83, 62, 0.26);
+  transition: transform 0.14s ease;
+}
+
+.push-prompt-accept-btn:active {
+  transform: scale(0.985);
+}
+
+.push-prompt-later-btn {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.push-prompt-footnote {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: -4px;
+}
+

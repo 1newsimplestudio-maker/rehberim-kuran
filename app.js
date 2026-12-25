@@ -131,8 +131,13 @@
   const pushInviteBanner = document.getElementById("push-invite-banner");
   const btnEnablePushBanner = document.getElementById("btn-enable-push-banner");
   const btnDismissPushBanner = document.getElementById("btn-dismiss-push-banner");
+  const pushPromptModal = document.getElementById("push-prompt-modal");
+  const btnPushPromptAccept = document.getElementById("btn-push-prompt-accept");
+  const btnPushPromptLater = document.getElementById("btn-push-prompt-later");
   const FALLBACK_VAPID_PUBLIC_KEY = "BCe7qmAJPs-9kAtvGqSrQyrULJ56OXRk0y4_Xpv8jhwITAMpw57EW5I2-cLqf83E76hEcwZP9M8gI2Oqxvo_UNg";
   const PUSH_BANNER_DISMISSED_KEY = "rk_push_banner_dismissed_v1";
+  const PUSH_PROMPT_DISMISSED_DATE_KEY = "rk_push_prompt_dismissed_date_v1";
+  const PUSH_PROMPT_STANDALONE_ASKED_KEY = "rk_push_prompt_standalone_asked_v1";
   let isPushSubscribed = false;
   let isPushBusy = false;
   let wakeLockSentinel = null;
@@ -494,6 +499,10 @@
     }
     if (installGuideModal && !installGuideModal.classList.contains("hidden")) {
       closeInstallModal({ fromPopState });
+      return true;
+    }
+    if (pushPromptModal && !pushPromptModal.classList.contains("hidden")) {
+      dismissPushPromptForToday({ fromPopState });
       return true;
     }
     if (currentView !== "home") {
@@ -1891,6 +1900,23 @@
         if (pushInviteBanner) pushInviteBanner.classList.add("hidden");
       });
     }
+    if (btnPushPromptAccept) {
+      btnPushPromptAccept.addEventListener("click", async () => {
+        closePushPromptModal();
+        const ok = await enableDailyPushNotifications();
+        if (!ok) {
+          markPushPromptDismissedToday();
+        }
+      });
+    }
+    if (btnPushPromptLater) {
+      btnPushPromptLater.addEventListener("click", () => dismissPushPromptForToday());
+    }
+    if (pushPromptModal) {
+      pushPromptModal.addEventListener("click", (e) => {
+        if (e.target === pushPromptModal) dismissPushPromptForToday();
+      });
+    }
 
     btnDownloadCard.addEventListener("click", () => {
       if (!currentShareData) return;
@@ -2575,6 +2601,13 @@
       if (pwaInstallSection) pwaInstallSection.classList.add("hidden");
       closeInstallModal();
       showToast("Rehberim: Kur'an ana ekranınıza eklendi!");
+      // Re-ask push permission when user installs as mobile app (even if dismissed earlier today)
+      try {
+        localStorage.removeItem(PUSH_PROMPT_DISMISSED_DATE_KEY);
+      } catch (e) {}
+      setTimeout(() => {
+        maybeShowPushPrompt({ forceAfterInstall: true });
+      }, 900);
     });
 
     // Register offline Service Worker on http/https
@@ -2584,12 +2617,15 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "36"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "37"))
           .then((reg) => {
             try {
               reg.update();
             } catch (e) {}
-            syncDailyPushState();
+            syncDailyPushState().then(() => {
+              // Gently prompt for daily notifications after splash finishes
+              setTimeout(() => maybeShowPushPrompt(), 2800);
+            });
           })
           .catch(() => {});
       });
@@ -2597,6 +2633,74 @@
   }
 
   // ==================== DAILY WEB PUSH NOTIFICATIONS ====================
+  function getTodayDateStamp() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function markPushPromptDismissedToday() {
+    try {
+      localStorage.setItem(PUSH_PROMPT_DISMISSED_DATE_KEY, getTodayDateStamp());
+    } catch (e) {}
+  }
+
+  function openPushPromptModal() {
+    if (!pushPromptModal || !pushPromptModal.classList.contains("hidden")) return;
+    pushPromptModal.classList.remove("hidden");
+    pushUiHistoryStep();
+  }
+
+  function closePushPromptModal(options = {}) {
+    if (!pushPromptModal) return;
+    const wasOpen = !pushPromptModal.classList.contains("hidden");
+    pushPromptModal.classList.add("hidden");
+    if (wasOpen && !options.fromPopState) popUiHistoryStep();
+  }
+
+  function dismissPushPromptForToday(options = {}) {
+    markPushPromptDismissedToday();
+    closePushPromptModal(options);
+  }
+
+  function maybeShowPushPrompt(options = {}) {
+    if (!pushPromptModal || !window.location.protocol.startsWith("http")) return;
+    if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    if (isPushSubscribed || Notification.permission === "granted" || Notification.permission === "denied") return;
+
+    // Don't interrupt if another modal or drawer is currently open
+    if (
+      !settingsPopover.classList.contains("hidden") ||
+      !noteModal.classList.contains("hidden") ||
+      !shareModal.classList.contains("hidden") ||
+      !jumpModal.classList.contains("hidden") ||
+      (installGuideModal && !installGuideModal.classList.contains("hidden"))
+    ) {
+      return;
+    }
+
+    const standalone = isRunningStandalone();
+    let isFirstStandaloneAsk = false;
+    if (standalone) {
+      try {
+        if (!localStorage.getItem(PUSH_PROMPT_STANDALONE_ASKED_KEY)) {
+          isFirstStandaloneAsk = true;
+          localStorage.setItem(PUSH_PROMPT_STANDALONE_ASKED_KEY, "1");
+        }
+      } catch (e) {}
+    }
+
+    if (!options.forceAfterInstall && !isFirstStandaloneAsk) {
+      try {
+        const dismissedDate = localStorage.getItem(PUSH_PROMPT_DISMISSED_DATE_KEY);
+        if (dismissedDate === getTodayDateStamp()) return;
+      } catch (e) {}
+    }
+
+    openPushPromptModal();
+  }
   function urlBase64ToUint8Array(base64String) {
     const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
     const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -2681,7 +2785,7 @@
       if (permission !== "granted") {
         updateDailyPushUI(false, "Tarayıcı ayarlarından bildirim izni verin");
         showToast("Bildirim izni verilmedi");
-        return;
+        return false;
       }
 
       let vapidPublicKey = FALLBACK_VAPID_PUBLIC_KEY;
@@ -2711,9 +2815,11 @@
       if (!res.ok) throw new Error("Subscribe failed");
       updateDailyPushUI(true);
       showToast("Günlük 09:00 & 21:00 bildirimleri açıldı!");
+      return true;
     } catch (e) {
       updateDailyPushUI(false);
       showToast("Bildirim aboneliği açılamadı, tekrar deneyin");
+      return false;
     } finally {
       isPushBusy = false;
     }
@@ -2798,7 +2904,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=36")
+      fetch("quran_data.json?v=37")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {

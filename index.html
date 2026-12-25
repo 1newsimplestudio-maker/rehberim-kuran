@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "36";
+      window.APP_BUILD_VERSION = "37";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -53,11 +53,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=36" />
+  <link rel="manifest" href="manifest.json?v=37" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=36" />
+  <link rel="stylesheet" href="styles.css?v=37" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -326,7 +326,7 @@
               <span class="drawer-action-title">Güncellemeyi Kontrol Et</span>
             </span>
             <span class="drawer-action-meta">
-              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v36</span>
+              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v37</span>
             </span>
           </button>
         </div>
@@ -884,13 +884,54 @@
       </div>
     </div>
 
+    <!-- ==================== DAILY PUSH PERMISSION MODAL ==================== -->
+    <div class="modal-overlay hidden" id="push-prompt-modal">
+      <div class="modal-sheet push-prompt-sheet">
+        <div class="install-sheet-handle" aria-hidden="true"></div>
+        <div class="push-prompt-hero">
+          <div class="push-prompt-bell-wrap" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </div>
+          <span class="push-prompt-kicker">Günlük Hatırlatma</span>
+          <h3 class="push-prompt-title">Günlük Âyet Bildirimi Almak İster misiniz?</h3>
+          <p class="push-prompt-desc">
+            Her gün güne huzurla başlamanız ve akşam tefekkür etmeniz için seçilmiş bir âyet telefonunuza gelsin.
+          </p>
+        </div>
+
+        <div class="push-prompt-schedule">
+          <div class="push-schedule-pill">
+            <span class="push-schedule-time">☀️ 09:00</span>
+            <span class="push-schedule-label">Günün Âyeti</span>
+          </div>
+          <div class="push-schedule-pill">
+            <span class="push-schedule-time">🌙 21:00</span>
+            <span class="push-schedule-label">Akşam Tefekkürü</span>
+          </div>
+        </div>
+
+        <div class="push-prompt-actions">
+          <button type="button" class="push-prompt-accept-btn" id="btn-push-prompt-accept">
+            Evet, Bildirimleri Aç
+          </button>
+          <button type="button" class="push-prompt-later-btn" id="btn-push-prompt-later">
+            Şimdi Değil
+          </button>
+        </div>
+        <p class="push-prompt-footnote">İstediğiniz zaman sağ menüden tek dokunuşla kapatabilirsiniz.</p>
+      </div>
+    </div>
+
     <!-- TOAST NOTIFICATION -->
     <div class="toast hidden" id="toast"></div>
 
   </div>
 
-  <script src="quran_data.js?v=36"></script>
-  <script src="app.js?v=36"></script>
+  <script src="quran_data.js?v=37"></script>
+  <script src="app.js?v=37"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
