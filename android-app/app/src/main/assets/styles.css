@@ -694,6 +694,28 @@ html, body {
   transition: width 0.35s ease;
 }
 
+.hero-daily-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+}
+
+.hero-daily-count {
+  color: rgba(250, 246, 238, 0.92);
+  font-weight: 500;
+}
+
+.hero-daily-streak {
+  color: #E8C782;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .mosque-silhouette {
   position: absolute;
   bottom: 0;

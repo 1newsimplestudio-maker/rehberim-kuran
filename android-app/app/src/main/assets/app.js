@@ -16,7 +16,12 @@
     surahProgress: {},    // { [surahId]: verseBlockIndex (0-based) }
     lastActiveSurah: null,
     savedVerses: {},      // { [key]: { key, surahId, surahName, verseNumber, text, savedAt } }
-    savedNotes: {}        // { [key]: { key, surahId, surahName, verseNumber, text, note, updatedAt } }
+    savedNotes: {},       // { [key]: { key, surahId, surahName, verseNumber, text, note, updatedAt } }
+    dailyStats: {         // Local daily reading counter & gentle streak
+      date: "",
+      readVerseKeys: [],
+      historyDays: {}
+    }
   };
 
   const FONT_MAP = {
@@ -46,6 +51,15 @@
         if (parsed.lastActiveSurah) state.lastActiveSurah = parsed.lastActiveSurah;
         if (parsed.savedVerses && typeof parsed.savedVerses === "object") state.savedVerses = parsed.savedVerses;
         if (parsed.savedNotes && typeof parsed.savedNotes === "object") state.savedNotes = parsed.savedNotes;
+        if (parsed.dailyStats && typeof parsed.dailyStats === "object") {
+          state.dailyStats = {
+            date: typeof parsed.dailyStats.date === "string" ? parsed.dailyStats.date : "",
+            readVerseKeys: Array.isArray(parsed.dailyStats.readVerseKeys) ? parsed.dailyStats.readVerseKeys : [],
+            historyDays: parsed.dailyStats.historyDays && typeof parsed.dailyStats.historyDays === "object"
+              ? parsed.dailyStats.historyDays
+              : {}
+          };
+        }
       }
     } catch (e) {
       console.warn("State yüklenemedi:", e);
@@ -118,6 +132,8 @@
   const homeProgressText = document.getElementById("home-progress-text");
   const homeProgressPercent = document.getElementById("home-progress-percent");
   const homeProgressFill = document.getElementById("home-progress-fill");
+  const homeDailyText = document.getElementById("home-daily-text");
+  const homeStreakBadge = document.getElementById("home-streak-badge");
   const homeNextSurahBadge = document.getElementById("home-next-surah-badge");
   const btnGoSurahs = document.getElementById("btn-go-surahs");
   const btnQuickResume = document.getElementById("btn-quick-resume");
@@ -463,6 +479,73 @@
     return handleHardwareOrBrowserBack(false);
   };
 
+  // ==================== DAILY MOTIVATION STATS ====================
+  function getLocalDateKey(dateObj = new Date()) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function ensureTodayDailyStats() {
+    if (!state.dailyStats || typeof state.dailyStats !== "object") {
+      state.dailyStats = { date: "", readVerseKeys: [], historyDays: {} };
+    }
+    if (!state.dailyStats.historyDays || typeof state.dailyStats.historyDays !== "object") {
+      state.dailyStats.historyDays = {};
+    }
+    if (!Array.isArray(state.dailyStats.readVerseKeys)) {
+      state.dailyStats.readVerseKeys = [];
+    }
+    const todayKey = getLocalDateKey();
+    if (state.dailyStats.date !== todayKey) {
+      if (state.dailyStats.date && state.dailyStats.readVerseKeys.length > 0) {
+        state.dailyStats.historyDays[state.dailyStats.date] = state.dailyStats.readVerseKeys.length;
+      }
+      state.dailyStats.date = todayKey;
+      state.dailyStats.readVerseKeys = [];
+      const keys = Object.keys(state.dailyStats.historyDays).sort();
+      if (keys.length > 45) {
+        keys.slice(0, keys.length - 45).forEach((oldKey) => {
+          delete state.dailyStats.historyDays[oldKey];
+        });
+      }
+    }
+    return todayKey;
+  }
+
+  function recordVerseReadToday(surah, verse) {
+    if (!surah || !verse) return;
+    const todayKey = ensureTodayDailyStats();
+    const key = makeVerseKey(surah.id, verse.verseNumber);
+    if (!state.dailyStats.readVerseKeys.includes(key)) {
+      state.dailyStats.readVerseKeys.push(key);
+      state.dailyStats.historyDays[todayKey] = state.dailyStats.readVerseKeys.length;
+      saveState();
+    }
+  }
+
+  function getReadingStreak() {
+    const todayKey = ensureTodayDailyStats();
+    const todayCount = state.dailyStats.readVerseKeys.length;
+    const cursor = new Date();
+    if (todayCount === 0) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    let streak = 0;
+    for (let i = 0; i < 60; i++) {
+      const k = getLocalDateKey(cursor);
+      const count = k === todayKey ? todayCount : (state.dailyStats.historyDays[k] || 0);
+      if (count > 0) {
+        streak++;
+        cursor.setDate(cursor.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }
+
   // ==================== HOME VIEW ====================
   function renderHomeStats() {
     const readCount = Object.keys(state.readSurahs).filter((k) => state.readSurahs[k]).length;
@@ -470,6 +553,28 @@
     homeProgressText.textContent = `Okunan: ${readCount} / 114 Sûre`;
     homeProgressPercent.textContent = `%${pct}`;
     homeProgressFill.style.width = `${pct}%`;
+
+    ensureTodayDailyStats();
+    const todayCount = state.dailyStats.readVerseKeys.length;
+    const streak = getReadingStreak();
+    if (homeDailyText) {
+      homeDailyText.textContent = todayCount > 0
+        ? `Bugün ${todayCount} âyet okudun`
+        : "Bugün henüz âyet okunmadı";
+    }
+    if (homeStreakBadge) {
+      if (streak >= 2) {
+        homeStreakBadge.textContent = `✦ ${streak} gün üst üste`;
+      } else if (todayCount >= 10) {
+        homeStreakBadge.textContent = "Maşallah ✦";
+      } else if (todayCount > 0) {
+        homeStreakBadge.textContent = "Devam et";
+      } else if (streak === 1) {
+        homeStreakBadge.textContent = "Dün aktifdin";
+      } else {
+        homeStreakBadge.textContent = "Huzurlu bir başlangıç yap";
+      }
+    }
 
     const nextSurah = getNextSurahToContinue();
     if (nextSurah) {
@@ -778,6 +883,9 @@
     verseFeed.appendChild(fragment);
 
     updateReaderCounter(surah, startIdx);
+    if (surah.verses[startIdx]) {
+      recordVerseReadToday(surah, surah.verses[startIdx]);
+    }
 
     // Scroll immediately to the starting verse if resuming
     if (startIdx > 0) {
@@ -807,6 +915,7 @@
             if (!Number.isNaN(idx) && activeSurah) {
               activeVerseIdx = idx;
               state.surahProgress[activeSurah.id] = idx;
+              recordVerseReadToday(activeSurah, activeSurah.verses[idx]);
               saveState();
               updateReaderCounter(activeSurah, idx);
               if (idx > 0) swipeHint.classList.add("fade-out");
@@ -1521,7 +1630,7 @@
     if (btnForceRefresh) {
       btnForceRefresh.addEventListener("click", () => {
         if (!window.location.protocol.startsWith("http")) {
-          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "24") + " kullanılıyor");
+          showToast("Yerel sürüm v" + (window.APP_BUILD_VERSION || "25") + " kullanılıyor");
           return;
         }
         showToast("Güncelleme kontrol ediliyor...");
@@ -2271,7 +2380,7 @@
     syncShareOptionButtons();
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=24")
+      fetch("quran_data.json?v=25")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
