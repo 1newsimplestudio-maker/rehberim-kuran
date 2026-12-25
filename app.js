@@ -202,6 +202,7 @@
   const tabInstallIos = document.getElementById("tab-install-ios");
   const installPanelAndroid = document.getElementById("install-panel-android");
   const installPanelIos = document.getElementById("install-panel-ios");
+  const installNativeWrap = document.getElementById("install-native-wrap");
   const btnNativeInstallTrigger = document.getElementById("btn-native-install-trigger");
   let deferredInstallPrompt = null;
 
@@ -1835,15 +1836,9 @@
       if (e.target === shareModal) closeShareModal();
     });
 
-    // PWA Install Card & Guide Modal
+    // PWA Install Card & Guide Modal (Always open branded install guide sheet first)
     if (btnInstallAndroid) {
-      btnInstallAndroid.addEventListener("click", () => {
-        if (deferredInstallPrompt) {
-          triggerNativeInstall();
-        } else {
-          openInstallModal("android");
-        }
-      });
+      btnInstallAndroid.addEventListener("click", () => openInstallModal("android"));
     }
     if (btnInstallIos) {
       btnInstallIos.addEventListener("click", () => openInstallModal("ios"));
@@ -2490,8 +2485,8 @@
     if (!installGuideModal) return;
     const wasHidden = installGuideModal.classList.contains("hidden");
     switchInstallTab(platform);
-    if (btnNativeInstallTrigger) {
-      btnNativeInstallTrigger.classList.toggle("hidden", !deferredInstallPrompt);
+    if (installNativeWrap) {
+      installNativeWrap.classList.toggle("hidden", !deferredInstallPrompt);
     }
     installGuideModal.classList.remove("hidden");
     if (wasHidden) pushUiHistoryStep();
@@ -2513,7 +2508,7 @@
       deferredInstallPrompt.prompt();
       const choice = await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
-      if (btnNativeInstallTrigger) btnNativeInstallTrigger.classList.add("hidden");
+      if (installNativeWrap) installNativeWrap.classList.add("hidden");
       if (choice && choice.outcome === "accepted") {
         closeInstallModal();
         showToast("Uygulama ana ekranınıza ekleniyor...");
@@ -2541,7 +2536,7 @@
       e.preventDefault();
       deferredInstallPrompt = e;
       if (androidInstallSub) androidInstallSub.textContent = "Tek Tıkla Yükle";
-      if (btnNativeInstallTrigger) btnNativeInstallTrigger.classList.remove("hidden");
+      if (installNativeWrap) installNativeWrap.classList.remove("hidden");
     });
 
     window.addEventListener("appinstalled", () => {
@@ -2558,7 +2553,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "32"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "33"))
           .then((reg) => {
             try {
               reg.update();
@@ -2593,7 +2588,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=32")
+      fetch("quran_data.json?v=33")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {

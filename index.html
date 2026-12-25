@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=8" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "32";
+      window.APP_BUILD_VERSION = "33";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -53,11 +53,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=32" />
+  <link rel="manifest" href="manifest.json?v=33" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=33" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -316,7 +316,7 @@
               <span class="drawer-action-title">Güncellemeyi Kontrol Et</span>
             </span>
             <span class="drawer-action-meta">
-              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v32</span>
+              <span id="app-version-label" style="font-size:11px;font-weight:600;color:var(--text-muted);">v33</span>
             </span>
           </button>
         </div>
@@ -696,12 +696,40 @@
     <!-- ==================== INSTALL GUIDE MODAL (ANDROID & IPHONE PWA) ==================== -->
     <div class="modal-overlay hidden" id="install-guide-modal">
       <div class="modal-sheet install-sheet">
-        <div class="modal-sheet-header">
-          <div>
-            <h3>Uygulamayı Telefonuna Ekle</h3>
-            <p class="modal-sheet-sub">Mağaza gerekmeden saniyeler içinde ana ekrana kurun</p>
+        <div class="install-sheet-handle" aria-hidden="true"></div>
+
+        <!-- Branded Emerald Hero Header -->
+        <div class="install-hero-banner">
+          <button class="install-hero-close" id="btn-close-install-modal" aria-label="Kapat" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <div class="install-hero-app-row">
+            <div class="install-hero-icon-wrap">
+              <img src="logo.svg?v=8" alt="Rehberim: Kur'an" width="36" height="36" />
+            </div>
+            <div class="install-hero-meta">
+              <span class="install-hero-badge">Mobil Uygulama</span>
+              <h3>Rehberim: Kur'an</h3>
+              <p>Mağaza gerekmeden saniyeler içinde telefonunuza kurun</p>
+            </div>
           </div>
-          <button class="close-mini-btn" id="btn-close-install-modal" aria-label="Kapat">&times;</button>
+          <div class="install-feature-strip">
+            <div class="install-feature-chip">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+              <span>İnternetsiz</span>
+            </div>
+            <div class="install-feature-chip">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <span>Tam Ekran</span>
+            </div>
+            <div class="install-feature-chip">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Ücretsiz</span>
+            </div>
+          </div>
         </div>
 
         <div class="segmented-control cols-2 install-tabs" role="tablist">
@@ -721,34 +749,48 @@
 
         <!-- ANDROID INSTALL GUIDE PANEL -->
         <div class="install-guide-panel" id="install-panel-android">
-          <button type="button" class="install-native-cta hidden" id="btn-native-install-trigger">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
-            <span>Tek Tıkla Hemen Yükle</span>
-          </button>
+          <div class="install-native-wrap hidden" id="install-native-wrap">
+            <button type="button" class="install-native-cta" id="btn-native-install-trigger">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Şimdi Tek Tıkla Yükle</span>
+            </button>
+            <p class="install-native-hint">Butona bastıktan sonra açılan onay penceresinde <strong>“Yükle”</strong> seçeneğine dokunun.</p>
+            <div class="install-divider"><span>veya manuel kurulum</span></div>
+          </div>
 
+          <div class="install-steps-title">Android Kurulum Adımları</div>
           <ol class="install-steps-list">
             <li class="install-step-item">
               <span class="install-step-num">1</span>
-              <div class="install-step-text">
-                Chrome tarayıcısında sağ üst köşedeki
-                <span class="install-inline-icon" aria-label="Menü">⋮</span>
-                <strong>menü</strong> simgesine dokunun.
+              <div class="install-step-content">
+                <strong class="install-step-heading">Tarayıcı menüsünü açın</strong>
+                <p class="install-step-text">
+                  Chrome’da sağ üst köşedeki
+                  <span class="install-inline-icon" aria-label="Menü">⋮</span>
+                  simgesine dokunun.
+                </p>
               </div>
             </li>
             <li class="install-step-item">
               <span class="install-step-num">2</span>
-              <div class="install-step-text">
-                Açılan listeden <strong>“Ana ekrana ekle”</strong> veya <strong>“Uygulamayı yükle”</strong> seçeneğine dokunun.
+              <div class="install-step-content">
+                <strong class="install-step-heading">Ana ekrana ekleyin</strong>
+                <p class="install-step-text">
+                  Açılan listeden <strong>“Uygulamayı yükle”</strong> veya <strong>“Ana ekrana ekle”</strong> seçeneğine dokunun.
+                </p>
               </div>
             </li>
             <li class="install-step-item">
               <span class="install-step-num">3</span>
-              <div class="install-step-text">
-                <strong>“Yükle”</strong> butonuna dokunarak onaylayın. Uygulama ana ekranınıza eklenecektir.
+              <div class="install-step-content">
+                <strong class="install-step-heading">Kurulumu onaylayın</strong>
+                <p class="install-step-text">
+                  <strong>“Yükle”</strong> diyerek tamamlayın. Uygulama ikonu ana ekranınıza eklenecektir.
+                </p>
               </div>
             </li>
           </ol>
@@ -757,45 +799,59 @@
         <!-- IPHONE (IOS) INSTALL GUIDE PANEL -->
         <div class="install-guide-panel hidden" id="install-panel-ios">
           <div class="install-safari-note">
-            Kurulum için bu sayfayı <strong>Safari</strong> tarayıcısında açmanız gerekir.
+            <span class="install-safari-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+              </svg>
+            </span>
+            <span>Kurulum için bu sayfayı iPhone’da <strong>Safari</strong> tarayıcısıyla açmanız gerekir.</span>
           </div>
 
+          <div class="install-steps-title">iPhone Kurulum Adımları</div>
           <ol class="install-steps-list">
             <li class="install-step-item">
               <span class="install-step-num">1</span>
-              <div class="install-step-text">
-                Safari ekranının alt kısmındaki
-                <span class="install-inline-icon" aria-label="Paylaş">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
-                    <polyline points="16 6 12 2 8 6"></polyline>
-                    <line x1="12" y1="2" x2="12" y2="15"></line>
-                  </svg>
-                </span>
-                <strong>Paylaş</strong> butonuna dokunun.
+              <div class="install-step-content">
+                <strong class="install-step-heading">Paylaş menüsünü açın</strong>
+                <p class="install-step-text">
+                  Safari’nin alt çubuğundaki
+                  <span class="install-inline-icon" aria-label="Paylaş">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
+                      <polyline points="16 6 12 2 8 6"></polyline>
+                      <line x1="12" y1="2" x2="12" y2="15"></line>
+                    </svg>
+                  </span>
+                  <strong>Paylaş</strong> simgesine dokunun.
+                </p>
               </div>
             </li>
             <li class="install-step-item">
               <span class="install-step-num">2</span>
-              <div class="install-step-text">
-                Açılan menüde aşağı kaydırıp
-                <span class="install-inline-icon" aria-label="Ekle">+</span>
-                <strong>“Ana Ekrana Ekle”</strong> seçeneğine dokunun.
+              <div class="install-step-content">
+                <strong class="install-step-heading">Ana Ekrana Ekle’yi seçin</strong>
+                <p class="install-step-text">
+                  Listede aşağı kaydırıp
+                  <span class="install-inline-icon" aria-label="Ekle">+</span>
+                  <strong>“Ana Ekrana Ekle”</strong> seçeneğine dokunun.
+                </p>
               </div>
             </li>
             <li class="install-step-item">
               <span class="install-step-num">3</span>
-              <div class="install-step-text">
-                Sağ üst köşedeki <strong>“Ekle”</strong> butonuna dokunun. <strong>Rehberim: Kur'an</strong> artık ana ekranınızda!
+              <div class="install-step-content">
+                <strong class="install-step-heading">Kurulumu tamamlayın</strong>
+                <p class="install-step-text">
+                  Sağ üst köşedeki <strong>“Ekle”</strong> butonuna dokunun. <strong>Rehberim: Kur'an</strong> artık telefonunuzda!
+                </p>
               </div>
             </li>
           </ol>
         </div>
 
-        <div class="install-benefits-row">
-          <span class="install-benefit-pill">✓ İnternetsiz Okuma</span>
-          <span class="install-benefit-pill">✓ Tam Ekran</span>
-          <span class="install-benefit-pill">✓ Ücretsiz</span>
+        <div class="install-footer-note">
+          Telefonunuzda yer kaplamaz • Tüm notlarınız cihazınızda güvende kalır
         </div>
       </div>
     </div>
@@ -805,8 +861,8 @@
 
   </div>
 
-  <script src="quran_data.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="quran_data.js?v=33"></script>
+  <script src="app.js?v=33"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
