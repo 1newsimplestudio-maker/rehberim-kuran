@@ -548,6 +548,18 @@
 
   // ==================== HOME VIEW ====================
   function renderHomeStats() {
+    if (!SURAHS.length) {
+      homeProgressText.textContent = "Âyetler doğrulama aşamasındadır";
+      homeProgressPercent.textContent = "";
+      homeProgressFill.style.width = "0%";
+      homeNextSurahBadge.textContent = "Âyetler doğrulama aşamasındadır";
+      homeNextSurahBadge.classList.remove("hidden");
+      btnQuickResume.classList.add("hidden");
+      menuKuranCount.textContent = "Doğrulama aşamasında";
+      menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Ayet Kayıtlı`;
+      menuNotesCount.textContent = `${Object.keys(state.savedNotes).length} Not Kayıtlı`;
+      return;
+    }
     const readCount = Object.keys(state.readSurahs).filter((k) => state.readSurahs[k]).length;
     const pct = Math.round((readCount / 114) * 100);
     homeProgressText.textContent = `Okunan: ${readCount} / 114 Sûre`;
@@ -633,7 +645,9 @@
       emptyWrap.style.padding = "44px 16px";
       const msg = document.createElement("p");
       msg.className = "empty-state-desc";
-      msg.textContent = "Aramanızla eşleşen sûre bulunamadı.";
+      msg.textContent = SURAHS.length === 0
+        ? "Sûrelerin âyetleri şu anda doğrulama aşamasındadır. Doğrulanan âyetler burada görünecektir."
+        : "Aramanızla eşleşen sûre bulunamadı.";
       emptyWrap.appendChild(msg);
       if (trimmedQ.length >= 2) {
         const searchBtn = document.createElement("button");
@@ -2361,12 +2375,34 @@
   function applyAdminLocalOverrides() {
     try {
       const ovRaw = localStorage.getItem("rehberim_kuran_admin_overrides_v1");
-      if (!ovRaw || !Array.isArray(SURAHS) || SURAHS.length === 0) return;
-      const ovMap = JSON.parse(ovRaw);
-      if (!ovMap || typeof ovMap !== "object") return;
-      SURAHS = SURAHS.map((s) => (ovMap[s.id] ? ovMap[s.id] : s));
-      cachedSearchIndex = null;
+      if (ovRaw && Array.isArray(SURAHS) && SURAHS.length > 0) {
+        const ovMap = JSON.parse(ovRaw);
+        if (ovMap && typeof ovMap === "object") {
+          SURAHS = SURAHS.map((s) => (ovMap[s.id] ? ovMap[s.id] : s));
+        }
+      }
     } catch (e) {}
+    applyVerifiedOnlyFilter();
+    cachedSearchIndex = null;
+  }
+
+  // Yalnızca yönetici panelinde doğrulanmış âyetler okuyucuda gösterilir.
+  // Kaynaklar: yayınlanmış veride `verified: true` + aynı cihazdaki yönetici doğrulama işaretleri (önizleme).
+  function applyVerifiedOnlyFilter() {
+    if (!Array.isArray(SURAHS)) return;
+    let localVerified = {};
+    try {
+      const raw = localStorage.getItem("rehberim_kuran_admin_verified_v1");
+      if (raw) localVerified = JSON.parse(raw) || {};
+    } catch (e) {}
+    SURAHS = SURAHS.map((s) => {
+      const verses = (s.verses || []).filter((v) => {
+        const key = `${s.id}:${String(v.verseNumber).trim()}`;
+        if (key in localVerified) return localVerified[key] === true;
+        return v.verified === true;
+      });
+      return Object.assign({}, s, { verses });
+    }).filter((s) => s.verses.length > 0);
   }
 
   // Initialize App
@@ -2380,7 +2416,7 @@
     syncShareOptionButtons();
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=25")
+      fetch("quran_data.json?v=26")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {

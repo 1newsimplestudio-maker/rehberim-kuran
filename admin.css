@@ -1179,3 +1179,218 @@ body {
     padding: 12px 12px 48px;
   }
 }
+
+/* ==================== PDF COMPARISON (LIST / FOCUS CARDS) ==================== */
+.verse-compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pane-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 5px;
+}
+
+.pdf-page-tag {
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.pdf-ref-pane {
+  border: 1px dashed var(--border-gold);
+  background: var(--bg-surface-alt, var(--bg-page));
+  border-radius: 12px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.pdf-ref-text {
+  font-family: 'Nunito', sans-serif;
+  font-size: 16px;
+  line-height: 1.62;
+  color: var(--text-primary);
+  flex: 1;
+  white-space: pre-wrap;
+}
+
+.focus-card .pdf-ref-text { font-size: 18px; }
+
+.pdf-match-tag {
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.pdf-match-tag.ok { color: var(--accent-primary); }
+.pdf-match-tag.bad { color: var(--danger); }
+
+mark.diff-word {
+  background: rgba(214, 69, 69, 0.22);
+  color: inherit;
+  border-radius: 4px;
+  padding: 0 2px;
+  box-shadow: inset 0 -2px 0 rgba(214, 69, 69, 0.65);
+}
+
+/* ==================== DOĞRULAMA TESTİ ==================== */
+.hdr-btn.verify-test-hdr {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+  font-weight: 700;
+}
+
+.verify-test-shell {
+  max-width: 1180px;
+  width: 100%;
+  margin: 4px auto 0;
+}
+
+.verify-test-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.verify-test-title {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-primary);
+}
+
+.verify-test-ref {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.verify-test-progress {
+  min-width: 260px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.verify-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.verify-col {
+  border-radius: 16px;
+  padding: 14px 16px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  min-height: 220px;
+}
+
+.verify-col.pdf-col {
+  border: 1.5px solid var(--border-gold);
+}
+
+.verify-col.sys-col {
+  border: 1.5px solid var(--accent-primary);
+}
+
+.verify-col-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.verify-col-head .pdf-match-tag { margin-top: 0; text-transform: none; letter-spacing: 0; }
+
+.verify-col-ref {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-primary);
+  margin-bottom: 10px;
+}
+
+.verify-text {
+  font-family: 'Nunito', sans-serif;
+  font-size: 19px;
+  line-height: 1.7;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+}
+
+.verify-col .verse-textarea {
+  font-size: 18px;
+  min-height: 160px;
+}
+
+.vt-edit-tools {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.verify-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.verify-actions-btns {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.verify-done-card {
+  text-align: center;
+  padding: 40px 20px;
+  border-radius: 16px;
+  border: 1.5px solid var(--accent-primary);
+  background: var(--bg-surface);
+}
+
+.verify-done-card h3 {
+  color: var(--accent-primary);
+  margin-bottom: 8px;
+}
+
+.verify-done-card p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .verse-compare-grid,
+  .verify-split {
+    grid-template-columns: 1fr;
+  }
+}

@@ -2,6 +2,7 @@
   "use strict";
 
   const BASELINE_DATA = Array.isArray(window.QURAN_DATA) ? window.QURAN_DATA : [];
+  const PDF_DATA = Array.isArray(window.PDF_QURAN_DATA) ? window.PDF_QURAN_DATA : [];
   const DB_NAME = "RehberimKuranAdminDB";
   const DB_VERSION = 1;
   const STORE_NAME = "adminStore";
@@ -10,8 +11,18 @@
   const LS_THEME_KEY = "huzur_kuran_app_state_v1";
   const LS_GH_KEY = "rehberim_kuran_admin_gh_cfg_v1";
 
+  // Published verification flags (verse.verified === true in quran_data.js) -> seed map, then strip
+  // the flag from baseline so edit/diff comparisons only look at text.
+  const PUBLISHED_VERIFIED = {};
+  BASELINE_DATA.forEach((s) => {
+    (s.verses || []).forEach((v) => {
+      if (v.verified === true) PUBLISHED_VERIFIED[`${s.id}:${String(v.verseNumber).trim()}`] = true;
+      delete v.verified;
+    });
+  });
+
   let workingData = deepClone(BASELINE_DATA);
-  let verifiedMap = {}; // { "surahId:idxKey" -> true }, keyed by `${surah.id}:${verse.verseNumber}`
+  let verifiedMap = {}; // { "surahId:verseNumber" -> true | false }
   let activeSurahId = 1;
   let sidebarFilter = "all"; // 'all' | 'pending' | 'verified' | 'edited'
   let sidebarQuery = "";
@@ -25,6 +36,92 @@
   BASELINE_DATA.forEach((s) => {
     baselineById[s.id] = s;
   });
+
+  // ==================== PDF REFERENCE (Diyanet Meâli PDF) ====================
+  const pdfById = {};
+  PDF_DATA.forEach((s) => {
+    const byKey = {};
+    const byNum = {};
+    s.verses.forEach((v) => {
+      byKey[v.n.join(",")] = v;
+      v.n.forEach((n) => {
+        byNum[n] = v;
+      });
+    });
+    pdfById[s.id] = { byKey, byNum };
+  });
+
+  function parseVerseNums(verseNumber) {
+    const out = [];
+    String(verseNumber).replace(/(\d+)\s*[-–]\s*(\d+)|(\d+)/g, (m, a, b, single) => {
+      if (single) out.push(Number(single));
+      else for (let i = Number(a); i <= Number(b); i++) out.push(i);
+      return m;
+    });
+    return out;
+  }
+
+  // Returns { text, pages, nums, exact } or null
+  function getPdfVerse(surahId, verseNumber) {
+    const ref = pdfById[surahId];
+    if (!ref) return null;
+    const nums = parseVerseNums(verseNumber);
+    if (!nums.length) return null;
+    const exact = ref.byKey[nums.join(",")];
+    if (exact) return { text: exact.t, pages: [exact.p], nums: exact.n, exact: true };
+    const parts = [];
+    nums.forEach((n) => {
+      const v = ref.byNum[n];
+      if (v && !parts.includes(v)) parts.push(v);
+    });
+    if (!parts.length) return null;
+    return {
+      text: parts.map((p) => p.t).join(" "),
+      pages: [...new Set(parts.map((p) => p.p))],
+      nums: parts.flatMap((p) => p.n),
+      exact: false,
+    };
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // Word-level LCS diff. Returns marks for words not shared in order.
+  function wordDiff(aText, bText) {
+    const a = String(aText || "").trim().split(/\s+/).filter(Boolean);
+    const b = String(bText || "").trim().split(/\s+/).filter(Boolean);
+    const n = a.length;
+    const m = b.length;
+    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) {
+        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    const aMark = new Array(n).fill(true);
+    const bMark = new Array(m).fill(true);
+    let i = 0;
+    let j = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) {
+        aMark[i] = false;
+        bMark[j] = false;
+        i++;
+        j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        i++;
+      } else {
+        j++;
+      }
+    }
+    const diffCount = aMark.filter(Boolean).length + bMark.filter(Boolean).length;
+    return { a, b, aMark, bMark, diffCount };
+  }
+
+  function renderMarkedWords(words, marks) {
+    return words.map((w, i) => (marks[i] ? `<mark class="diff-word">${escapeHtml(w)}</mark>` : escapeHtml(w))).join(" ");
+  }
 
   // DOM References
   const htmlEl = document.documentElement;
@@ -55,6 +152,8 @@
 
   const btnModeList = document.getElementById("btn-mode-list");
   const btnModeFocus = document.getElementById("btn-mode-focus");
+  const btnModeVerify = document.getElementById("btn-mode-verify");
+  const btnHeaderVerifyTest = document.getElementById("btn-header-verify-test");
   const verseFilterSelect = document.getElementById("verse-filter-select");
   const verseJumpInput = document.getElementById("verse-jump-input");
   const btnVerseJump = document.getElementById("btn-verse-jump");
@@ -221,16 +320,31 @@
   }
 
   function isVerseVerified(surahId, verseNumber) {
-    return !!verifiedMap[verseVerifyKey(surahId, verseNumber)];
+    return verifiedMap[verseVerifyKey(surahId, verseNumber)] === true;
   }
 
   function setVerseVerified(surahId, verseNumber, flag) {
     const key = verseVerifyKey(surahId, verseNumber);
     if (flag) {
       verifiedMap[key] = true;
+    } else if (PUBLISHED_VERIFIED[key]) {
+      verifiedMap[key] = false; // explicit un-verify of a published verse
     } else {
       delete verifiedMap[key];
     }
+  }
+
+  // Data written to quran_data.js / quran_data.json: verified verses carry `verified: true`.
+  function buildExportData() {
+    reindexAll();
+    const out = deepClone(workingData);
+    out.forEach((s) => {
+      s.verses.forEach((v) => {
+        delete v.verified;
+        if (isVerseVerified(s.id, v.verseNumber)) v.verified = true;
+      });
+    });
+    return out;
   }
 
   function isVerseEdited(surahId, verse) {
@@ -460,7 +574,17 @@
         </div>
       </div>
 
-      <textarea class="verse-textarea" placeholder="Âyetin Türkçe mealini buraya yazın..."></textarea>
+      <div class="verse-compare-grid">
+        <div class="pdf-ref-pane">
+          <div class="pane-label"><span>PDF (Diyanet Meâli)</span><span class="pdf-page-tag"></span></div>
+          <div class="pdf-ref-text"></div>
+          <div class="pdf-match-tag"></div>
+        </div>
+        <div class="sys-pane">
+          <div class="pane-label"><span>Sistemimizdeki Metin</span></div>
+          <textarea class="verse-textarea" placeholder="Âyetin Türkçe mealini buraya yazın..."></textarea>
+        </div>
+      </div>
 
       <div class="verse-card-foot">
         <span class="char-counter">${verse.text.length} karakter • ${(verse.text.trim() ? verse.text.trim().split(/\s+/).length : 0)} kelime</span>
@@ -478,6 +602,27 @@
 
     numInput.value = verse.verseNumber;
     textarea.value = verse.text;
+
+    const pdfTextEl = card.querySelector(".pdf-ref-text");
+    const pdfPageTag = card.querySelector(".pdf-page-tag");
+    const pdfMatchTag = card.querySelector(".pdf-match-tag");
+    const refreshPdfPane = () => {
+      const pdf = getPdfVerse(surah.id, verse.verseNumber);
+      if (!pdf) {
+        pdfTextEl.textContent = "Bu âyet numarası PDF verisinde bulunamadı.";
+        pdfPageTag.textContent = "";
+        pdfMatchTag.textContent = "";
+        pdfMatchTag.className = "pdf-match-tag";
+        return;
+      }
+      const df = wordDiff(pdf.text, textarea.value);
+      pdfTextEl.innerHTML = renderMarkedWords(df.a, df.aMark);
+      pdfPageTag.textContent = `PDF s. ${pdf.pages.join(", ")}${pdf.exact ? "" : " • numara grubu farklı"}`;
+      const same = pdf.text.trim() === textarea.value.trim();
+      pdfMatchTag.textContent = same ? "✓ Birebir aynı" : `${df.diffCount} kelime farkı (işaretli)`;
+      pdfMatchTag.className = `pdf-match-tag ${same ? "ok" : "bad"}`;
+    };
+    refreshPdfPane();
 
     const autoResize = () => {
       textarea.style.height = "auto";
@@ -511,6 +656,7 @@
     textarea.addEventListener("input", () => {
       verse.text = textarea.value;
       autoResize();
+      refreshPdfPane();
       const wCount = verse.text.trim() ? verse.text.trim().split(/\s+/).length : 0;
       counterEl.textContent = `${verse.text.length} karakter • ${wCount} kelime`;
 
@@ -616,6 +762,11 @@
     const surah = getActiveSurah();
     if (!surah) return;
 
+    if (viewMode === "verify") {
+      renderVerifyTest();
+      return;
+    }
+
     const filtered = getFilteredVerses(surah);
     versesWorkspace.innerHTML = "";
 
@@ -705,6 +856,200 @@
       frag.appendChild(buildVerseCardElement(surah, verse, idx, false));
     });
     versesWorkspace.appendChild(frag);
+  }
+
+  // ==================== DOĞRULAMA TESTİ (PDF ↔ SİSTEM) ====================
+  function findNextUnverified(startSurahId) {
+    const n = workingData.length;
+    let startIdx = workingData.findIndex((s) => s.id === startSurahId);
+    if (startIdx < 0) startIdx = 0;
+    for (let k = 0; k < n; k++) {
+      const s = workingData[(startIdx + k) % n];
+      for (let i = 0; i < s.verses.length; i++) {
+        if (!isVerseVerified(s.id, s.verses[i].verseNumber)) return { surah: s, idx: i };
+      }
+    }
+    return null;
+  }
+
+  function renderVerifyTest() {
+    const next = findNextUnverified(activeSurahId);
+    versesWorkspace.innerHTML = "";
+
+    let totalCards = 0;
+    let verifiedCards = 0;
+    workingData.forEach((s) => {
+      const st = getSurahStats(s);
+      totalCards += st.total;
+      verifiedCards += st.verifiedCount;
+    });
+
+    if (!next) {
+      versesWorkspace.innerHTML = `
+        <div class="verify-test-shell"><div class="verify-done-card">
+          <h3>✓ Tüm âyetler doğrulandı</h3>
+          <p>${verifiedCards} / ${totalCards} kart doğrulandı. Değişikliklerin canlı sitede görünmesi için <strong>Yayınla / İndir</strong> menüsünden yayınlayın.</p>
+        </div></div>`;
+      return;
+    }
+
+    if (next.surah.id !== activeSurahId) {
+      activeSurahId = next.surah.id;
+      renderSidebar();
+      renderActiveSurah(); // re-enters renderVerifyTest via renderVersesWorkspace
+      return;
+    }
+
+    const surah = next.surah;
+    const verse = surah.verses[next.idx];
+    const pdf = getPdfVerse(surah.id, verse.verseNumber);
+    const remaining = totalCards - verifiedCards;
+    const pct = totalCards ? Math.round((verifiedCards / totalCards) * 100) : 0;
+    let editing = false;
+
+    const shell = document.createElement("div");
+    shell.className = "verify-test-shell";
+    shell.innerHTML = `
+      <div class="verify-test-top">
+        <div>
+          <div class="verify-test-title">Doğrulama Testi</div>
+          <div class="verify-test-ref"></div>
+        </div>
+        <div class="verify-test-progress">
+          <span>Doğrulanan: <strong>${verifiedCards} / ${totalCards}</strong> (%${pct}) • Kalan: <strong>${remaining}</strong></span>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+      </div>
+      <div class="verify-split">
+        <section class="verify-col pdf-col">
+          <div class="verify-col-head">
+            <span>PDF — Diyanet Meâli (Referans)</span>
+            <span class="pdf-page-tag"></span>
+          </div>
+          <div class="verify-col-ref vt-pdf-ref"></div>
+          <div class="verify-text vt-pdf-text"></div>
+        </section>
+        <section class="verify-col sys-col">
+          <div class="verify-col-head">
+            <span>Sistemimizdeki Metin</span>
+            <span class="pdf-match-tag vt-match"></span>
+          </div>
+          <div class="verify-col-ref vt-sys-ref"></div>
+          <div class="verify-text vt-sys-text"></div>
+          <textarea class="verse-textarea vt-sys-edit hidden"></textarea>
+          <div class="vt-edit-tools hidden">
+            <button type="button" class="btn-soft-sm vt-copy-pdf">← PDF Metnini Buraya Aktar</button>
+            <button type="button" class="btn-soft-sm vt-cancel-edit">Vazgeç</button>
+          </div>
+        </section>
+      </div>
+      <div class="verify-actions">
+        <span class="muted-hint" style="margin:0;">İpucu: <strong>Ctrl + Enter</strong> = Doğrula / Kaydet ve Doğrula</span>
+        <div class="verify-actions-btns">
+          <button type="button" class="btn-soft vt-btn-edit">✎ Düzelt</button>
+          <button type="button" class="btn-primary-lg vt-btn-verify">✓ Doğrula ve Sonrakine Geç →</button>
+        </div>
+      </div>
+    `;
+
+    const refText = `${surah.id}. ${surah.name} Sûresi • ${verse.verseNumber}. Âyet`;
+    shell.querySelector(".verify-test-ref").textContent = refText;
+    shell.querySelector(".vt-sys-ref").textContent = refText;
+    const pdfRefEl = shell.querySelector(".vt-pdf-ref");
+    const pdfTextEl = shell.querySelector(".vt-pdf-text");
+    const pdfPageTag = shell.querySelector(".pdf-page-tag");
+    const sysTextEl = shell.querySelector(".vt-sys-text");
+    const sysEdit = shell.querySelector(".vt-sys-edit");
+    const editTools = shell.querySelector(".vt-edit-tools");
+    const matchTag = shell.querySelector(".vt-match");
+    const btnEdit = shell.querySelector(".vt-btn-edit");
+    const btnVerify = shell.querySelector(".vt-btn-verify");
+
+    if (pdf) {
+      pdfRefEl.textContent = `${surah.id}. ${surah.name} Sûresi • ${pdf.nums.join(", ")}. Âyet`;
+      pdfPageTag.textContent = `PDF s. ${pdf.pages.join(", ")}`;
+    } else {
+      pdfRefEl.textContent = "PDF verisinde bu âyet numarası bulunamadı.";
+    }
+
+    const refresh = () => {
+      const current = editing ? sysEdit.value : verse.text;
+      if (!pdf) {
+        pdfTextEl.textContent = "—";
+        sysTextEl.textContent = current;
+        matchTag.textContent = "PDF karşılığı yok";
+        matchTag.className = "pdf-match-tag vt-match bad";
+        return;
+      }
+      const df = wordDiff(pdf.text, current);
+      pdfTextEl.innerHTML = renderMarkedWords(df.a, df.aMark);
+      sysTextEl.innerHTML = renderMarkedWords(df.b, df.bMark);
+      const same = pdf.text.trim() === current.trim();
+      matchTag.textContent = same ? "✓ Birebir aynı" : `${df.diffCount} kelime farkı`;
+      matchTag.className = `pdf-match-tag vt-match ${same ? "ok" : "bad"}`;
+    };
+
+    const setEditing = (on) => {
+      editing = on;
+      sysTextEl.classList.toggle("hidden", on);
+      sysEdit.classList.toggle("hidden", !on);
+      editTools.classList.toggle("hidden", !on);
+      btnEdit.classList.toggle("hidden", on);
+      btnVerify.textContent = on ? "✓ Kaydet ve Doğrula →" : "✓ Doğrula ve Sonrakine Geç →";
+      if (on) {
+        sysEdit.value = verse.text;
+        sysEdit.style.height = "auto";
+        sysEdit.style.height = `${Math.max(160, sysEdit.scrollHeight + 4)}px`;
+        lastFocusedTextarea = sysEdit;
+        sysEdit.focus();
+      }
+      refresh();
+    };
+
+    const doVerify = () => {
+      if (editing) {
+        const newText = sysEdit.value;
+        if (!newText.trim()) {
+          showToast("Âyet metni boş bırakılamaz");
+          return;
+        }
+        verse.text = newText;
+      }
+      setVerseVerified(surah.id, verse.verseNumber, true);
+      schedulePersist(true);
+      showToast(`${surah.name} ${verse.verseNumber}. âyet doğrulandı ✓`);
+      renderSidebar();
+      updateGlobalStats();
+      renderVerifyTest();
+    };
+
+    sysEdit.addEventListener("input", () => {
+      sysEdit.style.height = "auto";
+      sysEdit.style.height = `${Math.max(160, sysEdit.scrollHeight + 4)}px`;
+      refresh();
+    });
+    sysEdit.addEventListener("focus", () => {
+      lastFocusedTextarea = sysEdit;
+    });
+    shell.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        doVerify();
+      }
+    });
+    btnEdit.addEventListener("click", () => setEditing(true));
+    shell.querySelector(".vt-cancel-edit").addEventListener("click", () => setEditing(false));
+    shell.querySelector(".vt-copy-pdf").addEventListener("click", () => {
+      if (!pdf) return;
+      sysEdit.value = pdf.text;
+      sysEdit.dispatchEvent(new Event("input", { bubbles: true }));
+      sysEdit.focus();
+    });
+    btnVerify.addEventListener("click", doVerify);
+
+    refresh();
+    versesWorkspace.appendChild(shell);
+    btnVerify.focus({ preventScroll: true });
   }
 
   // ==================== SPECIAL CHARACTER INSERTION ====================
@@ -908,9 +1253,10 @@
 
     localStorage.setItem(LS_GH_KEY, JSON.stringify({ owner, repo, branch, token }));
     reindexAll();
+    const exportData = buildExportData();
 
-    const jsonStr = JSON.stringify(workingData, null, 2);
-    const jsStr = `window.QURAN_DATA = ${JSON.stringify(workingData)};\n`;
+    const jsonStr = JSON.stringify(exportData, null, 2);
+    const jsStr = `window.QURAN_DATA = ${JSON.stringify(exportData)};\n`;
 
     publishLog.innerHTML = "";
     btnPublishGithub.disabled = true;
@@ -1066,18 +1412,23 @@
       showToast(targetFlag ? `${s.name} Sûresi tamamen doğrulandı ✓` : `${s.name} Sûresi doğrulaması kaldırıldı`);
     });
 
-    btnModeList.addEventListener("click", () => {
-      viewMode = "list";
-      btnModeList.classList.add("active");
-      btnModeFocus.classList.remove("active");
+    const setViewMode = (mode) => {
+      viewMode = mode;
+      btnModeList.classList.toggle("active", mode === "list");
+      btnModeFocus.classList.toggle("active", mode === "focus");
+      btnModeVerify.classList.toggle("active", mode === "verify");
+      document.body.classList.toggle("is-verify-mode", mode === "verify");
       renderVersesWorkspace();
-    });
-
-    btnModeFocus.addEventListener("click", () => {
-      viewMode = "focus";
-      btnModeFocus.classList.add("active");
-      btnModeList.classList.remove("active");
-      renderVersesWorkspace();
+    };
+    btnModeList.addEventListener("click", () => setViewMode("list"));
+    btnModeFocus.addEventListener("click", () => setViewMode("focus"));
+    btnModeVerify.addEventListener("click", () => setViewMode("verify"));
+    btnHeaderVerifyTest.addEventListener("click", () => {
+      const first = findNextUnverified(1);
+      if (first) activeSurahId = first.surah.id;
+      renderSidebar();
+      renderActiveSurah();
+      setViewMode("verify");
     });
 
     verseFilterSelect.addEventListener("change", (e) => {
@@ -1177,13 +1528,13 @@
 
     btnDownloadJs.addEventListener("click", () => {
       reindexAll();
-      downloadFile("quran_data.js", `window.QURAN_DATA = ${JSON.stringify(workingData)};\n`, "application/javascript;charset=utf-8");
+      downloadFile("quran_data.js", `window.QURAN_DATA = ${JSON.stringify(buildExportData())};\n`, "application/javascript;charset=utf-8");
       showToast("quran_data.js indirildi");
     });
 
     btnDownloadJson.addEventListener("click", () => {
       reindexAll();
-      downloadFile("quran_data.json", JSON.stringify(workingData, null, 2));
+      downloadFile("quran_data.json", JSON.stringify(buildExportData(), null, 2));
       showToast("quran_data.json indirildi");
     });
 
@@ -1230,7 +1581,7 @@
     btnResetAll.addEventListener("click", async () => {
       if (!confirm("Tarayıcıdaki tüm yerel düzenlemeler ve doğrulama işaretleri silinecek. Emin misiniz?")) return;
       workingData = deepClone(BASELINE_DATA);
-      verifiedMap = {};
+      verifiedMap = Object.assign({}, PUBLISHED_VERIFIED);
       localStorage.removeItem(LS_OVERRIDES_KEY);
       localStorage.removeItem(LS_VERIFIED_KEY);
       await idbSet("workingData", workingData);
@@ -1268,6 +1619,7 @@
 
     if (Array.isArray(storedWorking) && storedWorking.length === 114) {
       workingData = storedWorking;
+      workingData.forEach((s) => s.verses.forEach((v) => delete v.verified));
     } else {
       // Fallback to localStorage overrides if present
       try {
@@ -1287,6 +1639,11 @@
         if (verRaw) verifiedMap = JSON.parse(verRaw);
       } catch (e) {}
     }
+
+    // Published verified verses count as verified unless explicitly un-verified locally
+    Object.keys(PUBLISHED_VERIFIED).forEach((k) => {
+      if (!(k in verifiedMap)) verifiedMap[k] = true;
+    });
 
     bindEvents();
     renderSidebar();

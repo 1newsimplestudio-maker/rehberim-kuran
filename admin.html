@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "25";
+      window.APP_BUILD_VERSION = "26";
       if (!window.location.protocol.startsWith("http")) return;
       try {
         fetch("version.json?cb=" + Date.now(), { cache: "no-store" })
@@ -34,7 +34,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="admin.css?v=25" />
+  <link rel="stylesheet" href="admin.css?v=26" />
 </head>
 <body>
   <div class="admin-app" id="admin-app">
@@ -56,6 +56,9 @@
       </div>
 
       <div class="admin-header-actions">
+        <button class="hdr-btn verify-test-hdr" id="btn-header-verify-test" type="button" title="PDF ile karşılaştırmalı doğrulama">
+          <span>✓ Doğrulama Testi</span>
+        </button>
         <button class="hdr-btn" id="btn-global-search" type="button" title="Tüm Âyetlerde Ara">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8" />
@@ -191,6 +194,7 @@
             <div class="mode-switch">
               <button class="mode-btn active" id="btn-mode-list" type="button">Liste Modu</button>
               <button class="mode-btn" id="btn-mode-focus" type="button">Tek Tek Odak Modu</button>
+              <button class="mode-btn" id="btn-mode-verify" type="button">Doğrulama Testi</button>
             </div>
 
             <select id="verse-filter-select" class="compact-select" aria-label="Âyet Filtresi">
@@ -365,7 +369,8 @@
   <!-- TOAST -->
   <div class="admin-toast hidden" id="admin-toast"></div>
 
-  <script src="quran_data.js?v=25"></script>
-  <script src="admin.js?v=25"></script>
+  <script src="quran_data.js?v=26"></script>
+  <script src="pdf_quran_data.js?v=26"></script>
+  <script src="admin.js?v=26"></script>
 </body>
 </html>
