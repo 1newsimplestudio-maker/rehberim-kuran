@@ -1,10 +1,10 @@
 # Rehberim: Kur'an — Yapılacaklar ve Yayın İş Akışı
 
-> **Güncel Sürüm:** `v31` • Canlı: `https://rehberkuran.pages.dev/` (`main` dalına her push otomatik yayınlanır)
+> **Güncel Sürüm:** `v32` • Canlı: `https://rehberkuran.pages.dev/` (`main` dalına her push otomatik yayınlanır)
 
 ---
 
-## Tamamlanan Geliştirmeler (v16 – v31)
+## Tamamlanan Geliştirmeler (v16 – v32)
 - [x] Sağ açılır menünün yeniden tasarlanması, sesli okuma özelliğinin kaldırılması
 - [x] Sûre listesi ve üst bar mobil uyumsuzluklarının giderilmesi
 - [x] `version.json` otomatik önbellek (cache) kırıcı + menüde "Güncellemeyi Kontrol Et" butonu
@@ -20,6 +20,7 @@
 - [x] Sûre açılışında kaydırma konumlandırma & `IntersectionObserver` yarış durumunun giderilmesi (`v29`)
 - [x] Yönetici panelinin ve gereksiz PDF karşılaştırma dosyasının projeden tamamen kaldırılması (`v30`)
 - [x] Not önizleme HTML güvenliği, boş ekran yönlendirme metinleri, panoya kopyalama yedeklemesi ve repo temizliği (`v31`)
+- [x] Ana sayfa altına Android & iPhone uygulama kurulum kartı, adım adım kurulum rehberi modalı ve çevrimdışı PWA / Service Worker (`sw.js`) desteği (`v32`)
 
 ---
 
@@ -29,9 +30,9 @@
 - [ ] Şu an "Yakında Sizlerle" ekranı gösteren **Türkçe Hadis** menüsünün v1.0'da mı açılacağına yoksa sonraki sürüme mi bırakılacağına karar verilmesi.
 - [ ] Doğrulanmış hadis veri yapısının (`hadis_data.json`) ve okuma arayüzünün hazırlanması.
 
-### 2. iPhone (iOS) ve Web İçin Çevrimdışı PWA Desteği
-- [ ] **Sadece iPhone (iOS Safari)** kullanıcılarına görünen, henüz ana ekrana eklememişlerse altta çıkan şık 2 adımlı **"Ana Ekrana Ekle"** kurulum rehberinin eklenmesi.
-- [ ] Kendi kapsamına izole edilmiş güvenli çevrimdışı **Service Worker (`sw.js`)** eklenerek kullanıcıların internetsizken de okuyabilmesinin sağlanması.
+### 2. iPhone (iOS) ve Web İçin Çevrimdışı PWA Desteği *(Tamamlandı — v32)*
+- [x] Ana sayfa altına şık Android & iPhone uygulama butonları + adım adım kurulum rehberi kartı ve Android tek tıkla kurulum (`beforeinstallprompt`) eklendi.
+- [x] Çevrimdışı okuma destekli **Service Worker (`sw.js`)** ve gelişmiş `manifest.json` kuruldu.
 
 ### 3. Mobil Uygulama / Google Play Store Yayını *(Tüm Web/PWA Geliştirmeleri Tamamlandıktan Sonra)*
 - [ ] Web/PWA özellikleri tamamen olgunlaştıktan sonra temiz Android paketinin (WebView + `WebViewAssetLoader` + lokal veri koruması + uzaktan içerik güncelleme) sıfırdan oluşturulması.

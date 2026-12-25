@@ -191,6 +191,20 @@
   const shareFormatBtns = document.querySelectorAll("[data-share-format]");
   const btnCopyVerse = document.getElementById("btn-copy-verse");
 
+  // PWA Install DOM
+  const pwaInstallSection = document.getElementById("pwa-install-section");
+  const btnInstallAndroid = document.getElementById("btn-install-android");
+  const btnInstallIos = document.getElementById("btn-install-ios");
+  const androidInstallSub = document.getElementById("android-install-sub");
+  const installGuideModal = document.getElementById("install-guide-modal");
+  const btnCloseInstallModal = document.getElementById("btn-close-install-modal");
+  const tabInstallAndroid = document.getElementById("tab-install-android");
+  const tabInstallIos = document.getElementById("tab-install-ios");
+  const installPanelAndroid = document.getElementById("install-panel-android");
+  const installPanelIos = document.getElementById("install-panel-ios");
+  const btnNativeInstallTrigger = document.getElementById("btn-native-install-trigger");
+  let deferredInstallPrompt = null;
+
   const toastEl = document.getElementById("toast");
   let toastTimer = null;
 
@@ -466,6 +480,10 @@
     }
     if (!jumpModal.classList.contains("hidden")) {
       closeJumpModal({ fromPopState });
+      return true;
+    }
+    if (installGuideModal && !installGuideModal.classList.contains("hidden")) {
+      closeInstallModal({ fromPopState });
       return true;
     }
     if (currentView !== "home") {
@@ -1679,7 +1697,16 @@
             const u = new URL(window.location.href);
             u.searchParams.set("v", latest);
             u.searchParams.set("cb", Date.now().toString(36));
-            window.location.replace(u.toString());
+            const finishReload = () => window.location.replace(u.toString());
+            if ("caches" in window) {
+              caches
+                .keys()
+                .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+                .then(finishReload)
+                .catch(finishReload);
+            } else {
+              finishReload();
+            }
           })
           .catch(() => {
             showToast("İnternet bağlantısı olmadan yenilenemedi");
@@ -1807,6 +1834,37 @@
     shareModal.addEventListener("click", (e) => {
       if (e.target === shareModal) closeShareModal();
     });
+
+    // PWA Install Card & Guide Modal
+    if (btnInstallAndroid) {
+      btnInstallAndroid.addEventListener("click", () => {
+        if (deferredInstallPrompt) {
+          triggerNativeInstall();
+        } else {
+          openInstallModal("android");
+        }
+      });
+    }
+    if (btnInstallIos) {
+      btnInstallIos.addEventListener("click", () => openInstallModal("ios"));
+    }
+    if (btnCloseInstallModal) {
+      btnCloseInstallModal.addEventListener("click", () => closeInstallModal());
+    }
+    if (installGuideModal) {
+      installGuideModal.addEventListener("click", (e) => {
+        if (e.target === installGuideModal) closeInstallModal();
+      });
+    }
+    if (tabInstallAndroid) {
+      tabInstallAndroid.addEventListener("click", () => switchInstallTab("android"));
+    }
+    if (tabInstallIos) {
+      tabInstallIos.addEventListener("click", () => switchInstallTab("ios"));
+    }
+    if (btnNativeInstallTrigger) {
+      btnNativeInstallTrigger.addEventListener("click", () => triggerNativeInstall());
+    }
 
     btnDownloadCard.addEventListener("click", () => {
       if (!currentShareData) return;
@@ -2406,6 +2464,111 @@
     navigateTo("search", true, options);
   }
 
+  // ==================== PWA INSTALL & SERVICE WORKER ====================
+  function isRunningStandalone() {
+    return (
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function switchInstallTab(platform) {
+    const isIosTab = platform === "ios";
+    if (tabInstallAndroid) {
+      tabInstallAndroid.classList.toggle("active", !isIosTab);
+      tabInstallAndroid.setAttribute("aria-selected", String(!isIosTab));
+    }
+    if (tabInstallIos) {
+      tabInstallIos.classList.toggle("active", isIosTab);
+      tabInstallIos.setAttribute("aria-selected", String(isIosTab));
+    }
+    if (installPanelAndroid) installPanelAndroid.classList.toggle("hidden", isIosTab);
+    if (installPanelIos) installPanelIos.classList.toggle("hidden", !isIosTab);
+  }
+
+  function openInstallModal(platform = "android") {
+    if (!installGuideModal) return;
+    const wasHidden = installGuideModal.classList.contains("hidden");
+    switchInstallTab(platform);
+    if (btnNativeInstallTrigger) {
+      btnNativeInstallTrigger.classList.toggle("hidden", !deferredInstallPrompt);
+    }
+    installGuideModal.classList.remove("hidden");
+    if (wasHidden) pushUiHistoryStep();
+  }
+
+  function closeInstallModal(options = {}) {
+    if (!installGuideModal) return;
+    const wasOpen = !installGuideModal.classList.contains("hidden");
+    installGuideModal.classList.add("hidden");
+    if (wasOpen && !options.fromPopState) popUiHistoryStep();
+  }
+
+  async function triggerNativeInstall() {
+    if (!deferredInstallPrompt) {
+      openInstallModal("android");
+      return;
+    }
+    try {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (btnNativeInstallTrigger) btnNativeInstallTrigger.classList.add("hidden");
+      if (choice && choice.outcome === "accepted") {
+        closeInstallModal();
+        showToast("Uygulama ana ekranınıza ekleniyor...");
+      }
+    } catch (e) {
+      openInstallModal("android");
+    }
+  }
+
+  function initPwaSupport() {
+    // Hide install card if already launched as an installed standalone app
+    if (pwaInstallSection && isRunningStandalone()) {
+      pwaInstallSection.classList.add("hidden");
+    }
+
+    // Highlight current mobile platform subtly
+    const ua = navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    if (btnInstallIos && isIOS) btnInstallIos.classList.add("is-recommended");
+    if (btnInstallAndroid && isAndroid) btnInstallAndroid.classList.add("is-recommended");
+
+    // Capture Android/Chromium native install prompt
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (androidInstallSub) androidInstallSub.textContent = "Tek Tıkla Yükle";
+      if (btnNativeInstallTrigger) btnNativeInstallTrigger.classList.remove("hidden");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      if (pwaInstallSection) pwaInstallSection.classList.add("hidden");
+      closeInstallModal();
+      showToast("Rehberim: Kur'an ana ekranınıza eklendi!");
+    });
+
+    // Register offline Service Worker on http/https
+    if (
+      window.location.protocol.startsWith("http") &&
+      "serviceWorker" in navigator
+    ) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "32"))
+          .then((reg) => {
+            try {
+              reg.update();
+            } catch (e) {}
+          })
+          .catch(() => {});
+      });
+    }
+  }
+
   function cleanupLegacyAdminStorage() {
     try {
       localStorage.removeItem("rehberim_kuran_admin_overrides_v1");
@@ -2428,8 +2591,9 @@
     applyKeepAwakeUI();
     syncShareOptionButtons();
     bindEvents();
+    initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=31")
+      fetch("quran_data.json?v=32")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
