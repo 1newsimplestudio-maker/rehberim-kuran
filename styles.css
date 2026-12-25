@@ -1448,7 +1448,8 @@ html, body {
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 58px 22px 44px 22px;
+  padding: 58px 22px 20px 22px;
+  gap: 10px;
   overflow: hidden;
   user-select: text;
 }
@@ -3457,5 +3458,69 @@ html.splash-pending .app-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* ==================== VERSE CARD BOTTOM ACTION DOCK ==================== */
+.verse-card-actions {
+  position: relative;
+  z-index: 4;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 6px 20px rgba(20, 45, 35, 0.09);
+  user-select: none;
+}
+
+[data-theme="dark"] .verse-card-actions {
+  background: rgba(17, 34, 28, 0.92);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+}
+
+.verse-card-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.verse-card-action-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.verse-card-action-btn:active {
+  transform: scale(0.95);
+}
+
+.verse-card-action-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+
+.verse-card-action-btn svg {
+  flex-shrink: 0;
+}
+
+.verse-card-action-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border-subtle);
+  flex-shrink: 0;
 }
 

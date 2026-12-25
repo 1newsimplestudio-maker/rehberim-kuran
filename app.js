@@ -857,6 +857,7 @@
       slide.dataset.idx = idx;
 
       const vKey = makeVerseKey(surah.id, verse.verseNumber);
+      const isSaved = !!state.savedVerses[vKey];
       const existingNote = state.savedNotes[vKey];
       const isLastVerse = idx === totalBlocks - 1;
       const lowerRef = formatLowerRef(surah.name, verse.verseNumber);
@@ -894,6 +895,35 @@
         }
             </div>
           </div>
+
+          <!-- Sleek Bottom Action Dock: Kaydet • Not Al • Paylaş -->
+          <div class="verse-card-actions" role="group" aria-label="Âyet İşlemleri">
+            <button class="verse-card-action-btn btn-card-save ${isSaved ? "active" : ""}" type="button" data-save-key="${vKey}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span class="card-action-label">${isSaved ? "Kaydedildi" : "Kaydet"}</span>
+            </button>
+            <span class="verse-card-action-sep" aria-hidden="true"></span>
+            <button class="verse-card-action-btn btn-card-note ${existingNote ? "active" : ""}" type="button" data-note-key="${vKey}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              <span class="card-action-label">${existingNote ? "Not Var" : "Not Al"}</span>
+            </button>
+            <span class="verse-card-action-sep" aria-hidden="true"></span>
+            <button class="verse-card-action-btn btn-card-share" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
+              <span class="card-action-label">Paylaş</span>
+            </button>
+          </div>
         </article>
       `;
 
@@ -901,6 +931,26 @@
       slide.querySelector(".btn-card-jump").addEventListener("click", () => {
         openJumpModal();
       });
+
+      // Bind bottom action dock buttons
+      const saveBtn = slide.querySelector(".btn-card-save");
+      if (saveBtn) {
+        saveBtn.addEventListener("click", () => {
+          toggleSaveVerse(surah, verse, saveBtn);
+        });
+      }
+      const noteBtn = slide.querySelector(".btn-card-note");
+      if (noteBtn) {
+        noteBtn.addEventListener("click", () => {
+          openNoteModal(surah, verse, idx);
+        });
+      }
+      const shareBtn = slide.querySelector(".btn-card-share");
+      if (shareBtn) {
+        shareBtn.addEventListener("click", () => {
+          openShareModal(surah, verse);
+        });
+      }
 
       const noteIndicator = slide.querySelector(".verse-note-indicator");
       if (noteIndicator) {
@@ -1092,7 +1142,7 @@
             </svg>
           </div>
           <h2 class="empty-state-title">Henüz Kaydedilen Ayet Yok</h2>
-          <p class="empty-state-desc">Okuma ekranında beğendiğiniz ayetleri sağ üstteki menüden “Kaydet” seçeneğine dokunarak buraya ekleyebilirsiniz.</p>
+          <p class="empty-state-desc">Okuma ekranında beğendiğiniz ayetleri ayet kartının altındaki “Kaydet” butonuna dokunarak buraya ekleyebilirsiniz.</p>
         </div>
       `;
       return;
@@ -1208,6 +1258,8 @@
     const btn = verseFeed.querySelector(`[data-note-key="${key}"]`);
     if (btn) {
       btn.classList.toggle("active", !!noteObj);
+      const lbl = btn.querySelector(".card-action-label");
+      if (lbl) lbl.textContent = noteObj ? "Not Var" : "Not Al";
     }
     const preview = verseFeed.querySelector(`[data-note-preview="${key}"]`);
     if (preview) {
@@ -1233,7 +1285,7 @@
             </svg>
           </div>
           <h2 class="empty-state-title">Henüz Kayıtlı Not Yok</h2>
-          <p class="empty-state-desc">Ayetleri okurken sağ üstteki menüden “Not Al” seçeneğine dokunarak kendinize özel tefekkür notları oluşturabilirsiniz.</p>
+          <p class="empty-state-desc">Ayetleri okurken ayet kartının altındaki “Not Al” butonuna dokunarak kendinize özel tefekkür notları oluşturabilirsiniz.</p>
         </div>
       `;
       return;
@@ -1647,26 +1699,32 @@
       handleHardwareOrBrowserBack(true);
     });
 
-    // Settings Page & Active Verse Actions
+    // Settings Page
     btnSettings.addEventListener("click", () => openSettingsPage());
 
-    drawerBtnShare.addEventListener("click", () => {
-      if (activeSurah && activeSurah.verses[activeVerseIdx]) {
-        openShareModal(activeSurah, activeSurah.verses[activeVerseIdx]);
-      }
-    });
+    if (drawerBtnShare) {
+      drawerBtnShare.addEventListener("click", () => {
+        if (activeSurah && activeSurah.verses[activeVerseIdx]) {
+          openShareModal(activeSurah, activeSurah.verses[activeVerseIdx]);
+        }
+      });
+    }
 
-    drawerBtnSave.addEventListener("click", () => {
-      if (activeSurah && activeSurah.verses[activeVerseIdx]) {
-        toggleSaveVerse(activeSurah, activeSurah.verses[activeVerseIdx], null);
-      }
-    });
+    if (drawerBtnSave) {
+      drawerBtnSave.addEventListener("click", () => {
+        if (activeSurah && activeSurah.verses[activeVerseIdx]) {
+          toggleSaveVerse(activeSurah, activeSurah.verses[activeVerseIdx], null);
+        }
+      });
+    }
 
-    drawerBtnNote.addEventListener("click", () => {
-      if (activeSurah && activeSurah.verses[activeVerseIdx]) {
-        openNoteModal(activeSurah, activeSurah.verses[activeVerseIdx], activeVerseIdx);
-      }
-    });
+    if (drawerBtnNote) {
+      drawerBtnNote.addEventListener("click", () => {
+        if (activeSurah && activeSurah.verses[activeVerseIdx]) {
+          openNoteModal(activeSurah, activeSurah.verses[activeVerseIdx], activeVerseIdx);
+        }
+      });
+    }
 
     btnThemeLight.addEventListener("click", () => applyTheme("light"));
     btnThemeDark.addEventListener("click", () => applyTheme("dark"));
@@ -2618,7 +2676,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "43"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "44"))
           .then((reg) => {
             try {
               reg.update();
@@ -2808,7 +2866,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "43"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "44"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -2919,7 +2977,7 @@
     bindEvents();
     initPwaSupport();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=43")
+      fetch("quran_data.json?v=44")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
