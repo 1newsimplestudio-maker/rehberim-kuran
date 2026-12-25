@@ -2388,41 +2388,20 @@
     navigateTo("search", true, options);
   }
 
-  function applyAdminLocalOverrides() {
+  function cleanupLegacyAdminStorage() {
     try {
-      const ovRaw = localStorage.getItem("rehberim_kuran_admin_overrides_v1");
-      if (ovRaw && Array.isArray(SURAHS) && SURAHS.length > 0) {
-        const ovMap = JSON.parse(ovRaw);
-        if (ovMap && typeof ovMap === "object") {
-          SURAHS = SURAHS.map((s) => (ovMap[s.id] ? ovMap[s.id] : s));
-        }
+      localStorage.removeItem("rehberim_kuran_admin_overrides_v1");
+      localStorage.removeItem("rehberim_kuran_admin_verified_v1");
+      localStorage.removeItem("rehberim_kuran_admin_gh_cfg_v1");
+      if (window.indexedDB && typeof indexedDB.deleteDatabase === "function") {
+        indexedDB.deleteDatabase("RehberimKuranAdminDB");
       }
     } catch (e) {}
-    applyVerifiedOnlyFilter();
-    cachedSearchIndex = null;
-  }
-
-  // Yalnızca yönetici panelinde doğrulanmış âyetler okuyucuda gösterilir.
-  // Kaynaklar: yayınlanmış veride `verified: true` + aynı cihazdaki yönetici doğrulama işaretleri (önizleme).
-  function applyVerifiedOnlyFilter() {
-    if (!Array.isArray(SURAHS)) return;
-    let localVerified = {};
-    try {
-      const raw = localStorage.getItem("rehberim_kuran_admin_verified_v1");
-      if (raw) localVerified = JSON.parse(raw) || {};
-    } catch (e) {}
-    SURAHS = SURAHS.map((s) => {
-      const verses = (s.verses || []).filter((v) => {
-        const key = `${s.id}:${String(v.verseNumber).trim()}`;
-        if (key in localVerified) return localVerified[key] === true;
-        return v.verified === true;
-      });
-      return Object.assign({}, s, { verses });
-    }).filter((s) => s.verses.length > 0);
   }
 
   // Initialize App
   function init() {
+    cleanupLegacyAdminStorage();
     initBrowserHistoryBase();
     loadState();
     applyTheme(state.theme);
@@ -2432,14 +2411,13 @@
     syncShareOptionButtons();
     bindEvents();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=29")
+      fetch("quran_data.json?v=30")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
             window.QURAN_DATA = data;
             SURAHS = data;
             cachedSearchIndex = null;
-            applyAdminLocalOverrides();
             renderHomeStats();
             if (currentView === "surahs") renderSurahList(true);
             if (currentView === "search") executeGlobalSearch();
@@ -2447,7 +2425,6 @@
         })
         .catch((err) => console.error("Veri yüklenemedi:", err));
     } else {
-      applyAdminLocalOverrides();
       renderHomeStats();
     }
   }
