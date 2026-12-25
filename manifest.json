@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Rehberim: Kur'an",
   "short_name": "Rehberim: Kur'an",
-  "description": "Sureleri ayet ayet kaydırarak huzurlu, sade ve anlaşılır Türkçe Kur'an-ı Kerim okuma uygulaması.",
+  "description": "114 sûre ve tüm âyetleri ayet ayet kaydırarak internetsiz, reklamsız ve huzurlu bir şekilde okuyabileceğiniz Türkçe Kur'an-ı Kerim meali uygulaması.",
   "lang": "tr",
   "dir": "ltr",
   "start_url": "./index.html",
@@ -43,6 +43,36 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/mobile-home.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Rehberim: Kur'an ana sayfa ve günlük okuma takibi"
+    },
+    {
+      "src": "screenshots/mobile-reader.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Ayet ayet dikey kaydırmalı huzurlu okuma ekranı"
+    },
+    {
+      "src": "screenshots/mobile-dark.png",
+      "sizes": "540x960",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Göz yormayan karanlık gece okuma teması"
+    },
+    {
+      "src": "screenshots/desktop-wide.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Rehberim: Kur'an masaüstü ve tablet önizlemesi"
     }
   ]
 }
