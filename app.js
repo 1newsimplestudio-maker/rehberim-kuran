@@ -2826,7 +2826,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "46"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "47"))
           .then((reg) => {
             try {
               reg.update();
@@ -3016,7 +3016,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "46"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "47"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -3230,16 +3230,31 @@
     syncAudioMiniBarUI();
   }
 
+  const REMOTE_AUDIO_MANIFEST_URL =
+    "https://cdn.jsdelivr.net/gh/1newsimplestudio-maker/rehberim-kuran-audio@main/manifest.json";
+
   function loadAudioManifest() {
-    fetch("audio/manifest.json?cb=" + Date.now(), { cache: "no-store" })
+    fetch(REMOTE_AUDIO_MANIFEST_URL + "?cb=" + Date.now(), { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data && data.surahs) {
           audioManifest = data;
           if (currentView === "surahs") renderSurahList(false);
+          return;
         }
+        throw new Error("Remote manifest empty");
       })
-      .catch(() => {});
+      .catch(() => {
+        fetch("audio/manifest.json?cb=" + Date.now(), { cache: "no-store" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (data && data.surahs) {
+              audioManifest = data;
+              if (currentView === "surahs") renderSurahList(false);
+            }
+          })
+          .catch(() => {});
+      });
   }
 
   function cleanupLegacyAdminStorage() {
@@ -3268,7 +3283,7 @@
     loadAudioManifest();
     syncAudioMiniBarUI();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=46")
+      fetch("quran_data.json?v=47")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
