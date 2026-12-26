@@ -155,14 +155,11 @@
   const btnQuickResume = document.getElementById("btn-quick-resume");
   const quickResumeTarget = document.getElementById("quick-resume-target");
   const menuTurkceKuran = document.getElementById("menu-turkce-kuran");
-  const menuArapcaKuran = document.getElementById("menu-arapca-kuran");
   const menuHadis = document.getElementById("menu-hadis");
   const menuSavedVerses = document.getElementById("menu-saved-verses");
-  const menuSavedNotes = document.getElementById("menu-saved-notes");
   const menuKuranCount = document.getElementById("menu-kuran-count");
   const menuHadisCount = document.getElementById("menu-hadis-count");
   const menuSavedCount = document.getElementById("menu-saved-count");
-  const menuNotesCount = document.getElementById("menu-notes-count");
 
   // Surah List DOM
   const surahSearchInput = document.getElementById("surah-search-input");
@@ -195,9 +192,9 @@
   const savedVersesContainer = document.getElementById("saved-verses-container");
   const tabSavedVerses = document.getElementById("tab-saved-verses");
   const tabSavedHadiths = document.getElementById("tab-saved-hadiths");
+  const tabSavedNotes = document.getElementById("tab-saved-notes");
   let activeSavedTab = "verses";
   let pendingHadisJumpId = null;
-  const savedNotesContainer = document.getElementById("saved-notes-container");
   const hadisFeed = document.getElementById("hadis-feed");
   const hadisSwipeHint = document.getElementById("hadis-swipe-hint");
   const btnArapcaBackHome = document.getElementById("btn-arapca-back-home");
@@ -488,19 +485,13 @@
       headerTitle.textContent = "Türkçe Hadis";
       headerSubtitle.textContent = `${HADISLER.length} Hadis-i Şerif`;
       renderHadisView();
-    } else if (viewName === "arapca-kuran") {
-      headerTitle.textContent = "Arapça Kur'an";
-      headerSubtitle.textContent = "Çok Yakında Sizlerle";
     } else if (viewName === "saved-verses") {
       const vCount = Object.keys(state.savedVerses).length;
       const hCount = Object.keys(state.savedHadiths).length;
+      const nCount = Object.keys(state.savedNotes).length;
       headerTitle.textContent = "Kaydedilenler";
-      headerSubtitle.textContent = `${vCount} Âyet • ${hCount} Hadis Kayıtlı`;
+      headerSubtitle.textContent = `${vCount} Âyet • ${hCount} Hadis • ${nCount} Not`;
       renderSavedVerses();
-    } else if (viewName === "saved-notes") {
-      headerTitle.textContent = "Kaydedilen Notlar";
-      headerSubtitle.textContent = `${Object.keys(state.savedNotes).length} Kayıtlı Tefekkür Notu`;
-      renderSavedNotes();
     } else if (viewName === "search") {
       headerTitle.textContent = "Âyet / Kelime Ara";
       headerSubtitle.textContent = "Tüm Kur'an Meali İçinde Arama";
@@ -639,8 +630,7 @@
       homeProgressFill.style.width = "0%";
       btnQuickResume.classList.add("hidden");
       menuKuranCount.textContent = "Doğrulama aşamasında";
-      menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis`;
-      menuNotesCount.textContent = `${Object.keys(state.savedNotes).length} Not Kayıtlı`;
+      menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis • ${Object.keys(state.savedNotes).length} Not`;
       return;
     }
     const readCount = Object.keys(state.readSurahs).filter((k) => state.readSurahs[k]).length;
@@ -688,8 +678,7 @@
 
     menuKuranCount.textContent = `${readCount}/114 Sûre Okundu`;
     if (menuHadisCount) menuHadisCount.textContent = `${HADISLER.length} Hadis-i Şerif`;
-    menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis`;
-    menuNotesCount.textContent = `${Object.keys(state.savedNotes).length} Not Kayıtlı`;
+    menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis • ${Object.keys(state.savedNotes).length} Not`;
   }
 
   // ==================== SURAH LIST VIEW ====================
@@ -1220,6 +1209,7 @@
   function renderSavedVerses() {
     const verseItems = Object.values(state.savedVerses).sort((a, b) => b.savedAt - a.savedAt);
     const hadisItems = Object.values(state.savedHadiths).sort((a, b) => b.savedAt - a.savedAt);
+    const noteItems = Object.values(state.savedNotes).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
     if (tabSavedVerses) {
       tabSavedVerses.textContent = `Âyetler (${verseItems.length})`;
@@ -1231,8 +1221,114 @@
       tabSavedHadiths.classList.toggle("active", activeSavedTab === "hadiths");
       tabSavedHadiths.setAttribute("aria-selected", activeSavedTab === "hadiths" ? "true" : "false");
     }
-    if (activeView === "saved-verses") {
-      headerSubtitle.textContent = `${verseItems.length} Âyet • ${hadisItems.length} Hadis Kayıtlı`;
+    if (tabSavedNotes) {
+      tabSavedNotes.textContent = `Notlar (${noteItems.length})`;
+      tabSavedNotes.classList.toggle("active", activeSavedTab === "notes");
+      tabSavedNotes.setAttribute("aria-selected", activeSavedTab === "notes" ? "true" : "false");
+    }
+    if (currentView === "saved-verses") {
+      headerSubtitle.textContent = `${verseItems.length} Âyet • ${hadisItems.length} Hadis • ${noteItems.length} Not`;
+    }
+
+    if (activeSavedTab === "notes") {
+      if (noteItems.length === 0) {
+        savedVersesContainer.innerHTML = `
+          <div class="empty-state-center">
+            <div class="ornate-circle-icon">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </div>
+            <h2 class="empty-state-title">Henüz Kayıtlı Not Yok</h2>
+            <p class="empty-state-desc">Âyet veya hadis okurken kartın altındaki “Not Al” butonuna dokunarak kendinize özel tefekkür notları oluşturabilirsiniz.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      noteItems.forEach((item) => {
+        const isHadisNote = item.type === "hadis" || String(item.key || "").startsWith("hadis:");
+        const card = document.createElement("div");
+        card.className = "saved-verse-card";
+        card.innerHTML = `
+          ${isHadisNote ? `
+            <div class="saved-hadis-badge-row">
+              <span class="saved-hadis-badge"></span>
+              <span class="saved-hadis-badge topic"></span>
+            </div>
+          ` : ""}
+          <div class="saved-note-box"></div>
+          <p class="saved-verse-text" style="font-size:14.5px; opacity:0.88;"></p>
+          <div class="saved-verse-ref"></div>
+          <div class="saved-card-footer">
+            <div style="display:flex; gap:8px;">
+              <button class="card-mini-btn btn-note-open" type="button">${isHadisNote ? "Hadise Git" : "Ayete Git"}</button>
+              <button class="card-mini-btn btn-note-edit" type="button">Düzenle</button>
+            </div>
+            <button class="card-mini-btn danger btn-note-remove" type="button">Sil</button>
+          </div>
+        `;
+
+        card.querySelector(".saved-note-box").textContent = item.note;
+        if (isHadisNote) {
+          card.querySelector(".saved-hadis-badge:not(.topic)").textContent = item.title || "Hadis-i Şerif";
+          card.querySelector(".saved-hadis-badge.topic").textContent = `${item.mainTopic || ""} • ${item.subTopic || ""}`.replace(/^ • | • $/g, "");
+          card.querySelector(".saved-verse-text").textContent = item.text || "";
+          card.querySelector(".saved-verse-ref").textContent = item.source || "";
+        } else {
+          card.querySelector(".saved-verse-text").textContent = `“${item.text}”`;
+          card.querySelector(".saved-verse-ref").textContent = formatLowerRef(item.surahName, item.verseNumber);
+        }
+
+        card.querySelector(".btn-note-open").addEventListener("click", () => {
+          if (isHadisNote) {
+            openHadisAt(item.hadisId);
+          } else {
+            const s = SURAHS.find((x) => x.id === item.surahId);
+            if (s) {
+              const vIdx = s.verses.findIndex((v) => v.verseNumber === item.verseNumber);
+              openSurahReader(s.id, vIdx >= 0 ? vIdx : 0);
+            }
+          }
+        });
+
+        card.querySelector(".btn-note-edit").addEventListener("click", () => {
+          if (isHadisNote) {
+            const fullHadis = HADISLER.find((x) => x.id === item.hadisId) || {
+              id: item.hadisId,
+              title: item.title,
+              mainTopic: item.mainTopic,
+              subTopic: item.subTopic,
+              fullText: item.text,
+              source: item.source
+            };
+            openHadisNoteModal(fullHadis);
+          } else {
+            openNoteModal(
+              { id: item.surahId, name: item.surahName },
+              { verseNumber: item.verseNumber, text: item.text },
+              0
+            );
+          }
+        });
+
+        card.querySelector(".btn-note-remove").addEventListener("click", () => {
+          delete state.savedNotes[item.key];
+          saveState();
+          refreshNoteUIOnCard(item.key);
+          updateHomeUI();
+          renderSavedVerses();
+          showToast("Not silindi");
+        });
+
+        fragment.appendChild(card);
+      });
+
+      savedVersesContainer.innerHTML = "";
+      savedVersesContainer.appendChild(fragment);
+      return;
     }
 
     if (activeSavedTab === "hadiths") {
@@ -1360,15 +1456,35 @@
     savedVersesContainer.appendChild(fragment);
   }
 
-  // ==================== NOTES MODAL & SAVED NOTES VIEW ====================
+  // ==================== NOTES MODAL ====================
+  function makeHadisNoteKey(hadisId) {
+    return `hadis:${hadisId}`;
+  }
+
   function openNoteModal(surah, verse, idx, options = {}) {
     const wasHidden = noteModal.classList.contains("hidden");
-    modalTargetVerse = { surah, verse, idx };
+    modalTargetVerse = { type: "verse", surah, verse, idx };
     const key = makeVerseKey(surah.id, verse.verseNumber);
     const existing = state.savedNotes[key];
 
     noteModalRef.textContent = formatLowerRef(surah.name, verse.verseNumber);
     noteModalVersePreview.textContent = `“${verse.text}”`;
+    noteTextarea.value = existing ? existing.note : "";
+    btnDeleteNote.classList.toggle("hidden", !existing);
+
+    noteModal.classList.remove("hidden");
+    if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep();
+    setTimeout(() => noteTextarea.focus(), 80);
+  }
+
+  function openHadisNoteModal(hadis, options = {}) {
+    const wasHidden = noteModal.classList.contains("hidden");
+    modalTargetVerse = { type: "hadis", hadis };
+    const key = makeHadisNoteKey(hadis.id);
+    const existing = state.savedNotes[key];
+
+    noteModalRef.textContent = `${hadis.title} • ${hadis.mainTopic}`;
+    noteModalVersePreview.textContent = hadis.fullText;
     noteTextarea.value = existing ? existing.note : "";
     btnDeleteNote.classList.toggle("hidden", !existing);
 
@@ -1386,16 +1502,35 @@
 
   function saveCurrentNote() {
     if (!modalTargetVerse) return;
-    const { surah, verse } = modalTargetVerse;
-    const key = makeVerseKey(surah.id, verse.verseNumber);
+    const isHadis = modalTargetVerse.type === "hadis";
+    const key = isHadis
+      ? makeHadisNoteKey(modalTargetVerse.hadis.id)
+      : makeVerseKey(modalTargetVerse.surah.id, modalTargetVerse.verse.verseNumber);
     const val = noteTextarea.value.trim();
 
     if (!val) {
       delete state.savedNotes[key];
       showToast("Boş not kaldırıldı");
-    } else {
+    } else if (isHadis) {
+      const h = modalTargetVerse.hadis;
       state.savedNotes[key] = {
         key,
+        type: "hadis",
+        hadisId: h.id,
+        title: h.title,
+        mainTopic: h.mainTopic,
+        subTopic: h.subTopic,
+        text: h.fullText,
+        source: h.source,
+        note: val,
+        updatedAt: Date.now()
+      };
+      showToast("Hadis notunuz kaydedildi");
+    } else {
+      const { surah, verse } = modalTargetVerse;
+      state.savedNotes[key] = {
+        key,
+        type: "verse",
         surahId: surah.id,
         surahName: surah.name,
         verseNumber: verse.verseNumber,
@@ -1407,106 +1542,47 @@
     }
     saveState();
     refreshNoteUIOnCard(key);
-    if (currentView === "saved-notes") renderSavedNotes();
+    updateHomeUI();
+    if (currentView === "saved-verses") renderSavedVerses();
     closeNoteModal();
   }
 
   function deleteCurrentNote() {
     if (!modalTargetVerse) return;
-    const { surah, verse } = modalTargetVerse;
-    const key = makeVerseKey(surah.id, verse.verseNumber);
+    const isHadis = modalTargetVerse.type === "hadis";
+    const key = isHadis
+      ? makeHadisNoteKey(modalTargetVerse.hadis.id)
+      : makeVerseKey(modalTargetVerse.surah.id, modalTargetVerse.verse.verseNumber);
     delete state.savedNotes[key];
     saveState();
     refreshNoteUIOnCard(key);
-    if (currentView === "saved-notes") renderSavedNotes();
+    updateHomeUI();
+    if (currentView === "saved-verses") renderSavedVerses();
     showToast("Not silindi");
     closeNoteModal();
   }
 
   function refreshNoteUIOnCard(key) {
     const noteObj = state.savedNotes[key];
-    const btn = verseFeed.querySelector(`[data-note-key="${key}"]`);
-    if (btn) {
-      btn.classList.toggle("active", !!noteObj);
-      const lbl = btn.querySelector(".card-action-label");
-      if (lbl) lbl.textContent = noteObj ? "Not Var" : "Not Al";
-    }
-    const preview = verseFeed.querySelector(`[data-note-preview="${key}"]`);
-    if (preview) {
-      if (noteObj) {
-        preview.textContent = `📝 Notunuz: “${noteObj.note.slice(0, 60)}”`;
-        preview.classList.remove("hidden");
-      } else {
-        preview.classList.add("hidden");
+    const containers = [verseFeed, hadisFeed].filter(Boolean);
+    containers.forEach((container) => {
+      const btn = container.querySelector(`[data-note-key="${key}"]`);
+      if (btn) {
+        btn.classList.toggle("active", !!noteObj);
+        const lbl = btn.querySelector(".card-action-label");
+        if (lbl) lbl.textContent = noteObj ? "Not Var" : "Not Al";
       }
-    }
-    syncDrawerVerseState();
-  }
-
-  function renderSavedNotes() {
-    const items = Object.values(state.savedNotes).sort((a, b) => b.updatedAt - a.updatedAt);
-    if (items.length === 0) {
-      savedNotesContainer.innerHTML = `
-        <div class="empty-state-center">
-          <div class="ornate-circle-icon">
-            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-              <path d="M12 20h9"></path>
-              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-            </svg>
-          </div>
-          <h2 class="empty-state-title">Henüz Kayıtlı Not Yok</h2>
-          <p class="empty-state-desc">Ayetleri okurken ayet kartının altındaki “Not Al” butonuna dokunarak kendinize özel tefekkür notları oluşturabilirsiniz.</p>
-        </div>
-      `;
-      return;
-    }
-
-    const fragment = document.createDocumentFragment();
-    items.forEach((item) => {
-      const card = document.createElement("div");
-      card.className = "saved-verse-card";
-      card.innerHTML = `
-        <div class="saved-note-box"></div>
-        <p class="saved-verse-text" style="font-size:14.5px; opacity:0.88;">“${item.text}”</p>
-        <div class="saved-verse-ref">${formatLowerRef(item.surahName, item.verseNumber)}</div>
-        <div class="saved-card-footer">
-          <div style="display:flex; gap:8px;">
-            <button class="card-mini-btn btn-note-open-surah" type="button">Ayete Git</button>
-            <button class="card-mini-btn btn-note-edit" type="button">Düzenle</button>
-          </div>
-          <button class="card-mini-btn danger btn-note-remove" type="button">Sil</button>
-        </div>
-      `;
-      card.querySelector(".saved-note-box").textContent = item.note;
-
-      card.querySelector(".btn-note-open-surah").addEventListener("click", () => {
-        const s = SURAHS.find((x) => x.id === item.surahId);
-        if (s) {
-          const vIdx = s.verses.findIndex((v) => v.verseNumber === item.verseNumber);
-          openSurahReader(s.id, vIdx >= 0 ? vIdx : 0);
+      const preview = container.querySelector(`[data-note-preview="${key}"]`);
+      if (preview) {
+        if (noteObj) {
+          preview.textContent = `📝 Notunuz: “${noteObj.note.slice(0, 60)}”`;
+          preview.classList.remove("hidden");
+        } else {
+          preview.classList.add("hidden");
         }
-      });
-
-      card.querySelector(".btn-note-edit").addEventListener("click", () => {
-        openNoteModal(
-          { id: item.surahId, name: item.surahName },
-          { verseNumber: item.verseNumber, text: item.text },
-          0
-        );
-      });
-
-      card.querySelector(".btn-note-remove").addEventListener("click", () => {
-        delete state.savedNotes[item.key];
-        saveState();
-        renderSavedNotes();
-        showToast("Not silindi");
-      });
-
-      fragment.appendChild(card);
+      }
     });
-
-    savedNotesContainer.innerHTML = "";
-    savedNotesContainer.appendChild(fragment);
+    syncDrawerVerseState();
   }
 
   // ==================== JUMP TO VERSE MODAL ====================
@@ -2138,13 +2214,17 @@
         renderSavedVerses();
       });
     }
+    if (tabSavedNotes) {
+      tabSavedNotes.addEventListener("click", () => {
+        activeSavedTab = "notes";
+        renderSavedVerses();
+      });
+    }
 
     // Home Menu Buttons
     menuTurkceKuran.addEventListener("click", () => navigateTo("surahs"));
-    if (menuArapcaKuran) menuArapcaKuran.addEventListener("click", () => navigateTo("arapca-kuran"));
     menuHadis.addEventListener("click", () => navigateTo("hadis"));
     menuSavedVerses.addEventListener("click", () => navigateTo("saved-verses"));
-    menuSavedNotes.addEventListener("click", () => navigateTo("saved-notes"));
 
     // Surah List Search & Filter
     surahSearchInput.addEventListener("input", (e) => {
@@ -3012,7 +3092,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "51"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "52"))
           .then((reg) => {
             try {
               reg.update();
@@ -3202,7 +3282,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "51"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "52"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -3373,6 +3453,7 @@
             </svg>
             <span class="hadis-source-text"></span>
           </div>
+          <div class="verse-note-preview hidden" data-note-preview="hadis:${h.id}"></div>
         </div>
 
         <div class="hadis-card-actions" role="group" aria-label="Hadis İşlemleri">
@@ -3381,6 +3462,14 @@
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
             <span class="card-action-label">Kaydet</span>
+          </button>
+          <span class="verse-card-action-sep" aria-hidden="true"></span>
+          <button type="button" class="verse-card-action-btn btn-hadis-note" data-note-key="hadis:${h.id}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span class="card-action-label">Not Al</span>
           </button>
           <span class="verse-card-action-sep" aria-hidden="true"></span>
           <button type="button" class="verse-card-action-btn btn-hadis-share">
@@ -3448,6 +3537,28 @@
       saveBtn.addEventListener("click", () => {
         toggleSaveHadis(h, saveBtn);
       });
+
+      const hadisNoteKey = makeHadisNoteKey(h.id);
+      const existingHadisNote = state.savedNotes[hadisNoteKey];
+      const noteBtn = card.querySelector(".btn-hadis-note");
+      const notePreviewEl = card.querySelector(".verse-note-preview");
+      if (existingHadisNote) {
+        noteBtn.classList.add("active");
+        const lbl = noteBtn.querySelector(".card-action-label");
+        if (lbl) lbl.textContent = "Not Var";
+        if (notePreviewEl) {
+          notePreviewEl.textContent = `📝 Notunuz: “${existingHadisNote.note.slice(0, 60)}”`;
+          notePreviewEl.classList.remove("hidden");
+        }
+      }
+      noteBtn.addEventListener("click", () => {
+        openHadisNoteModal(h);
+      });
+      if (notePreviewEl) {
+        notePreviewEl.addEventListener("click", () => {
+          openHadisNoteModal(h);
+        });
+      }
 
       card.querySelector(".btn-hadis-share").addEventListener("click", () => {
         openHadisShareModal(h);

@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "51";
+      window.APP_BUILD_VERSION = "52";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=51" />
+  <link rel="manifest" href="manifest.json?v=52" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=51" />
+  <link rel="stylesheet" href="styles.css?v=52" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -203,25 +203,6 @@
               </span>
             </button>
 
-            <!-- Arapça Kuran -->
-            <button class="menu-card" id="menu-arapca-kuran">
-              <div class="menu-card-icon amber">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                </svg>
-              </div>
-              <div class="menu-card-text">
-                <h4>Arapça Kur'an</h4>
-                <p>Çok Yakında Sizlerle</p>
-              </div>
-              <span class="menu-card-wide-arrow" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M9 18l6-6-6-6"/>
-                </svg>
-              </span>
-            </button>
-
             <!-- Türkçe Hadis -->
             <button class="menu-card" id="menu-hadis">
               <div class="menu-card-icon gold">
@@ -240,7 +221,7 @@
               </span>
             </button>
 
-            <!-- Kaydedilenler (Ayetler & Hadisler) -->
+            <!-- Kaydedilenler (Âyetler, Hadisler ve Notlar) -->
             <button class="menu-card" id="menu-saved-verses">
               <div class="menu-card-icon rose">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -249,28 +230,7 @@
               </div>
               <div class="menu-card-text">
                 <h4>Kaydedilenler</h4>
-                <p id="menu-saved-count">0 Ayet • 0 Hadis</p>
-              </div>
-              <span class="menu-card-wide-arrow" aria-hidden="true">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M9 18l6-6-6-6"/>
-                </svg>
-              </span>
-            </button>
-
-            <!-- Kaydedilen Notlar -->
-            <button class="menu-card" id="menu-saved-notes">
-              <div class="menu-card-icon teal">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="16" y1="13" x2="8" y2="13"></line>
-                  <line x1="16" y1="17" x2="8" y2="17"></line>
-                </svg>
-              </div>
-              <div class="menu-card-text">
-                <h4>Kaydedilen Notlar</h4>
-                <p id="menu-notes-count">0 Not Kayıtlı</p>
+                <p id="menu-saved-count">0 Âyet • 0 Hadis • 0 Not</p>
               </div>
               <span class="menu-card-wide-arrow" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -432,41 +392,17 @@
         </div>
       </section>
 
-      <!-- ==================== 4B. ARAPÇA KUR'AN VIEW (COMING SOON) ==================== -->
-      <section class="view" id="view-arapca-kuran">
-        <div class="empty-state-center">
-          <div class="ornate-circle-icon">
-            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-            </svg>
-          </div>
-          <span class="construction-badge">Çok Yakında</span>
-          <h2 class="empty-state-title">Çok Yakında Sizlerle</h2>
-          <p class="empty-state-desc">
-            Kur’an-ı Kerim’in orijinal Arapça metni, özenle hazırlanmış hat ve okuma düzeniyle çok yakında burada sizlerle olacak.
-          </p>
-          <button class="secondary-pill-btn" id="btn-arapca-back-home">Ana Sayfaya Dön</button>
-        </div>
-      </section>
-
-      <!-- ==================== 5. SAVED VERSES & HADITHS VIEW ==================== -->
+      <!-- ==================== 5. SAVED ITEMS VIEW (VERSES, HADITHS & NOTES) ==================== -->
       <section class="view" id="view-saved-verses">
         <div class="saved-tabs-header">
           <div class="saved-filter-tabs" role="tablist" aria-label="Kaydedilen Türü">
             <button class="filter-tab active" id="tab-saved-verses" data-saved-tab="verses" type="button" role="tab" aria-selected="true">Âyetler (0)</button>
             <button class="filter-tab" id="tab-saved-hadiths" data-saved-tab="hadiths" type="button" role="tab" aria-selected="false">Hadisler (0)</button>
+            <button class="filter-tab" id="tab-saved-notes" data-saved-tab="notes" type="button" role="tab" aria-selected="false">Notlar (0)</button>
           </div>
         </div>
         <div class="list-view-scroll" id="saved-verses-container">
-          <!-- Populated with saved verse or hadith cards -->
-        </div>
-      </section>
-
-      <!-- ==================== 6. SAVED NOTES VIEW ==================== -->
-      <section class="view" id="view-saved-notes">
-        <div class="list-view-scroll" id="saved-notes-container">
-          <!-- Populated with user notes -->
+          <!-- Populated with saved verse, hadith or note cards -->
         </div>
       </section>
 
@@ -616,7 +552,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v51</span>
+                <span id="app-version-label" class="settings-version-pill">v52</span>
               </button>
             </div>
           </div>
@@ -982,9 +918,9 @@
 
   </div>
 
-  <script src="quran_data.js?v=51"></script>
-  <script src="hadis_data.js?v=51"></script>
-  <script src="app.js?v=51"></script>
+  <script src="quran_data.js?v=52"></script>
+  <script src="hadis_data.js?v=52"></script>
+  <script src="app.js?v=52"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
