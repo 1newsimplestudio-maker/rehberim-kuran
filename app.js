@@ -919,7 +919,7 @@
     surahListContainer.innerHTML = "";
     surahListContainer.appendChild(fragment);
 
-    if (scrollToNext && nextRowElement && surahFilter === "all" && !q) {
+    if (scrollToNext && nextRowElement && surahFilter === "all" && !rawQ) {
       setTimeout(() => {
         nextRowElement.scrollIntoView({ behavior: "smooth", block: "center" });
       }, 60);
@@ -3077,7 +3077,7 @@
 
       const textEl = document.createElement("p");
       textEl.className = "search-result-text";
-      textEl.textContent = `${surah.revelation} Dönemi • ${surah.verses.length} Âyet`;
+      textEl.textContent = `${surah.revelationType} • ${surah.totalVerses} Âyet`;
 
       card.appendChild(topRow);
       card.appendChild(textEl);
@@ -3373,7 +3373,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "61"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "62"))
           .then((reg) => {
             try {
               reg.update();
@@ -3619,7 +3619,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "61"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "62"));
       }
       reg = await navigator.serviceWorker.ready;
 
