@@ -7,7 +7,7 @@
 
   // Default persistent state
   const state = {
-    theme: "light",
+    theme: "dark",
     fontSize: 22,
     fontFamily: "nunito",
     keepAwake: false,
@@ -18,6 +18,7 @@
     readSurahs: {},       // { [surahId]: true }
     surahProgress: {},    // { [surahId]: verseBlockIndex (0-based) }
     lastActiveSurah: null,
+    lastHadisIndex: 0,    // 0-based index of last viewed hadith
     savedVerses: {},      // { [key]: { key, surahId, surahName, verseNumber, text, savedAt } }
     savedHadiths: {},     // { [id]: { id, title, mainTopic, subTopic, fullText, source, savedAt } }
     savedNotes: {},       // { [key]: { key, surahId, surahName, verseNumber, text, note, updatedAt } }
@@ -55,6 +56,9 @@
         if (parsed.readSurahs && typeof parsed.readSurahs === "object") state.readSurahs = parsed.readSurahs;
         if (parsed.surahProgress && typeof parsed.surahProgress === "object") state.surahProgress = parsed.surahProgress;
         if (parsed.lastActiveSurah) state.lastActiveSurah = parsed.lastActiveSurah;
+        if (typeof parsed.lastHadisIndex === "number" && parsed.lastHadisIndex >= 0) {
+          state.lastHadisIndex = Math.floor(parsed.lastHadisIndex);
+        }
         if (parsed.savedVerses && typeof parsed.savedVerses === "object") state.savedVerses = parsed.savedVerses;
         if (parsed.savedHadiths && typeof parsed.savedHadiths === "object") state.savedHadiths = parsed.savedHadiths;
         if (parsed.savedNotes && typeof parsed.savedNotes === "object") state.savedNotes = parsed.savedNotes;
@@ -704,7 +708,14 @@
     }
 
     menuKuranCount.textContent = `${readCount}/114 Sûre Okundu`;
-    if (menuHadisCount) menuHadisCount.textContent = `${HADISLER.length} Hadis-i Şerif`;
+    if (menuHadisCount) {
+      const totalHadisLabel = HADISLER.length.toLocaleString("tr-TR");
+      if (state.lastHadisIndex > 0 && state.lastHadisIndex < HADISLER.length) {
+        menuHadisCount.textContent = `${totalHadisLabel} Hadis • Kaldığın: ${state.lastHadisIndex + 1}. Hadis`;
+      } else {
+        menuHadisCount.textContent = `${totalHadisLabel} Hadis-i Şerif`;
+      }
+    }
     menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis • ${Object.keys(state.savedNotes).length} Not`;
   }
 
@@ -3163,7 +3174,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "57"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "58"))
           .then((reg) => {
             try {
               reg.update();
@@ -3405,7 +3416,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "57"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "58"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -3697,32 +3708,49 @@
     hadisRenderedCount = target;
   }
 
+  let hadisScrollSaveTimer = null;
+
   function renderHadisView() {
     if (!hadisFeed) return;
     const total = HADISLER.length;
-    const targetIdx = pendingHadisJumpId != null
+    const jumpIdx = pendingHadisJumpId != null
       ? HADISLER.findIndex((x) => x.id === pendingHadisJumpId)
       : -1;
     pendingHadisJumpId = null;
 
+    const savedIdx = Math.max(0, Math.min(total - 1, state.lastHadisIndex || 0));
+    const startIdx = jumpIdx >= 0 ? jumpIdx : savedIdx;
+
+    if (jumpIdx >= 0) {
+      state.lastHadisIndex = jumpIdx;
+      saveState();
+      updateHomeUI();
+    }
+
     hadisFeed.innerHTML = "";
     hadisRenderedCount = 0;
 
-    const initialCount = targetIdx >= 0
-      ? Math.min(total, targetIdx + HADIS_BATCH_SIZE)
-      : Math.min(total, HADIS_BATCH_SIZE);
+    const initialCount = Math.min(total, startIdx + HADIS_BATCH_SIZE);
     appendHadisBatch(initialCount);
 
-    if (targetIdx >= 0 && hadisFeed.children[targetIdx]) {
-      hadisFeed.children[targetIdx].scrollIntoView({ behavior: "auto", block: "start" });
+    hadisFeed.style.scrollBehavior = "auto";
+    if (startIdx > 0 && hadisFeed.children[startIdx]) {
+      hadisFeed.children[startIdx].scrollIntoView({ behavior: "auto", block: "start" });
+      requestAnimationFrame(() => {
+        if (hadisFeed.children[startIdx]) {
+          hadisFeed.children[startIdx].scrollIntoView({ behavior: "auto", block: "start" });
+        }
+      });
     } else {
       hadisFeed.scrollTop = 0;
     }
 
     if (hadisSwipeHint) {
-      hadisSwipeHint.classList.toggle("hidden", total <= 1);
+      hadisSwipeHint.classList.toggle("hidden", total <= 1 || startIdx > 0);
       hadisSwipeHint.classList.remove("fade-out");
-      setTimeout(() => hadisSwipeHint.classList.add("fade-out"), 3200);
+      if (startIdx === 0) {
+        setTimeout(() => hadisSwipeHint.classList.add("fade-out"), 3200);
+      }
     }
 
     hadisFeed.onscroll = () => {
@@ -3734,6 +3762,20 @@
         hadisFeed.scrollTop + hadisFeed.clientHeight >= hadisFeed.scrollHeight - hadisFeed.clientHeight * 4
       ) {
         appendHadisBatch(hadisRenderedCount + HADIS_BATCH_SIZE);
+      }
+      if (hadisFeed.clientHeight > 0) {
+        clearTimeout(hadisScrollSaveTimer);
+        hadisScrollSaveTimer = setTimeout(() => {
+          const curIdx = Math.max(
+            0,
+            Math.min(total - 1, Math.round(hadisFeed.scrollTop / hadisFeed.clientHeight))
+          );
+          if (curIdx !== state.lastHadisIndex) {
+            state.lastHadisIndex = curIdx;
+            saveState();
+            updateHomeUI();
+          }
+        }, 160);
       }
     };
   }
