@@ -3163,7 +3163,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "56"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "57"))
           .then((reg) => {
             try {
               reg.update();
@@ -3405,7 +3405,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "56"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "57"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -3533,18 +3533,16 @@
     showToast(copied ? successMsg : "Kopyalama başarısız oldu");
   }
 
-  function renderHadisView() {
-    if (!hadisFeed) return;
-    const total = HADISLER.length;
-    const fragment = document.createDocumentFragment();
+  let hadisRenderedCount = 0;
+  const HADIS_BATCH_SIZE = 25;
 
-    HADISLER.forEach((h, idx) => {
-      const slide = document.createElement("div");
-      slide.className = "hadis-slide";
+  function createHadisSlideElement(h, idx, total) {
+    const slide = document.createElement("div");
+    slide.className = "hadis-slide";
 
-      const card = document.createElement("article");
-      card.className = "hadis-card";
-      card.innerHTML = `
+    const card = document.createElement("article");
+    card.className = "hadis-card";
+    card.innerHTML = `
         ${getHadisCornerSVG("tl")}
         ${getHadisCornerSVG("tr")}
         ${getHadisCornerSVG("bl")}
@@ -3562,11 +3560,7 @@
         </div>
 
         <div class="hadis-body-scroll">
-          <p class="hadis-text-block">
-            <span class="hadis-narrator"></span>
-            <span class="hadis-quote"></span>
-            <span class="hadis-narrator hadis-suffix"></span>
-          </p>
+          <p class="hadis-text-block"></p>
           <div class="hadis-source-block">
             <svg class="hadis-ornament-svg" viewBox="0 0 140 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
               <line x1="6" y1="10" x2="54" y2="10" stroke-opacity="0.55" />
@@ -3608,100 +3602,119 @@
         </div>
       `;
 
-      card.querySelector(".hadis-num-title").textContent = h.title;
-      card.querySelector(".hadis-main-topic").textContent = h.mainTopic;
-      card.querySelector(".hadis-sub-topic").textContent = h.subTopic;
+    card.querySelector(".hadis-num-title").textContent = h.title;
+    card.querySelector(".hadis-main-topic").textContent = h.mainTopic;
+    card.querySelector(".hadis-sub-topic").textContent = h.subTopic;
 
-      const textBlock = card.querySelector(".hadis-text-block");
-      textBlock.innerHTML = "";
-      const full = h.fullText || "";
-      const openQ = (full.match(/“/g) || []).length;
-      const closeQ = (full.match(/”/g) || []).length;
+    const textBlock = card.querySelector(".hadis-text-block");
+    const full = h.fullText || "";
+    const openQ = (full.match(/“/g) || []).length;
+    const closeQ = (full.match(/”/g) || []).length;
 
-      if (openQ > 1 && openQ === closeQ) {
-        const parts = full.split(/(“[^”]+”)/g);
-        parts.forEach((part) => {
-          if (!part) return;
-          const span = document.createElement("span");
-          span.className = part.startsWith("“") && part.endsWith("”") ? "hadis-quote" : "hadis-narrator";
-          span.textContent = part;
-          textBlock.appendChild(span);
-        });
-      } else {
-        if (h.narrator) {
-          const spNar = document.createElement("span");
-          spNar.className = "hadis-narrator";
-          spNar.textContent = h.narrator + " ";
-          textBlock.appendChild(spNar);
-        }
-        const spQuote = document.createElement("span");
-        spQuote.className = "hadis-quote";
-        spQuote.textContent = h.quote || full;
-        textBlock.appendChild(spQuote);
-        if (h.suffix) {
-          const spSuf = document.createElement("span");
-          spSuf.className = "hadis-narrator hadis-suffix";
-          spSuf.textContent = " " + h.suffix;
-          textBlock.appendChild(spSuf);
-        }
-      }
-
-      card.querySelector(".hadis-source-text").textContent = h.source;
-
-      const saveBtn = card.querySelector(".btn-hadis-save");
-      const isHadisSaved = !!state.savedHadiths[String(h.id)];
-      if (isHadisSaved) {
-        saveBtn.classList.add("active");
-        const svg = saveBtn.querySelector("svg");
-        if (svg) svg.setAttribute("fill", "currentColor");
-        const lbl = saveBtn.querySelector(".card-action-label");
-        if (lbl) lbl.textContent = "Kaydedildi";
-      }
-      saveBtn.addEventListener("click", () => {
-        toggleSaveHadis(h, saveBtn);
+    if (openQ > 1 && openQ === closeQ) {
+      const parts = full.split(/(“[^”]+”)/g);
+      parts.forEach((part) => {
+        if (!part) return;
+        const span = document.createElement("span");
+        span.className = part.startsWith("“") && part.endsWith("”") ? "hadis-quote" : "hadis-narrator";
+        span.textContent = part;
+        textBlock.appendChild(span);
       });
-
-      const hadisNoteKey = makeHadisNoteKey(h.id);
-      const existingHadisNote = state.savedNotes[hadisNoteKey];
-      const noteBtn = card.querySelector(".btn-hadis-note");
-      const notePreviewEl = card.querySelector(".verse-note-preview");
-      if (existingHadisNote) {
-        noteBtn.classList.add("active");
-        const lbl = noteBtn.querySelector(".card-action-label");
-        if (lbl) lbl.textContent = "Not Var";
-        if (notePreviewEl) {
-          notePreviewEl.textContent = `📝 Notunuz: “${existingHadisNote.note.slice(0, 60)}”`;
-          notePreviewEl.classList.remove("hidden");
-        }
+    } else {
+      if (h.narrator) {
+        const spNar = document.createElement("span");
+        spNar.className = "hadis-narrator";
+        spNar.textContent = h.narrator + " ";
+        textBlock.appendChild(spNar);
       }
-      noteBtn.addEventListener("click", () => {
-        openHadisNoteModal(h);
-      });
-      if (notePreviewEl) {
-        notePreviewEl.addEventListener("click", () => {
-          openHadisNoteModal(h);
-        });
+      const spQuote = document.createElement("span");
+      spQuote.className = "hadis-quote";
+      spQuote.textContent = h.quote || full;
+      textBlock.appendChild(spQuote);
+      if (h.suffix) {
+        const spSuf = document.createElement("span");
+        spSuf.className = "hadis-narrator hadis-suffix";
+        spSuf.textContent = " " + h.suffix;
+        textBlock.appendChild(spSuf);
       }
+    }
 
-      card.querySelector(".btn-hadis-share").addEventListener("click", () => {
-        openHadisShareModal(h);
-      });
+    card.querySelector(".hadis-source-text").textContent = h.source;
 
-      slide.appendChild(card);
-      fragment.appendChild(slide);
+    const saveBtn = card.querySelector(".btn-hadis-save");
+    const isHadisSaved = !!state.savedHadiths[String(h.id)];
+    if (isHadisSaved) {
+      saveBtn.classList.add("active");
+      const svg = saveBtn.querySelector("svg");
+      if (svg) svg.setAttribute("fill", "currentColor");
+      const lbl = saveBtn.querySelector(".card-action-label");
+      if (lbl) lbl.textContent = "Kaydedildi";
+    }
+    saveBtn.addEventListener("click", () => {
+      toggleSaveHadis(h, saveBtn);
     });
 
-    hadisFeed.innerHTML = "";
-    hadisFeed.appendChild(fragment);
-
-    if (pendingHadisJumpId != null) {
-      const targetIdx = HADISLER.findIndex((x) => x.id === pendingHadisJumpId);
-      pendingHadisJumpId = null;
-      if (targetIdx >= 0 && hadisFeed.children[targetIdx]) {
-        hadisFeed.children[targetIdx].scrollIntoView({ behavior: "auto", block: "start" });
-      } else {
-        hadisFeed.scrollTop = 0;
+    const hadisNoteKey = makeHadisNoteKey(h.id);
+    const existingHadisNote = state.savedNotes[hadisNoteKey];
+    const noteBtn = card.querySelector(".btn-hadis-note");
+    const notePreviewEl = card.querySelector(".verse-note-preview");
+    if (existingHadisNote) {
+      noteBtn.classList.add("active");
+      const lbl = noteBtn.querySelector(".card-action-label");
+      if (lbl) lbl.textContent = "Not Var";
+      if (notePreviewEl) {
+        notePreviewEl.textContent = `📝 Notunuz: “${existingHadisNote.note.slice(0, 60)}”`;
+        notePreviewEl.classList.remove("hidden");
       }
+    }
+    noteBtn.addEventListener("click", () => {
+      openHadisNoteModal(h);
+    });
+    if (notePreviewEl) {
+      notePreviewEl.addEventListener("click", () => {
+        openHadisNoteModal(h);
+      });
+    }
+
+    card.querySelector(".btn-hadis-share").addEventListener("click", () => {
+      openHadisShareModal(h);
+    });
+
+    slide.appendChild(card);
+    return slide;
+  }
+
+  function appendHadisBatch(upToIndex) {
+    if (!hadisFeed) return;
+    const total = HADISLER.length;
+    const target = Math.min(total, upToIndex);
+    if (hadisRenderedCount >= target) return;
+    const fragment = document.createDocumentFragment();
+    for (let i = hadisRenderedCount; i < target; i++) {
+      fragment.appendChild(createHadisSlideElement(HADISLER[i], i, total));
+    }
+    hadisFeed.appendChild(fragment);
+    hadisRenderedCount = target;
+  }
+
+  function renderHadisView() {
+    if (!hadisFeed) return;
+    const total = HADISLER.length;
+    const targetIdx = pendingHadisJumpId != null
+      ? HADISLER.findIndex((x) => x.id === pendingHadisJumpId)
+      : -1;
+    pendingHadisJumpId = null;
+
+    hadisFeed.innerHTML = "";
+    hadisRenderedCount = 0;
+
+    const initialCount = targetIdx >= 0
+      ? Math.min(total, targetIdx + HADIS_BATCH_SIZE)
+      : Math.min(total, HADIS_BATCH_SIZE);
+    appendHadisBatch(initialCount);
+
+    if (targetIdx >= 0 && hadisFeed.children[targetIdx]) {
+      hadisFeed.children[targetIdx].scrollIntoView({ behavior: "auto", block: "start" });
     } else {
       hadisFeed.scrollTop = 0;
     }
@@ -3710,10 +3723,19 @@
       hadisSwipeHint.classList.toggle("hidden", total <= 1);
       hadisSwipeHint.classList.remove("fade-out");
       setTimeout(() => hadisSwipeHint.classList.add("fade-out"), 3200);
-      hadisFeed.onscroll = () => {
-        if (hadisFeed.scrollTop > 40) hadisSwipeHint.classList.add("fade-out");
-      };
     }
+
+    hadisFeed.onscroll = () => {
+      if (hadisSwipeHint && hadisFeed.scrollTop > 40) {
+        hadisSwipeHint.classList.add("fade-out");
+      }
+      if (
+        hadisRenderedCount < total &&
+        hadisFeed.scrollTop + hadisFeed.clientHeight >= hadisFeed.scrollHeight - hadisFeed.clientHeight * 4
+      ) {
+        appendHadisBatch(hadisRenderedCount + HADIS_BATCH_SIZE);
+      }
+    };
   }
 
   // ==================== STUDIO AUDIO PLAYER (AI NARRATION) ====================
