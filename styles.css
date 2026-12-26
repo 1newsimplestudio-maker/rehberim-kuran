@@ -4276,14 +4276,21 @@ html.splash-pending .app-shell {
 
   .verse-card-actions,
   .hadis-card-actions {
-    max-width: 100%;
+    width: fit-content;
+    max-width: calc(100% - 4px);
     padding: 3px;
+    gap: 1px;
   }
 
   .verse-card-action-btn {
-    padding: 7px 7px;
-    font-size: 11px;
-    gap: 4px;
+    padding: 7px 6px;
+    font-size: 10.5px;
+    gap: 3px;
+  }
+
+  .verse-card-action-btn svg {
+    width: 13px;
+    height: 13px;
   }
 
   .hadis-topic-chip {
@@ -4317,9 +4324,17 @@ html.splash-pending .app-shell {
   #saved-verses-container {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
     align-content: start;
+    align-items: stretch;
     gap: 12px;
     padding: 14px 24px 32px;
+  }
+
+  .surah-list-scroll > .surah-row,
+  #saved-verses-container > .saved-verse-card {
+    height: auto;
+    min-height: max-content;
   }
 
   .surah-list-scroll .empty-state-center,
