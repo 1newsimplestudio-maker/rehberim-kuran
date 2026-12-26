@@ -2613,8 +2613,8 @@
         (noteModal && !noteModal.classList.contains("hidden")) ||
         (shareModal && !shareModal.classList.contains("hidden")) ||
         (jumpModal && !jumpModal.classList.contains("hidden")) ||
-        (installModal && !installModal.classList.contains("hidden")) ||
-        (notifPromptModal && !notifPromptModal.classList.contains("hidden")) ||
+        (installGuideModal && !installGuideModal.classList.contains("hidden")) ||
+        (pushPromptModal && !pushPromptModal.classList.contains("hidden")) ||
         (mobileInstallPromptModal && !mobileInstallPromptModal.classList.contains("hidden"))
       ) {
         return;
