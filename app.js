@@ -2830,7 +2830,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "49"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "50"))
           .then((reg) => {
             try {
               reg.update();
@@ -3020,7 +3020,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "49"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "50"));
       }
       reg = await navigator.serviceWorker.ready;
 

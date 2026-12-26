@@ -1539,7 +1539,111 @@ html, body {
   display: flex;
   flex-direction: column;
   padding: 8px 6px 14px;
-  scrollbar-width: thin;
+}
+
+/* Desktop Web Only: Sleek, theme-matched scrollbars (mobile/touch untouched) */
+@media (hover: hover) and (pointer: fine) {
+  .verse-center-content {
+    padding-right: 12px;
+  }
+
+  .verse-center-content::-webkit-scrollbar,
+  .hadis-body-scroll::-webkit-scrollbar,
+  .home-scroll::-webkit-scrollbar,
+  .list-view-scroll::-webkit-scrollbar,
+  .surah-list-scroll::-webkit-scrollbar {
+    display: block;
+    width: 6px;
+    height: 6px;
+  }
+
+  .verse-center-content::-webkit-scrollbar-button,
+  .hadis-body-scroll::-webkit-scrollbar-button,
+  .home-scroll::-webkit-scrollbar-button,
+  .list-view-scroll::-webkit-scrollbar-button,
+  .surah-list-scroll::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .verse-center-content::-webkit-scrollbar-track,
+  .hadis-body-scroll::-webkit-scrollbar-track,
+  .home-scroll::-webkit-scrollbar-track,
+  .list-view-scroll::-webkit-scrollbar-track,
+  .surah-list-scroll::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 8px 0;
+  }
+
+  .verse-center-content::-webkit-scrollbar-thumb,
+  .hadis-body-scroll::-webkit-scrollbar-thumb,
+  .home-scroll::-webkit-scrollbar-thumb,
+  .list-view-scroll::-webkit-scrollbar-thumb,
+  .surah-list-scroll::-webkit-scrollbar-thumb {
+    background: rgba(27, 87, 68, 0.22);
+    border-radius: 999px;
+    transition: background 0.2s ease;
+  }
+
+  .verse-center-content::-webkit-scrollbar-thumb:hover,
+  .hadis-body-scroll::-webkit-scrollbar-thumb:hover,
+  .home-scroll::-webkit-scrollbar-thumb:hover,
+  .list-view-scroll::-webkit-scrollbar-thumb:hover,
+  .surah-list-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(27, 87, 68, 0.48);
+  }
+
+  .verse-center-content::-webkit-scrollbar-thumb:active,
+  .hadis-body-scroll::-webkit-scrollbar-thumb:active,
+  .home-scroll::-webkit-scrollbar-thumb:active,
+  .list-view-scroll::-webkit-scrollbar-thumb:active,
+  .surah-list-scroll::-webkit-scrollbar-thumb:active {
+    background: rgba(184, 137, 61, 0.72);
+  }
+
+  [data-theme="dark"] .verse-center-content::-webkit-scrollbar-thumb,
+  [data-theme="dark"] .hadis-body-scroll::-webkit-scrollbar-thumb,
+  [data-theme="dark"] .home-scroll::-webkit-scrollbar-thumb,
+  [data-theme="dark"] .list-view-scroll::-webkit-scrollbar-thumb,
+  [data-theme="dark"] .surah-list-scroll::-webkit-scrollbar-thumb {
+    background: rgba(116, 206, 173, 0.24);
+  }
+
+  [data-theme="dark"] .verse-center-content::-webkit-scrollbar-thumb:hover,
+  [data-theme="dark"] .hadis-body-scroll::-webkit-scrollbar-thumb:hover,
+  [data-theme="dark"] .home-scroll::-webkit-scrollbar-thumb:hover,
+  [data-theme="dark"] .list-view-scroll::-webkit-scrollbar-thumb:hover,
+  [data-theme="dark"] .surah-list-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(116, 206, 173, 0.5);
+  }
+
+  [data-theme="dark"] .verse-center-content::-webkit-scrollbar-thumb:active,
+  [data-theme="dark"] .hadis-body-scroll::-webkit-scrollbar-thumb:active,
+  [data-theme="dark"] .home-scroll::-webkit-scrollbar-thumb:active,
+  [data-theme="dark"] .list-view-scroll::-webkit-scrollbar-thumb:active,
+  [data-theme="dark"] .surah-list-scroll::-webkit-scrollbar-thumb:active {
+    background: rgba(218, 180, 107, 0.68);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    .verse-center-content,
+    .hadis-body-scroll,
+    .home-scroll,
+    .list-view-scroll,
+    .surah-list-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(27, 87, 68, 0.3) transparent;
+    }
+
+    [data-theme="dark"] .verse-center-content,
+    [data-theme="dark"] .hadis-body-scroll,
+    [data-theme="dark"] .home-scroll,
+    [data-theme="dark"] .list-view-scroll,
+    [data-theme="dark"] .surah-list-scroll {
+      scrollbar-color: rgba(116, 206, 173, 0.32) transparent;
+    }
+  }
 }
 
 .verse-center-inner {
