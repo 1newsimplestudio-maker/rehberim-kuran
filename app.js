@@ -152,7 +152,9 @@
   const homeProgressFill = document.getElementById("home-progress-fill");
   const homeDailyText = document.getElementById("home-daily-text");
   const homeStreakBadge = document.getElementById("home-streak-badge");
-  const btnQuickResume = document.getElementById("btn-quick-resume");
+  const btnHeroResume = document.getElementById("btn-hero-resume");
+  const heroResumeLabel = document.getElementById("hero-resume-label");
+  const heroResumeCta = document.getElementById("hero-resume-cta");
   const quickResumeTarget = document.getElementById("quick-resume-target");
   const menuTurkceKuran = document.getElementById("menu-turkce-kuran");
   const menuHadis = document.getElementById("menu-hadis");
@@ -628,7 +630,6 @@
       homeProgressText.textContent = "Âyetler doğrulama aşamasındadır";
       homeProgressPercent.textContent = "";
       homeProgressFill.style.width = "0%";
-      btnQuickResume.classList.add("hidden");
       menuKuranCount.textContent = "Doğrulama aşamasında";
       menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis • ${Object.keys(state.savedNotes).length} Not`;
       return;
@@ -667,13 +668,28 @@
     const resumeSurah = nextSurah || SURAHS[0];
     const resumeIdx = state.surahProgress[resumeSurah.id] || 0;
     const hasProgress = resumeIdx > 0 || readCount > 0;
-    if (hasProgress) {
+    if (hasProgress && resumeSurah) {
       const vObj = resumeSurah.verses[resumeIdx] || resumeSurah.verses[0];
-      quickResumeTarget.textContent = `${resumeSurah.id}. ${resumeSurah.name} • ${vObj.verseNumber}. Âyet`;
-      btnQuickResume.classList.remove("hidden");
-      btnQuickResume.onclick = () => openSurahReader(resumeSurah.id);
+      if (heroResumeLabel) heroResumeLabel.textContent = "Kaldığın Yerden Devam Et";
+      if (quickResumeTarget) quickResumeTarget.textContent = `${resumeSurah.id}. ${resumeSurah.name} • ${vObj.verseNumber}. Âyet`;
+      if (heroResumeCta) {
+        const span = heroResumeCta.querySelector("span");
+        if (span) span.textContent = "Devam Et";
+      }
+      if (btnHeroResume) btnHeroResume.onclick = () => openSurahReader(resumeSurah.id);
     } else {
-      btnQuickResume.classList.add("hidden");
+      const firstSurah = SURAHS[0];
+      if (heroResumeLabel) heroResumeLabel.textContent = "Kur'an Okumaya Başla";
+      if (quickResumeTarget) {
+        quickResumeTarget.textContent = firstSurah
+          ? `${firstSurah.id}. ${firstSurah.name} • 1. Âyet`
+          : "1. Fâtiha • 1. Âyet";
+      }
+      if (heroResumeCta) {
+        const span = heroResumeCta.querySelector("span");
+        if (span) span.textContent = "Başla";
+      }
+      if (btnHeroResume) btnHeroResume.onclick = () => openSurahReader(firstSurah ? firstSurah.id : 1);
     }
 
     menuKuranCount.textContent = `${readCount}/114 Sûre Okundu`;
@@ -3092,7 +3108,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "52"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "53"))
           .then((reg) => {
             try {
               reg.update();
@@ -3282,7 +3298,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "52"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "53"));
       }
       reg = await navigator.serviceWorker.ready;
 

@@ -614,14 +614,105 @@ html, body {
 
 .hero-banner {
   position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
   flex-shrink: 0;
   border-radius: 20px;
   background: linear-gradient(145deg, #124A37 0%, #0B2D22 100%);
   color: #FAF6EE;
-  padding: 14px 16px 15px;
+  padding: 14px 16px 14px;
   overflow: hidden;
   box-shadow: 0 10px 26px rgba(14, 52, 39, 0.22);
-  border: 1px solid rgba(216, 174, 100, 0.3);
+  border: 1px solid rgba(216, 174, 100, 0.34);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.hero-banner:hover {
+  transform: translateY(-2px);
+  border-color: rgba(232, 199, 130, 0.58);
+  box-shadow: 0 14px 32px rgba(10, 42, 31, 0.32);
+}
+
+.hero-banner:active {
+  transform: scale(0.988);
+}
+
+.hero-resume-row {
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(232, 199, 130, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hero-resume-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.hero-resume-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgba(232, 199, 130, 0.15);
+  border: 1px solid rgba(232, 199, 130, 0.35);
+  color: #F4DB9D;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding-left: 2px;
+}
+
+.hero-resume-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.hero-resume-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #E8C782;
+  letter-spacing: 0.01em;
+}
+
+.hero-resume-target {
+  font-size: 14px;
+  font-weight: 700;
+  color: #FAF6EE;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-resume-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(116, 206, 173, 0.16);
+  border: 1px solid rgba(116, 206, 173, 0.36);
+  color: #8BE4C4;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.hero-banner:hover .hero-resume-cta {
+  background: rgba(116, 206, 173, 0.25);
+  transform: translateX(2px);
 }
 
 .hero-ornament-top {

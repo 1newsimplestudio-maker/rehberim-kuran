@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "52";
+      window.APP_BUILD_VERSION = "53";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=52" />
+  <link rel="manifest" href="manifest.json?v=53" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=52" />
+  <link rel="stylesheet" href="styles.css?v=53" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -133,8 +133,8 @@
       <!-- ==================== 1. HOME VIEW ==================== -->
       <section class="view active" id="view-home">
         <div class="home-scroll">
-          <!-- Hero Card with Serene Mosque Silhouette & Progress -->
-          <div class="hero-banner">
+          <!-- Unified Hero & Quick Resume Card -->
+          <button class="hero-banner hero-resume-card" id="btn-hero-resume" type="button">
             <div class="hero-ornament-top" aria-hidden="true"></div>
             <div class="hero-content">
               <span class="bismillah-pill">Bismillâhirrahmânirrahîm</span>
@@ -154,33 +154,33 @@
                   <span class="hero-daily-streak" id="home-streak-badge"></span>
                 </div>
               </div>
+
+              <!-- Integrated Resume Strip -->
+              <div class="hero-resume-row" id="hero-resume-row">
+                <div class="hero-resume-left">
+                  <div class="hero-resume-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                    </svg>
+                  </div>
+                  <div class="hero-resume-text">
+                    <span class="hero-resume-label" id="hero-resume-label">Kaldığın Yerden Devam Et</span>
+                    <strong class="hero-resume-target" id="quick-resume-target">1. Fâtiha • 1. Âyet</strong>
+                  </div>
+                </div>
+                <span class="hero-resume-cta" id="hero-resume-cta">
+                  <span>Devam Et</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18l6-6-6-6"/>
+                  </svg>
+                </span>
+              </div>
             </div>
 
             <!-- Subtle Mosque Silhouette SVG -->
             <svg class="mosque-silhouette" viewBox="0 0 800 150" preserveAspectRatio="none" aria-hidden="true">
               <path d="M0,150 L0,125 L35,125 L35,110 C35,98 50,90 65,90 C80,90 95,98 95,110 L95,125 L125,125 L125,45 L131,20 L137,45 L137,125 L165,125 L165,105 C165,85 190,72 215,72 C240,72 265,85 265,105 L265,125 L285,125 L285,32 L292,5 L299,32 L299,125 L315,125 L315,95 C315,52 355,28 400,28 C445,28 485,52 485,95 L485,125 L501,125 L501,32 L508,5 L515,32 L515,125 L535,125 L535,105 C535,85 560,72 585,72 C610,72 635,85 635,105 L635,125 L663,125 L663,45 L669,20 L675,45 L675,125 L705,125 L705,110 C705,98 720,90 735,90 C750,90 765,98 765,110 L765,125 L800,125 L800,150 Z" fill="currentColor"/>
             </svg>
-          </div>
-
-          <!-- Quick Resume Card (if user has an active surah/verse in progress) -->
-          <button class="quick-resume-strip hidden" id="btn-quick-resume">
-            <div class="resume-strip-left">
-              <div class="resume-card-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
-                </svg>
-              </div>
-              <div class="resume-strip-text">
-                <span class="resume-strip-label">Kaldığın Yerden Devam Et</span>
-                <strong class="resume-strip-target" id="quick-resume-target">Fâtiha Sûresi • 1. Âyet</strong>
-              </div>
-            </div>
-            <span class="resume-strip-cta">
-              <span>Devam Et</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 18l6-6-6-6"/>
-              </svg>
-            </span>
           </button>
 
           <!-- Main Menu Grid -->
@@ -552,7 +552,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v52</span>
+                <span id="app-version-label" class="settings-version-pill">v53</span>
               </button>
             </div>
           </div>
@@ -918,9 +918,9 @@
 
   </div>
 
-  <script src="quran_data.js?v=52"></script>
-  <script src="hadis_data.js?v=52"></script>
-  <script src="app.js?v=52"></script>
+  <script src="quran_data.js?v=53"></script>
+  <script src="hadis_data.js?v=53"></script>
+  <script src="app.js?v=53"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
