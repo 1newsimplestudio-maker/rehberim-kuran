@@ -2605,5 +2605,192 @@ window.HADIS_DATA = [
     "suffix": "",
     "fullText": "Hemmâm b. Münebbih, “Bu, bize Ebû Hüreyre’nin Resûlullah’tan (sav) naklettiği hadislerdir.” diyerek birtakım hadisler zikretti. Onlardan birisi de şu idi: Resûlullah (sav) şöyle buyurdu: “Şüphesiz ki sizden birinizin cennette en aşağı makamı ona Allah’ın, ‘Dile (ne dilersen)!’ buyurmasıdır. Kişi dileklerini söyleyince Allah kendisine, ‘Diledin mi?’ diye soracak, ‘Evet.’ cevabını verdiğinde ise, ‘Dilediklerinin hepsi bir kat fazlasıyla senindir.’ buyuracaktır.”",
     "source": "(M453 Müslim, Îmân, 301)"
+  },
+  {
+    "id": 238,
+    "title": "238. Hadis-i Şerif",
+    "mainTopic": "İman",
+    "subTopic": "İstikamet",
+    "narrator": "Sahabeden biri:",
+    "quote": "“Ey Allah’ın Resûlü, bana İslâm ile ilgili, hakkında başka kimseye soru sormama gerek kalmayacak bir şey söyle.” dedi. Resûlullah (sav), “Allah’a iman ettim de, sonra dosdoğru ol.”",
+    "suffix": "buyurdu.",
+    "fullText": "Sahabeden biri: “Ey Allah’ın Resûlü, bana İslâm ile ilgili, hakkında başka kimseye soru sormama gerek kalmayacak bir şey söyle.” dedi. Resûlullah (sav), “Allah’a iman ettim de, sonra dosdoğru ol.” buyurdu.",
+    "source": "(İbn Hanbel, III, 413)"
+  },
+  {
+    "id": 239,
+    "title": "239. Hadis-i Şerif",
+    "mainTopic": "Sosyal Hayat",
+    "subTopic": "Kul Hakkı ve Helâlleşme",
+    "narrator": "",
+    "quote": "“Kim kardeşine haksızlık etmişse, onunla helâlleşsin…”",
+    "suffix": "",
+    "fullText": "“Kim kardeşine haksızlık etmişse, onunla helâlleşsin…”",
+    "source": "(Buhârî, Rikâk, 48)"
+  },
+  {
+    "id": 240,
+    "title": "240. Hadis-i Şerif",
+    "mainTopic": "Güzel Ahlak",
+    "subTopic": "Sabır ve Musibet",
+    "narrator": "",
+    "quote": "“Batan bir diken bile olsa Müslüman’ın başına gelen her bir musibeti, Allah onun günahlarına kefaret kılar.”",
+    "suffix": "",
+    "fullText": "“Batan bir diken bile olsa Müslüman’ın başına gelen her bir musibeti, Allah onun günahlarına kefaret kılar.”",
+    "source": "(Buhârî, Merdâ, 1)"
+  },
+  {
+    "id": 241,
+    "title": "241. Hadis-i Şerif",
+    "mainTopic": "İbadet",
+    "subTopic": "Dua",
+    "narrator": "",
+    "quote": "“Şüphesiz Yüce Rabbiniz hayâ sahibi ve cömerttir. Kulu (dua etmek için) O’na ellerini kaldırdığı zaman, o elleri boş çevirmekten hayâ eder.”",
+    "suffix": "",
+    "fullText": "“Şüphesiz Yüce Rabbiniz hayâ sahibi ve cömerttir. Kulu (dua etmek için) O’na ellerini kaldırdığı zaman, o elleri boş çevirmekten hayâ eder.”",
+    "source": "(Ebû Dâvûd, Vitr, 23)"
+  },
+  {
+    "id": 242,
+    "title": "242. Hadis-i Şerif",
+    "mainTopic": "Güzel Ahlak",
+    "subTopic": "Kolaylaştırmak ve Müjdelemek",
+    "narrator": "",
+    "quote": "“Kolaylaştırın, zorlaştırmayın! Müjdeleyin, nefret ettirmeyin!”",
+    "suffix": "",
+    "fullText": "“Kolaylaştırın, zorlaştırmayın! Müjdeleyin, nefret ettirmeyin!”",
+    "source": "(Buhârî, Meğâzî, 61)"
+  },
+  {
+    "id": 243,
+    "title": "243. Hadis-i Şerif",
+    "mainTopic": "İbadet",
+    "subTopic": "Kur’ân Okumak",
+    "narrator": "",
+    "quote": "“Kalbinde Kur’ân’dan bir miktar bulunmayan kimse, terk edilmiş harabe bir ev gibidir.”",
+    "suffix": "",
+    "fullText": "“Kalbinde Kur’ân’dan bir miktar bulunmayan kimse, terk edilmiş harabe bir ev gibidir.”",
+    "source": "(Tirmizî, Fedâilü’l-Kur’ân, 18)"
+  },
+  {
+    "id": 244,
+    "title": "244. Hadis-i Şerif",
+    "mainTopic": "Sosyal Hayat",
+    "subTopic": "Anne Baba Hakkı",
+    "narrator": "",
+    "quote": "“Allah’ın hoşnutluğu anne babanın hoşnutluğuna bağlıdır. Allah’ın öfkesi ise, anne babanın öfkesine bağlıdır.”",
+    "suffix": "",
+    "fullText": "“Allah’ın hoşnutluğu anne babanın hoşnutluğuna bağlıdır. Allah’ın öfkesi ise, anne babanın öfkesine bağlıdır.”",
+    "source": "(Tirmizî, Birr, 3)"
+  },
+  {
+    "id": 245,
+    "title": "245. Hadis-i Şerif",
+    "mainTopic": "Güzel Ahlak",
+    "subTopic": "Yumuşak Huyluluk",
+    "narrator": "",
+    "quote": "“Kendisi cehennem ateşine ve cehennem ateşi de kendisine haram olan kişiyi size bildireyim mi? Cana yakın, yumuşak huylu, kolaylaştırıcı kimse.”",
+    "suffix": "",
+    "fullText": "“Kendisi cehennem ateşine ve cehennem ateşi de kendisine haram olan kişiyi size bildireyim mi? Cana yakın, yumuşak huylu, kolaylaştırıcı kimse.”",
+    "source": "(Tirmizî, Sıfatü’l-kıyâme, 45)"
+  },
+  {
+    "id": 246,
+    "title": "246. Hadis-i Şerif",
+    "mainTopic": "Sosyal Hayat",
+    "subTopic": "Kardeşlik Hukuku",
+    "narrator": "",
+    "quote": "“Kardeşinle (düşmanlığa varan) tartışmaya girme, onunla (kırıcı şekilde) şakalaşma ve ona yerine getiremeyeceğin bir söz verme.”",
+    "suffix": "",
+    "fullText": "“Kardeşinle (düşmanlığa varan) tartışmaya girme, onunla (kırıcı şekilde) şakalaşma ve ona yerine getiremeyeceğin bir söz verme.”",
+    "source": "(Tirmizî, Birr, 58)"
+  },
+  {
+    "id": 247,
+    "title": "247. Hadis-i Şerif",
+    "mainTopic": "Güzel Ahlak",
+    "subTopic": "Affetmek",
+    "narrator": "",
+    "quote": "“...Allah, affeden bir kulunun ancak şerefini artırır...”",
+    "suffix": "",
+    "fullText": "“...Allah, affeden bir kulunun ancak şerefini artırır...”",
+    "source": "(Müslim, Birr, 69)"
+  },
+  {
+    "id": 248,
+    "title": "248. Hadis-i Şerif",
+    "mainTopic": "İbadet",
+    "subTopic": "Dua ve Sabır",
+    "narrator": "",
+    "quote": "“Sizden biriniz, ‘Dua ettim de duam karşılık görmedi.’ deyip acele etmediği müddetçe duası karşılık bulur.”",
+    "suffix": "",
+    "fullText": "“Sizden biriniz, ‘Dua ettim de duam karşılık görmedi.’ deyip acele etmediği müddetçe duası karşılık bulur.”",
+    "source": "(Ebû Dâvûd, Vitr, 23)"
+  },
+  {
+    "id": 249,
+    "title": "249. Hadis-i Şerif",
+    "mainTopic": "İbadet",
+    "subTopic": "Zikir",
+    "narrator": "",
+    "quote": "“Rabbini zikreden kimse ile zikretmeyen kimsenin misali, diri ile ölünün misali gibidir.”",
+    "suffix": "",
+    "fullText": "“Rabbini zikreden kimse ile zikretmeyen kimsenin misali, diri ile ölünün misali gibidir.”",
+    "source": "(Buhârî, Deavât, 66)"
+  },
+  {
+    "id": 250,
+    "title": "250. Hadis-i Şerif",
+    "mainTopic": "Güzel Ahlak",
+    "subTopic": "Güzel Ahlâk Duası",
+    "narrator": "",
+    "quote": "“Allah’ım! Beni amellerin ve ahlâkın en güzeline kavuştur. Onların en güzeline ancak sen ulaştırabilirsin. Beni kötü işlerden ve kötü ahlâktan muhafaza et. Bunlardan ancak sen koruyabilirsin.”",
+    "suffix": "",
+    "fullText": "“Allah’ım! Beni amellerin ve ahlâkın en güzeline kavuştur. Onların en güzeline ancak sen ulaştırabilirsin. Beni kötü işlerden ve kötü ahlâktan muhafaza et. Bunlardan ancak sen koruyabilirsin.”",
+    "source": "(Nesâî, İftitâh, 16)"
+  },
+  {
+    "id": 251,
+    "title": "251. Hadis-i Şerif",
+    "mainTopic": "İman",
+    "subTopic": "Salât ve Selâm",
+    "narrator": "",
+    "quote": "“Allah’ın yeryüzünde dolaşan melekleri vardır. Onlar, ümmetimden bana selâm getirirler.”",
+    "suffix": "",
+    "fullText": "“Allah’ın yeryüzünde dolaşan melekleri vardır. Onlar, ümmetimden bana selâm getirirler.”",
+    "source": "(İbn Hanbel, I, 387)"
+  },
+  {
+    "id": 252,
+    "title": "252. Hadis-i Şerif",
+    "mainTopic": "Güzel Ahlak",
+    "subTopic": "Şükür ve Teşekkür",
+    "narrator": "",
+    "quote": "“İnsanlara teşekkür etmeyen, Allah’a da şükretmez.”",
+    "suffix": "",
+    "fullText": "“İnsanlara teşekkür etmeyen, Allah’a da şükretmez.”",
+    "source": "(Tirmizî, Birr, 35)"
+  },
+  {
+    "id": 253,
+    "title": "253. Hadis-i Şerif",
+    "mainTopic": "İbadet",
+    "subTopic": "Tövbe ve Kalp Temizliği",
+    "narrator": "",
+    "quote": "“Kul, bir hata işlediğinde kalbinde siyah bir nokta belirir. Şayet o, günahtan vazgeçip tövbe ederse kalbi parlatılır. Eğer bunları yapmaz, günah ve hataya devam ederse siyah nokta büyür ve neticede bütün kalbini kaplar...”",
+    "suffix": "",
+    "fullText": "“Kul, bir hata işlediğinde kalbinde siyah bir nokta belirir. Şayet o, günahtan vazgeçip tövbe ederse kalbi parlatılır. Eğer bunları yapmaz, günah ve hataya devam ederse siyah nokta büyür ve neticede bütün kalbini kaplar...”",
+    "source": "(Tirmizî, Tefsîru’l-Kur’ân, 83)"
+  },
+  {
+    "id": 254,
+    "title": "254. Hadis-i Şerif",
+    "mainTopic": "İbadet",
+    "subTopic": "Allah’a Sığınmak",
+    "narrator": "",
+    "quote": "“Allah’ım! Huşû duymayan kalpten, kabul edilmeyen duadan, doymayan nefisten ve fayda vermeyen ilimden sana sığınırım.”",
+    "suffix": "",
+    "fullText": "“Allah’ım! Huşû duymayan kalpten, kabul edilmeyen duadan, doymayan nefisten ve fayda vermeyen ilimden sana sığınırım.”",
+    "source": "(Tirmizî, Deavât, 68)"
   }
 ];
