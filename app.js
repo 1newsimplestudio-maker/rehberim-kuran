@@ -770,17 +770,47 @@
     const nextSurah = getNextSurahToContinue();
     const nextSurahId = nextSurah ? nextSurah.id : null;
 
-    const q = surahSearchQuery.trim().toLocaleLowerCase("tr-TR");
-    const filtered = SURAHS.filter((s) => {
+    const rawQ = surahSearchQuery.trim();
+    const qStrict = normalizeSurahKey(rawQ);
+    const qCompact = qStrict.replace(/\s+/g, "");
+    const qFold = normalizeTrFold(rawQ);
+    const qFoldCompact = qFold.replace(/\s+/g, "");
+
+    const baseSurahs = SURAHS.filter((s) => {
       const isRead = !!state.readSurahs[s.id];
       if (surahFilter === "read" && !isRead) return false;
       if (surahFilter === "unread" && isRead) return false;
-      if (!q) return true;
-      return (
-        String(s.id).includes(q) ||
-        s.name.toLocaleLowerCase("tr-TR").includes(q)
-      );
+      return true;
     });
+
+    let filtered = baseSurahs;
+    if (qStrict) {
+      const strictMatches = baseSurahs.filter((s) => {
+        if (String(s.id).includes(rawQ)) return true;
+        const nameKey = normalizeSurahKey(s.name);
+        const nameCompact = nameKey.replace(/\s+/g, "");
+        return (
+          nameKey.includes(qStrict) ||
+          nameCompact.includes(qCompact) ||
+          `${nameKey} suresi`.includes(qStrict)
+        );
+      });
+      if (strictMatches.length > 0) {
+        filtered = strictMatches;
+      } else if (qFold) {
+        filtered = baseSurahs.filter((s) => {
+          const nameFold = normalizeTrFold(s.name);
+          const nameFoldCompact = nameFold.replace(/\s+/g, "");
+          return (
+            nameFold.includes(qFold) ||
+            nameFoldCompact.includes(qFoldCompact) ||
+            `${nameFold} suresi`.includes(qFold)
+          );
+        });
+      } else {
+        filtered = [];
+      }
+    }
 
     if (filtered.length === 0) {
       const trimmedQ = surahSearchQuery.trim();
@@ -2714,14 +2744,28 @@
 
   function normalizeTrStrict(str) {
     return String(str || "")
+      .normalize("NFC")
       .toLocaleLowerCase("tr-TR")
-      .replace(/[â]/g, "a")
-      .replace(/[î]/g, "i")
-      .replace(/[û]/g, "u");
+      .replace(/\u0307/g, "")
+      .replace(/â/g, "a")
+      .replace(/î/g, "i")
+      .replace(/û/g, "u")
+      .replace(/ê/g, "e")
+      .replace(/ô/g, "o")
+      .replace(/\u0302/g, "");
+  }
+
+  function normalizeSurahKey(str) {
+    return normalizeTrStrict(str)
+      .replace(/['’‘`´]/g, "")
+      .replace(/[-–—]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
   function normalizeTrFold(str) {
     return normalizeTrStrict(str)
+      .replace(/['’‘`´]/g, "")
       .replace(/ı/g, "i")
       .replace(/ğ/g, "g")
       .replace(/ü/g, "u")
@@ -2740,7 +2784,7 @@
   function buildTurkishTokenRegex(tokens) {
     const classMap = {
       a: "[aâAÂ]",
-      e: "[eE]",
+      e: "[eêEÊ]",
       i: "[iİıIîÎ]",
       ı: "[ıIiİîÎ]",
       g: "[gğGĞ]",
@@ -2749,8 +2793,8 @@
       ü: "[üuÜUûÛ]",
       s: "[sşSŞ]",
       ş: "[şsŞS]",
-      o: "[oöOÖ]",
-      ö: "[öoÖO]",
+      o: "[oöôOÖÔ]",
+      ö: "[öoÖOôÔ]",
       c: "[cçCÇ]",
       ç: "[çcÇC]"
     };
@@ -2835,9 +2879,38 @@
     }
 
     const qStrict = normalizeTrStrict(q);
+    const qSurahKey = normalizeSurahKey(q);
+    const qSurahCompact = qSurahKey.replace(/\s+/g, "");
     const qFold = normalizeTrFold(q);
+    const qFoldCompact = qFold.replace(/\s+/g, "");
     const foldTokens = qFold.split(" ").filter((t) => t.length >= 2);
     const strictTokens = qStrict.split(/\s+/).filter((t) => t.length >= 2);
+
+    let surahMatches = [];
+    if (!refParsed && qSurahKey.length >= 2) {
+      const strictSurahs = SURAHS.filter((s) => {
+        const sKey = normalizeSurahKey(s.name);
+        const sCompact = sKey.replace(/\s+/g, "");
+        return (
+          sKey.includes(qSurahKey) ||
+          sCompact.includes(qSurahCompact) ||
+          `${sKey} suresi`.includes(qSurahKey)
+        );
+      });
+      if (strictSurahs.length > 0) {
+        surahMatches = strictSurahs;
+      } else if (qFold.length >= 2) {
+        surahMatches = SURAHS.filter((s) => {
+          const sFold = normalizeTrFold(s.name);
+          const sFoldCompact = sFold.replace(/\s+/g, "");
+          return (
+            sFold.includes(qFold) ||
+            sFoldCompact.includes(qFoldCompact) ||
+            `${sFold} suresi`.includes(qFold)
+          );
+        });
+      }
+    }
 
     const textMatches = [];
     if (foldTokens.length > 0 && !refParsed) {
@@ -2867,7 +2940,8 @@
 
     const combined = directMatches.concat(textMatches);
     return {
-      mode: combined.length === 0 && !refParsed && foldTokens.length === 0 ? "too-short" : "results",
+      mode: combined.length === 0 && surahMatches.length === 0 && !refParsed && foldTokens.length === 0 ? "too-short" : "results",
+      surahMatches,
       matches: combined,
       highlightTokens: refParsed ? [] : (strictTokens.length > 0 ? strictTokens : foldTokens)
     };
@@ -2925,7 +2999,7 @@
       return;
     }
 
-    const { mode, matches, highlightTokens } = findVerseSearchMatches(raw);
+    const { mode, surahMatches = [], matches, highlightTokens } = findVerseSearchMatches(raw);
     if (mode === "too-short") {
       if (searchStatusRow) searchStatusRow.classList.add("hidden");
       searchResultsContainer.innerHTML = "";
@@ -2943,8 +3017,14 @@
     globalSearchResults = matches;
     if (searchStatusRow && searchStatusText) {
       searchStatusRow.classList.remove("hidden");
-      if (matches.length === 0) {
-        searchStatusText.textContent = "Eşleşen âyet bulunamadı";
+      if (surahMatches.length === 0 && matches.length === 0) {
+        searchStatusText.textContent = "Eşleşen sûre veya âyet bulunamadı";
+      } else if (surahMatches.length > 0 && matches.length === 0) {
+        searchStatusText.textContent = `${surahMatches.length} sûre bulundu`;
+      } else if (surahMatches.length > 0 && matches.length > globalSearchLimit) {
+        searchStatusText.textContent = `${surahMatches.length} sûre ve ${matches.length} âyette bulundu (ilk ${globalSearchLimit} âyet gösteriliyor)`;
+      } else if (surahMatches.length > 0) {
+        searchStatusText.textContent = `${surahMatches.length} sûre ve ${matches.length} âyette bulundu`;
       } else if (matches.length > globalSearchLimit) {
         searchStatusText.textContent = `${matches.length} âyette bulundu (ilk ${globalSearchLimit} gösteriliyor)`;
       } else {
@@ -2953,7 +3033,7 @@
     }
 
     searchResultsContainer.innerHTML = "";
-    if (matches.length === 0) {
+    if (surahMatches.length === 0 && matches.length === 0) {
       const card = document.createElement("div");
       card.className = "search-intro-card";
       const title = document.createElement("h4");
@@ -2962,7 +3042,7 @@
       const p = document.createElement("p");
       p.className = "search-intro-desc";
       p.style.marginBottom = "0";
-      p.textContent = `“${raw}” ifadesiyle eşleşen bir âyet bulunamadı. Farklı bir kelime veya 2:255 gibi referans deneyebilirsiniz.`;
+      p.textContent = `“${raw}” ifadesiyle eşleşen bir sûre veya âyet bulunamadı. Farklı bir kelime veya 2:255 gibi referans deneyebilirsiniz.`;
       card.appendChild(title);
       card.appendChild(p);
       searchResultsContainer.appendChild(card);
@@ -2971,6 +3051,44 @@
 
     const highlightRegex = buildTurkishTokenRegex(highlightTokens);
     const fragment = document.createDocumentFragment();
+
+    surahMatches.forEach((surah) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "search-result-card is-direct-ref";
+
+      const topRow = document.createElement("div");
+      topRow.className = "search-result-top";
+
+      const refWrap = document.createElement("span");
+      refWrap.className = "search-result-ref";
+      refWrap.textContent = `${surah.id}. ${surah.name} Sûresi`;
+      const pill = document.createElement("span");
+      pill.className = "search-direct-pill";
+      pill.textContent = "Sûre";
+      refWrap.appendChild(pill);
+
+      const goSpan = document.createElement("span");
+      goSpan.className = "search-result-go";
+      goSpan.textContent = "Aç ›";
+
+      topRow.appendChild(refWrap);
+      topRow.appendChild(goSpan);
+
+      const textEl = document.createElement("p");
+      textEl.className = "search-result-text";
+      textEl.textContent = `${surah.revelation} Dönemi • ${surah.verses.length} Âyet`;
+
+      card.appendChild(topRow);
+      card.appendChild(textEl);
+
+      card.addEventListener("click", () => {
+        openSurahReader(surah.id, 0);
+      });
+
+      fragment.appendChild(card);
+    });
+
     const visible = matches.slice(0, globalSearchLimit);
 
     visible.forEach(({ item, isDirectRef }) => {
