@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "47";
+      window.APP_BUILD_VERSION = "48";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=47" />
+  <link rel="manifest" href="manifest.json?v=48" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=47" />
+  <link rel="stylesheet" href="styles.css?v=48" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -231,7 +231,7 @@
               </div>
               <div class="menu-card-text">
                 <h4>Türkçe Hadis</h4>
-                <p>Yakında Sizlerle</p>
+                <p id="menu-hadis-count">2 Hadis-i Şerif</p>
               </div>
               <span class="menu-card-wide-arrow" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -419,20 +419,16 @@
         </div>
       </section>
 
-      <!-- ==================== 4. HADIS VIEW (UNDER CONSTRUCTION) ==================== -->
+      <!-- ==================== 4. HADIS VIEW (VERTICAL HADITH CARDS) ==================== -->
       <section class="view" id="view-hadis">
-        <div class="empty-state-center">
-          <div class="ornate-circle-icon">
-            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"></path>
-            </svg>
-          </div>
-          <span class="construction-badge">Yakında</span>
-          <h2 class="empty-state-title">Henüz Yapım Aşamasındadır</h2>
-          <p class="empty-state-desc">
-            Hadis-i Şerif bölümü şu anda özenle hazırlanmaktadır. Çok yakında sahih hadisleri de tıpkı ayetler gibi huzurlu kart tasarımında okuyabileceksiniz.
-          </p>
-          <button class="secondary-pill-btn" id="btn-hadis-back-home">Ana Sayfaya Dön</button>
+        <div class="hadis-feed" id="hadis-feed">
+          <!-- Dynamically populated full-height bespoke Hadith cards -->
+        </div>
+        <div class="swipe-hint" id="hadis-swipe-hint">
+          <span>Sonraki hadis için yukarı kaydırın</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+          </svg>
         </div>
       </section>
 
@@ -614,7 +610,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v47</span>
+                <span id="app-version-label" class="settings-version-pill">v48</span>
               </button>
             </div>
           </div>
@@ -980,8 +976,9 @@
 
   </div>
 
-  <script src="quran_data.js?v=47"></script>
-  <script src="app.js?v=47"></script>
+  <script src="quran_data.js?v=48"></script>
+  <script src="hadis_data.js?v=48"></script>
+  <script src="app.js?v=48"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");

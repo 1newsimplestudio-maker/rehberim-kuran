@@ -2,6 +2,7 @@
   "use strict";
 
   let SURAHS = window.QURAN_DATA || [];
+  let HADISLER = window.HADIS_DATA || [];
   const STORAGE_KEY = "huzur_kuran_app_state_v1";
 
   // Default persistent state
@@ -157,6 +158,7 @@
   const menuSavedVerses = document.getElementById("menu-saved-verses");
   const menuSavedNotes = document.getElementById("menu-saved-notes");
   const menuKuranCount = document.getElementById("menu-kuran-count");
+  const menuHadisCount = document.getElementById("menu-hadis-count");
   const menuSavedCount = document.getElementById("menu-saved-count");
   const menuNotesCount = document.getElementById("menu-notes-count");
 
@@ -190,7 +192,8 @@
   // Saved Views & Search DOM
   const savedVersesContainer = document.getElementById("saved-verses-container");
   const savedNotesContainer = document.getElementById("saved-notes-container");
-  const btnHadisBackHome = document.getElementById("btn-hadis-back-home");
+  const hadisFeed = document.getElementById("hadis-feed");
+  const hadisSwipeHint = document.getElementById("hadis-swipe-hint");
   const btnArapcaBackHome = document.getElementById("btn-arapca-back-home");
   const globalSearchInput = document.getElementById("global-search-input");
   const btnClearGlobalSearch = document.getElementById("btn-clear-global-search");
@@ -475,7 +478,8 @@
       headerSubtitle.textContent = `${activeSurah.revelationType} Dönemi • ${activeSurah.totalVerses} Âyet`;
     } else if (viewName === "hadis") {
       headerTitle.textContent = "Türkçe Hadis";
-      headerSubtitle.textContent = "Yapım Aşamasında";
+      headerSubtitle.textContent = `${HADISLER.length} Hadis-i Şerif`;
+      renderHadisView();
     } else if (viewName === "arapca-kuran") {
       headerTitle.textContent = "Arapça Kur'an";
       headerSubtitle.textContent = "Çok Yakında Sizlerle";
@@ -673,6 +677,7 @@
     }
 
     menuKuranCount.textContent = `${readCount}/114 Sûre Okundu`;
+    if (menuHadisCount) menuHadisCount.textContent = `${HADISLER.length} Hadis-i Şerif`;
     menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Ayet Kayıtlı`;
     menuNotesCount.textContent = `${Object.keys(state.savedNotes).length} Not Kayıtlı`;
   }
@@ -1724,7 +1729,6 @@
   // ==================== EVENT LISTENERS ====================
   function bindEvents() {
     btnBack.addEventListener("click", () => goBack(false));
-    btnHadisBackHome.addEventListener("click", () => goBack(false));
     if (btnArapcaBackHome) btnArapcaBackHome.addEventListener("click", () => goBack(false));
 
     window.addEventListener("popstate", (e) => {
@@ -2826,7 +2830,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "47"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "48"))
           .then((reg) => {
             try {
               reg.update();
@@ -3016,7 +3020,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "47"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "48"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -3101,6 +3105,157 @@
 
       openSurahReader(targetSurah.id, vIdx);
     } catch (e) {}
+  }
+
+  // ==================== TURKCE HADIS READER VIEW ====================
+  function getHadisCornerSVG(posClass) {
+    return `
+      <svg class="hadis-corner ${posClass}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 4 H28 C18 6 12 12 10 22 C8 14 6 8 4 4 Z" fill="currentColor" fill-opacity="0.14"/>
+        <path d="M4 4 H36 M4 4 V36" />
+        <path d="M10 10 C18 10 22 14 22 22 C14 22 10 18 10 10 Z" />
+        <circle cx="15" cy="15" r="2.2" fill="currentColor" />
+      </svg>
+    `;
+  }
+
+  function formatHadisShareText(h) {
+    return `${h.title} (${h.mainTopic} • ${h.subTopic})\n\n${h.fullText}\n${h.source}\n— Rehber Kur'an`;
+  }
+
+  async function copyPlainText(text, successMsg) {
+    let copied = false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch (e) {}
+    }
+    if (!copied) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (e) {}
+    }
+    showToast(copied ? successMsg : "Kopyalama başarısız oldu");
+  }
+
+  function renderHadisView() {
+    if (!hadisFeed) return;
+    const total = HADISLER.length;
+    const fragment = document.createDocumentFragment();
+
+    HADISLER.forEach((h, idx) => {
+      const slide = document.createElement("div");
+      slide.className = "hadis-slide";
+
+      const card = document.createElement("article");
+      card.className = "hadis-card";
+      card.innerHTML = `
+        ${getHadisCornerSVG("tl")}
+        ${getHadisCornerSVG("tr")}
+        ${getHadisCornerSVG("bl")}
+        ${getHadisCornerSVG("br")}
+
+        <div class="hadis-card-top">
+          <div class="hadis-num-pill">
+            <span class="hadis-num-title"></span>
+            <span class="hadis-num-counter">${idx + 1} / ${total}</span>
+          </div>
+          <div class="hadis-topics-row">
+            <span class="hadis-topic-chip">Ana Konu: <strong class="hadis-main-topic"></strong></span>
+            <span class="hadis-topic-chip sub">Alt Konu: <strong class="hadis-sub-topic"></strong></span>
+          </div>
+        </div>
+
+        <div class="hadis-body-scroll">
+          <p class="hadis-text-block">
+            <span class="hadis-narrator"></span>
+            <span class="hadis-quote"></span>
+            <span class="hadis-narrator hadis-suffix"></span>
+          </p>
+          <div class="hadis-source-block">
+            <svg class="hadis-ornament-svg" viewBox="0 0 140 20" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true">
+              <line x1="6" y1="10" x2="54" y2="10" stroke-opacity="0.55" />
+              <path d="M58 10 L70 3 L82 10 L70 17 Z" fill="currentColor" fill-opacity="0.16" />
+              <circle cx="70" cy="10" r="2.2" fill="currentColor" />
+              <line x1="86" y1="10" x2="134" y2="10" stroke-opacity="0.55" />
+            </svg>
+            <span class="hadis-source-text"></span>
+          </div>
+        </div>
+
+        <div class="hadis-card-actions" role="group" aria-label="Hadis İşlemleri">
+          <button type="button" class="verse-card-action-btn btn-hadis-copy">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Kopyala</span>
+          </button>
+          <span class="verse-card-action-sep" aria-hidden="true"></span>
+          <button type="button" class="verse-card-action-btn btn-hadis-share">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            <span>Paylaş</span>
+          </button>
+        </div>
+      `;
+
+      card.querySelector(".hadis-num-title").textContent = h.title;
+      card.querySelector(".hadis-main-topic").textContent = h.mainTopic;
+      card.querySelector(".hadis-sub-topic").textContent = h.subTopic;
+      card.querySelector(".hadis-narrator").textContent = h.narrator + " ";
+      card.querySelector(".hadis-quote").textContent = h.quote;
+      card.querySelector(".hadis-suffix").textContent = h.suffix ? " " + h.suffix : "";
+      card.querySelector(".hadis-source-text").textContent = h.source;
+
+      card.querySelector(".btn-hadis-copy").addEventListener("click", () => {
+        copyPlainText(formatHadisShareText(h), "Hadis-i Şerif panoya kopyalandı");
+      });
+
+      card.querySelector(".btn-hadis-share").addEventListener("click", async () => {
+        const text = formatHadisShareText(h);
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: `${h.title} — Rehber Kur'an`, text });
+            return;
+          } catch (e) {
+            if (e && e.name === "AbortError") return;
+          }
+        }
+        copyPlainText(text, "Hadis paylaşım için kopyalandı");
+      });
+
+      slide.appendChild(card);
+      fragment.appendChild(slide);
+    });
+
+    hadisFeed.innerHTML = "";
+    hadisFeed.appendChild(fragment);
+    hadisFeed.scrollTop = 0;
+
+    if (hadisSwipeHint) {
+      hadisSwipeHint.classList.toggle("hidden", total <= 1);
+      hadisSwipeHint.classList.remove("fade-out");
+      setTimeout(() => hadisSwipeHint.classList.add("fade-out"), 3200);
+      hadisFeed.onscroll = () => {
+        if (hadisFeed.scrollTop > 40) hadisSwipeHint.classList.add("fade-out");
+      };
+    }
   }
 
   // ==================== STUDIO AUDIO PLAYER (AI NARRATION) ====================
@@ -3283,7 +3438,7 @@
     loadAudioManifest();
     syncAudioMiniBarUI();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=47")
+      fetch("quran_data.json?v=48")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {
