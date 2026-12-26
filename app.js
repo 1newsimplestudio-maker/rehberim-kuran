@@ -2830,7 +2830,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "48"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "49"))
           .then((reg) => {
             try {
               reg.update();
@@ -3020,7 +3020,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "48"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "49"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -3218,9 +3218,41 @@
       card.querySelector(".hadis-num-title").textContent = h.title;
       card.querySelector(".hadis-main-topic").textContent = h.mainTopic;
       card.querySelector(".hadis-sub-topic").textContent = h.subTopic;
-      card.querySelector(".hadis-narrator").textContent = h.narrator + " ";
-      card.querySelector(".hadis-quote").textContent = h.quote;
-      card.querySelector(".hadis-suffix").textContent = h.suffix ? " " + h.suffix : "";
+
+      const textBlock = card.querySelector(".hadis-text-block");
+      textBlock.innerHTML = "";
+      const full = h.fullText || "";
+      const openQ = (full.match(/“/g) || []).length;
+      const closeQ = (full.match(/”/g) || []).length;
+
+      if (openQ > 1 && openQ === closeQ) {
+        const parts = full.split(/(“[^”]+”)/g);
+        parts.forEach((part) => {
+          if (!part) return;
+          const span = document.createElement("span");
+          span.className = part.startsWith("“") && part.endsWith("”") ? "hadis-quote" : "hadis-narrator";
+          span.textContent = part;
+          textBlock.appendChild(span);
+        });
+      } else {
+        if (h.narrator) {
+          const spNar = document.createElement("span");
+          spNar.className = "hadis-narrator";
+          spNar.textContent = h.narrator + " ";
+          textBlock.appendChild(spNar);
+        }
+        const spQuote = document.createElement("span");
+        spQuote.className = "hadis-quote";
+        spQuote.textContent = h.quote || full;
+        textBlock.appendChild(spQuote);
+        if (h.suffix) {
+          const spSuf = document.createElement("span");
+          spSuf.className = "hadis-narrator hadis-suffix";
+          spSuf.textContent = " " + h.suffix;
+          textBlock.appendChild(spSuf);
+        }
+      }
+
       card.querySelector(".hadis-source-text").textContent = h.source;
 
       card.querySelector(".btn-hadis-copy").addEventListener("click", () => {
