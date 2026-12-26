@@ -2604,15 +2604,60 @@
       }
     }
 
-    // Keyboard support for vertical reader
+    // Keyboard support for vertical reader (strictly guarded against inputs/modals)
     window.addEventListener("keydown", (e) => {
       if (currentView !== "reader" || !activeSurah) return;
-      if (!noteModal.classList.contains("hidden") || !shareModal.classList.contains("hidden") || !jumpModal.classList.contains("hidden")) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (activeFocusModal) return;
+      if (
+        (noteModal && !noteModal.classList.contains("hidden")) ||
+        (shareModal && !shareModal.classList.contains("hidden")) ||
+        (jumpModal && !jumpModal.classList.contains("hidden")) ||
+        (installModal && !installModal.classList.contains("hidden")) ||
+        (notifPromptModal && !notifPromptModal.classList.contains("hidden")) ||
+        (mobileInstallPromptModal && !mobileInstallPromptModal.classList.contains("hidden"))
+      ) {
+        return;
+      }
+
+      const activeEl = document.activeElement;
+      if (activeEl) {
+        const tag = activeEl.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          activeEl.isContentEditable ||
+          (activeEl.closest && activeEl.closest("[contenteditable='true']"))
+        ) {
+          return;
+        }
+      }
 
       if (e.key === "ArrowDown" || e.key === "PageDown") {
+        const activeSlide = verseFeed && verseFeed.children[activeVerseIdx];
+        const innerBox = activeSlide ? activeSlide.querySelector(".verse-center-content") : null;
+        if (innerBox && innerBox.scrollHeight > innerBox.clientHeight + 4) {
+          const atBottom = innerBox.scrollTop + innerBox.clientHeight >= innerBox.scrollHeight - 4;
+          if (!atBottom) {
+            e.preventDefault();
+            innerBox.scrollBy({ top: Math.max(90, Math.round(innerBox.clientHeight * 0.45)), behavior: "smooth" });
+            return;
+          }
+        }
         e.preventDefault();
         scrollToVerseIndex(activeVerseIdx + 1);
       } else if (e.key === "ArrowUp" || e.key === "PageUp") {
+        const activeSlide = verseFeed && verseFeed.children[activeVerseIdx];
+        const innerBox = activeSlide ? activeSlide.querySelector(".verse-center-content") : null;
+        if (innerBox && innerBox.scrollHeight > innerBox.clientHeight + 4) {
+          const atTop = innerBox.scrollTop <= 4;
+          if (!atTop) {
+            e.preventDefault();
+            innerBox.scrollBy({ top: -Math.max(90, Math.round(innerBox.clientHeight * 0.45)), behavior: "smooth" });
+            return;
+          }
+        }
         e.preventDefault();
         scrollToVerseIndex(activeVerseIdx - 1);
       }
@@ -3373,7 +3418,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "62"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "63"))
           .then((reg) => {
             try {
               reg.update();
@@ -3619,7 +3664,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "62"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "63"));
       }
       reg = await navigator.serviceWorker.ready;
 
