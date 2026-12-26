@@ -2,7 +2,7 @@
 <html lang="tr" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1512" id="meta-theme-color" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "58";
+      window.APP_BUILD_VERSION = "59";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=58" />
+  <link rel="manifest" href="manifest.json?v=59" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=58" />
+  <link rel="stylesheet" href="styles.css?v=59" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -89,7 +89,7 @@
     <!-- GLOBAL TOP HEADER -->
     <header class="top-bar" id="top-bar">
       <div class="top-bar-left">
-        <button class="icon-btn back-btn hidden" id="btn-back" aria-label="Geri Dön" title="Geri Dön">
+        <button type="button" class="icon-btn back-btn hidden" id="btn-back" aria-label="Geri Dön" title="Geri Dön">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 18l-6-6 6-6"/>
           </svg>
@@ -105,12 +105,12 @@
 
       <div class="top-bar-right">
         <!-- Quick Jump to Verse button (hidden) -->
-        <button class="pill-btn hidden" id="btn-jump-verse" title="Ayete Git">
+        <button type="button" class="pill-btn hidden" id="btn-jump-verse" title="Ayete Git">
           <span id="reader-counter-pill">1 / 7</span>
         </button>
 
         <!-- Full Quran Search Button -->
-        <button class="icon-btn search-btn" id="btn-open-search" aria-label="Âyet Ara" title="Âyet ve Kelime Ara">
+        <button type="button" class="icon-btn search-btn" id="btn-open-search" aria-label="Âyet Ara" title="Âyet ve Kelime Ara">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -118,7 +118,7 @@
         </button>
 
         <!-- Settings Page Button (Top Right Corner - Gear Icon) -->
-        <button class="icon-btn settings-btn" id="btn-settings" aria-label="Ayarlar" title="Ayarlar">
+        <button type="button" class="icon-btn settings-btn" id="btn-settings" aria-label="Ayarlar" title="Ayarlar">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -186,7 +186,7 @@
           <!-- Main Menu Grid -->
           <div class="main-menu-grid">
             <!-- Türkçe Kuran -->
-            <button class="menu-card" id="menu-turkce-kuran">
+            <button type="button" class="menu-card" id="menu-turkce-kuran">
               <div class="menu-card-icon emerald">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
@@ -204,7 +204,7 @@
             </button>
 
             <!-- Türkçe Hadis -->
-            <button class="menu-card" id="menu-hadis">
+            <button type="button" class="menu-card" id="menu-hadis">
               <div class="menu-card-icon gold">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M12 2a9 9 0 0 0-9 9c0 4.97 4.03 9 9 9a9 9 0 0 0 9-9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"></path>
@@ -222,7 +222,7 @@
             </button>
 
             <!-- Kaydedilenler (Âyetler, Hadisler ve Notlar) -->
-            <button class="menu-card" id="menu-saved-verses">
+            <button type="button" class="menu-card" id="menu-saved-verses">
               <div class="menu-card-icon rose">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
@@ -340,9 +340,9 @@
             <input type="search" id="surah-search-input" placeholder="Sûre adı veya numarası ara (1 - 114)..." autocomplete="off" />
           </div>
           <div class="filter-tabs" role="tablist">
-            <button class="filter-tab active" data-filter="all">Tümü (114)</button>
-            <button class="filter-tab" data-filter="unread">Okunmayanlar</button>
-            <button class="filter-tab" data-filter="read">Okunanlar</button>
+            <button type="button" class="filter-tab active" data-filter="all">Tümü (114)</button>
+            <button type="button" class="filter-tab" data-filter="unread">Okunmayanlar</button>
+            <button type="button" class="filter-tab" data-filter="read">Okunanlar</button>
           </div>
         </div>
         <div class="surah-list-scroll" id="surah-list-container">
@@ -429,7 +429,7 @@
             </button>
           </div>
           <div class="search-status-row hidden" id="search-status-row">
-            <span id="search-status-text">0 sonuç</span>
+            <span id="search-status-text" aria-live="polite">0 sonuç</span>
           </div>
         </div>
         <div class="list-view-scroll search-results-scroll" id="search-results-container">
@@ -558,7 +558,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v58</span>
+                <span id="app-version-label" class="settings-version-pill">v59</span>
               </button>
             </div>
           </div>
@@ -568,47 +568,47 @@
     </main>
 
     <!-- ==================== NOTE MODAL ==================== -->
-    <div class="modal-overlay hidden" id="note-modal">
+    <div class="modal-overlay hidden" id="note-modal" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
       <div class="modal-sheet">
         <div class="modal-sheet-header">
           <div>
             <h3 id="note-modal-title">Ayet Notu</h3>
             <p class="modal-sheet-sub" id="note-modal-ref">(Bakara Sûresi, 1. Âyet)</p>
           </div>
-          <button class="close-mini-btn" id="btn-close-note-modal">&times;</button>
+          <button type="button" class="close-mini-btn" id="btn-close-note-modal" aria-label="Kapat">&times;</button>
         </div>
         <blockquote class="modal-verse-quote" id="note-modal-verse-preview"></blockquote>
         <textarea id="note-textarea" rows="4" placeholder="Bu ayet hakkındaki düşüncelerinizi, tefekkürünüzü veya notunuzu buraya yazın..."></textarea>
         <div class="modal-actions">
-          <button class="btn-outline danger hidden" id="btn-delete-note">Notu Sil</button>
-          <button class="btn-primary" id="btn-save-note">Notu Kaydet</button>
+          <button type="button" class="btn-outline danger hidden" id="btn-delete-note">Notu Sil</button>
+          <button type="button" class="btn-primary" id="btn-save-note">Notu Kaydet</button>
         </div>
       </div>
     </div>
 
     <!-- ==================== JUMP TO VERSE MODAL ==================== -->
-    <div class="modal-overlay hidden" id="jump-modal">
+    <div class="modal-overlay hidden" id="jump-modal" role="dialog" aria-modal="true" aria-label="Ayete Git">
       <div class="modal-sheet compact">
         <div class="modal-sheet-header">
           <div>
             <h3>Ayete Git</h3>
             <p class="modal-sheet-sub" id="jump-modal-sub">Sûre içindeki ayeti seçin</p>
           </div>
-          <button class="close-mini-btn" id="btn-close-jump-modal">&times;</button>
+          <button type="button" class="close-mini-btn" id="btn-close-jump-modal" aria-label="Kapat">&times;</button>
         </div>
         <div class="jump-grid" id="jump-grid"></div>
       </div>
     </div>
 
     <!-- ==================== SOCIAL SHARE MODAL ==================== -->
-    <div class="modal-overlay hidden" id="share-modal">
+    <div class="modal-overlay hidden" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
       <div class="modal-sheet share-sheet">
         <div class="modal-sheet-header">
           <div>
             <h3 id="share-modal-title">Ayet Kartını Paylaş</h3>
             <p class="modal-sheet-sub" id="share-modal-sub">Sosyal medya için özel tasarlanmış ayet kartı</p>
           </div>
-          <button class="close-mini-btn" id="btn-close-share-modal">&times;</button>
+          <button type="button" class="close-mini-btn" id="btn-close-share-modal" aria-label="Kapat">&times;</button>
         </div>
         <div class="share-customize-bar">
           <div class="share-theme-pills" role="group" aria-label="Kart Rengi">
@@ -632,7 +632,7 @@
           <canvas id="share-canvas" width="1080" height="1440"></canvas>
         </div>
         <div class="share-buttons-grid">
-          <button class="share-action-btn primary-share" id="btn-native-share">
+          <button type="button" class="share-action-btn primary-share" id="btn-native-share">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="18" cy="5" r="3"></circle>
               <circle cx="6" cy="12" r="3"></circle>
@@ -642,7 +642,7 @@
             </svg>
             <span>Kartı Sosyal Medyada Paylaş</span>
           </button>
-          <button class="share-action-btn" id="btn-download-card">
+          <button type="button" class="share-action-btn" id="btn-download-card">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
@@ -650,16 +650,16 @@
             </svg>
             <span>Görseli İndir (PNG)</span>
           </button>
-          <button class="share-action-btn whatsapp" id="btn-share-whatsapp">
+          <button type="button" class="share-action-btn whatsapp" id="btn-share-whatsapp">
             <span>WhatsApp</span>
           </button>
-          <button class="share-action-btn twitter" id="btn-share-twitter">
+          <button type="button" class="share-action-btn twitter" id="btn-share-twitter">
             <span>X (Twitter)</span>
           </button>
-          <button class="share-action-btn telegram" id="btn-share-telegram">
+          <button type="button" class="share-action-btn telegram" id="btn-share-telegram">
             <span>Telegram</span>
           </button>
-          <button class="share-action-btn" id="btn-copy-verse">
+          <button type="button" class="share-action-btn" id="btn-copy-verse">
             <span>Metni Kopyala</span>
           </button>
         </div>
@@ -667,7 +667,7 @@
     </div>
 
     <!-- ==================== INSTALL GUIDE MODAL (ANDROID & IPHONE PWA) ==================== -->
-    <div class="modal-overlay hidden" id="install-guide-modal">
+    <div class="modal-overlay hidden" id="install-guide-modal" role="dialog" aria-modal="true" aria-label="Uygulama Kurulum Rehberi">
       <div class="modal-sheet install-sheet">
         <div class="install-sheet-handle" aria-hidden="true"></div>
 
@@ -879,7 +879,7 @@
     </div>
 
     <!-- ==================== MOBILE APP INSTALL PROMPT MODAL ==================== -->
-    <div class="modal-overlay hidden" id="mobile-install-prompt-modal">
+    <div class="modal-overlay hidden" id="mobile-install-prompt-modal" role="dialog" aria-modal="true" aria-label="Mobil Uygulama Kurulum Daveti">
       <div class="modal-sheet push-prompt-sheet mobile-install-sheet">
         <div class="install-sheet-handle" aria-hidden="true"></div>
         <button type="button" class="mobile-install-close-btn" id="btn-close-mobile-install-prompt" aria-label="Kapat">
@@ -917,7 +917,7 @@
     </div>
 
     <!-- ==================== DAILY PUSH PERMISSION MODAL ==================== -->
-    <div class="modal-overlay hidden" id="push-prompt-modal">
+    <div class="modal-overlay hidden" id="push-prompt-modal" role="dialog" aria-modal="true" aria-label="Günlük Âyet Bildirimi İzni">
       <div class="modal-sheet push-prompt-sheet">
         <div class="install-sheet-handle" aria-hidden="true"></div>
         <div class="push-prompt-hero">
@@ -953,18 +953,18 @@
             Şimdi Değil
           </button>
         </div>
-        <p class="push-prompt-footnote">İstediğiniz zaman sağ menüden tek dokunuşla kapatabilirsiniz.</p>
+        <p class="push-prompt-footnote">İstediğiniz zaman Ayarlar sayfasından tek dokunuşla kapatabilirsiniz.</p>
       </div>
     </div>
 
     <!-- TOAST NOTIFICATION -->
-    <div class="toast hidden" id="toast"></div>
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   </div>
 
-  <script src="quran_data.js?v=58"></script>
-  <script src="hadis_data.js?v=58"></script>
-  <script src="app.js?v=58"></script>
+  <script src="quran_data.js?v=59"></script>
+  <script src="hadis_data.js?v=59"></script>
+  <script src="app.js?v=59"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");

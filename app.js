@@ -536,6 +536,52 @@
     }
   }
 
+  // ==================== ACCESSIBLE MODAL FOCUS MANAGER ====================
+  let activeFocusModal = null;
+  let lastFocusedBeforeModal = null;
+  const MODAL_FOCUSABLE_SELECTOR =
+    'button:not([disabled]):not(.hidden), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function getModalFocusables(modalEl) {
+    if (!modalEl) return [];
+    return Array.from(modalEl.querySelectorAll(MODAL_FOCUSABLE_SELECTOR)).filter((el) => {
+      if (el.closest(".hidden")) return false;
+      const st = window.getComputedStyle(el);
+      return st.display !== "none" && st.visibility !== "hidden";
+    });
+  }
+
+  function activateModalFocus(modalEl, preferredEl) {
+    if (!modalEl) return;
+    if (!activeFocusModal) {
+      lastFocusedBeforeModal = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    activeFocusModal = modalEl;
+    setTimeout(() => {
+      if (activeFocusModal !== modalEl || modalEl.classList.contains("hidden")) return;
+      if (preferredEl && typeof preferredEl.focus === "function") {
+        preferredEl.focus({ preventScroll: true });
+        return;
+      }
+      const focusables = getModalFocusables(modalEl);
+      if (focusables.length > 0) {
+        focusables[0].focus({ preventScroll: true });
+      }
+    }, 60);
+  }
+
+  function releaseModalFocus(modalEl) {
+    if (activeFocusModal && modalEl && activeFocusModal !== modalEl) return;
+    activeFocusModal = null;
+    const prev = lastFocusedBeforeModal;
+    lastFocusedBeforeModal = null;
+    if (prev && document.contains(prev) && typeof prev.focus === "function") {
+      try {
+        prev.focus({ preventScroll: true });
+      } catch (e) {}
+    }
+  }
+
   function handleHardwareOrBrowserBack(fromPopState = false) {
     if (!noteModal.classList.contains("hidden")) {
       closeNoteModal({ fromPopState });
@@ -1512,7 +1558,7 @@
 
     noteModal.classList.remove("hidden");
     if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep();
-    setTimeout(() => noteTextarea.focus(), 80);
+    activateModalFocus(noteModal, noteTextarea);
   }
 
   function openHadisNoteModal(hadis, options = {}) {
@@ -1528,13 +1574,14 @@
 
     noteModal.classList.remove("hidden");
     if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep();
-    setTimeout(() => noteTextarea.focus(), 80);
+    activateModalFocus(noteModal, noteTextarea);
   }
 
   function closeNoteModal(options = {}) {
     const wasOpen = !noteModal.classList.contains("hidden");
     noteModal.classList.add("hidden");
     modalTargetVerse = null;
+    if (wasOpen) releaseModalFocus(noteModal);
     if (wasOpen && !options.fromPopState) popUiHistoryStep();
   }
 
@@ -1627,6 +1674,7 @@
   function closeJumpModal(options = {}) {
     const wasOpen = !jumpModal.classList.contains("hidden");
     jumpModal.classList.add("hidden");
+    if (wasOpen) releaseModalFocus(jumpModal);
     if (wasOpen && !options.fromPopState) popUiHistoryStep();
   }
 
@@ -1653,6 +1701,7 @@
     jumpGrid.appendChild(fragment);
     jumpModal.classList.remove("hidden");
     if (wasHidden) pushUiHistoryStep();
+    activateModalFocus(jumpModal, jumpGrid.querySelector(".jump-num-btn.active") || btnCloseJumpModal);
   }
 
   // ==================== SOCIAL MEDIA CARD GENERATOR & SHARE ====================
@@ -1721,6 +1770,7 @@
     drawShareCardOnCanvas(currentShareData);
     shareModal.classList.remove("hidden");
     if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep();
+    activateModalFocus(shareModal, btnCloseShareModal);
   }
 
   function openHadisShareModal(hadis, options = {}) {
@@ -1732,6 +1782,7 @@
     drawShareCardOnCanvas(currentShareData);
     shareModal.classList.remove("hidden");
     if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep();
+    activateModalFocus(shareModal, btnCloseShareModal);
   }
 
   function redrawCurrentShareCard() {
@@ -1743,6 +1794,7 @@
   function closeShareModal(options = {}) {
     const wasOpen = !shareModal.classList.contains("hidden");
     shareModal.classList.add("hidden");
+    if (wasOpen) releaseModalFocus(shareModal);
     if (wasOpen && !options.fromPopState) popUiHistoryStep();
   }
 
@@ -2014,6 +2066,33 @@
       if (incomingSeq >= uiHistorySeq) return;
       uiHistorySeq = incomingSeq;
       handleHardwareOrBrowserBack(true);
+    });
+
+    // Accessible Keyboard Handling: Escape closes open modal, Tab traps focus inside open modal
+    document.addEventListener("keydown", (e) => {
+      if (!activeFocusModal || activeFocusModal.classList.contains("hidden")) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        handleHardwareOrBrowserBack(false);
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = getModalFocusables(activeFocusModal);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !activeFocusModal.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last || !activeFocusModal.contains(document.activeElement)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
     });
 
     // Audio Mini Bar Controls
@@ -3049,12 +3128,14 @@
     }
     installGuideModal.classList.remove("hidden");
     if (wasHidden) pushUiHistoryStep();
+    activateModalFocus(installGuideModal, btnCloseInstallModal);
   }
 
   function closeInstallModal(options = {}) {
     if (!installGuideModal) return;
     const wasOpen = !installGuideModal.classList.contains("hidden");
     installGuideModal.classList.add("hidden");
+    if (wasOpen) releaseModalFocus(installGuideModal);
     if (wasOpen && !options.fromPopState) popUiHistoryStep();
   }
 
@@ -3174,7 +3255,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "58"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "59"))
           .then((reg) => {
             try {
               reg.update();
@@ -3212,12 +3293,14 @@
     if (!pushPromptModal || !pushPromptModal.classList.contains("hidden")) return;
     pushPromptModal.classList.remove("hidden");
     pushUiHistoryStep();
+    activateModalFocus(pushPromptModal, btnPushPromptAccept);
   }
 
   function closePushPromptModal(options = {}) {
     if (!pushPromptModal) return;
     const wasOpen = !pushPromptModal.classList.contains("hidden");
     pushPromptModal.classList.add("hidden");
+    if (wasOpen) releaseModalFocus(pushPromptModal);
     if (wasOpen && !options.fromPopState) popUiHistoryStep();
   }
 
@@ -3230,6 +3313,7 @@
     if (!mobileInstallPromptModal) return;
     const wasOpen = !mobileInstallPromptModal.classList.contains("hidden");
     mobileInstallPromptModal.classList.add("hidden");
+    if (wasOpen) releaseModalFocus(mobileInstallPromptModal);
     if (wasOpen && !options.fromPopState) popUiHistoryStep();
   }
 
@@ -3270,6 +3354,7 @@
 
     mobileInstallPromptModal.classList.remove("hidden");
     pushUiHistoryStep();
+    activateModalFocus(mobileInstallPromptModal, btnMobileInstallPromptAccept);
     return true;
   }
 
@@ -3416,7 +3501,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "58"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "59"));
       }
       reg = await navigator.serviceWorker.ready;
 

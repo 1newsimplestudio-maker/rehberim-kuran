@@ -9,14 +9,14 @@
   --bg-card-grad-end: #F5EFE2;
 
   --text-primary: #1E2420;
-  --text-secondary: #555E58;
-  --text-muted: #848C86;
+  --text-secondary: #4C554F;
+  --text-muted: #5C6660;
   --text-verse: #1A211D;
 
   --accent-primary: #14533E;
   --accent-primary-hover: #0E3F2F;
   --accent-soft: rgba(20, 83, 62, 0.1);
-  --accent-gold: #B8893D;
+  --accent-gold: #8C6420;
   --accent-gold-soft: rgba(184, 137, 61, 0.14);
 
   --border-subtle: rgba(20, 83, 62, 0.11);
@@ -42,13 +42,13 @@
   --bg-card-grad-end: #0C1814;
 
   --text-primary: #EFEAE1;
-  --text-secondary: #A7B4AE;
-  --text-muted: #6E7E77;
+  --text-secondary: #B2BFB9;
+  --text-muted: #899A93;
   --text-verse: #F4EFE6;
 
-  --accent-primary: #2D9370;
-  --accent-primary-hover: #38AC85;
-  --accent-soft: rgba(45, 147, 112, 0.16);
+  --accent-primary: #35AD84;
+  --accent-primary-hover: #42C195;
+  --accent-soft: rgba(53, 173, 132, 0.16);
   --accent-gold: #D8AE64;
   --accent-gold-soft: rgba(216, 174, 100, 0.16);
 
@@ -68,6 +68,22 @@
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Accessible Keyboard Focus Indicators (Light & Dark Themes) */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2.5px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+input[type="search"]:focus-visible,
+textarea:focus-visible {
+  outline-offset: 0;
 }
 
 html, body {
