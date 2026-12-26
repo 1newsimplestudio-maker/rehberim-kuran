@@ -236,6 +236,13 @@
 
   // PWA Install DOM
   const pwaInstallSection = document.getElementById("pwa-install-section");
+  const btnDismissInstallCard = document.getElementById("btn-dismiss-install-card");
+  const mobileInstallPromptModal = document.getElementById("mobile-install-prompt-modal");
+  const btnCloseMobileInstallPrompt = document.getElementById("btn-close-mobile-install-prompt");
+  const btnMobileInstallPromptAccept = document.getElementById("btn-mobile-install-prompt-accept");
+  const btnMobileInstallPromptLater = document.getElementById("btn-mobile-install-prompt-later");
+  const INSTALL_CARD_DISMISSED_KEY = "rehberkuran_install_card_dismissed";
+  const MOBILE_INSTALL_PROMPT_DISMISSED_DATE_KEY = "rehberkuran_mobile_install_prompt_dismissed_date";
   const installCardTitle = document.getElementById("install-card-title");
   const installCardDesc = document.getElementById("install-card-desc");
   const btnInstallAndroid = document.getElementById("btn-install-android");
@@ -540,6 +547,10 @@
     }
     if (installGuideModal && !installGuideModal.classList.contains("hidden")) {
       closeInstallModal({ fromPopState });
+      return true;
+    }
+    if (mobileInstallPromptModal && !mobileInstallPromptModal.classList.contains("hidden")) {
+      dismissMobileInstallPrompt({ fromPopState });
       return true;
     }
     if (pushPromptModal && !pushPromptModal.classList.contains("hidden")) {
@@ -3058,9 +3069,52 @@
   }
 
   function initPwaSupport() {
-    // Hide install card if already launched as an installed standalone app
-    if (pwaInstallSection && isRunningStandalone()) {
+    // Hide install card if already launched as an installed standalone app or user dismissed it
+    let installCardDismissed = false;
+    try {
+      installCardDismissed = localStorage.getItem(INSTALL_CARD_DISMISSED_KEY) === "1";
+    } catch (e) {}
+
+    if (pwaInstallSection && (isRunningStandalone() || installCardDismissed)) {
       pwaInstallSection.classList.add("hidden");
+    }
+
+    if (btnDismissInstallCard) {
+      btnDismissInstallCard.addEventListener("click", () => {
+        if (pwaInstallSection) pwaInstallSection.classList.add("hidden");
+        try {
+          localStorage.setItem(INSTALL_CARD_DISMISSED_KEY, "1");
+        } catch (e) {}
+      });
+    }
+
+    if (btnCloseMobileInstallPrompt) {
+      btnCloseMobileInstallPrompt.addEventListener("click", () => dismissMobileInstallPrompt());
+    }
+    if (btnMobileInstallPromptLater) {
+      btnMobileInstallPromptLater.addEventListener("click", () => dismissMobileInstallPrompt());
+    }
+    if (mobileInstallPromptModal) {
+      mobileInstallPromptModal.addEventListener("click", (e) => {
+        if (e.target === mobileInstallPromptModal) dismissMobileInstallPrompt();
+      });
+    }
+    if (btnMobileInstallPromptAccept) {
+      btnMobileInstallPromptAccept.addEventListener("click", async () => {
+        const curPlatform = getDevicePlatform();
+        if (curPlatform === "android" && deferredInstallPrompt) {
+          closeMobileInstallPrompt({ fromPopState: true });
+          const promptEvt = deferredInstallPrompt;
+          deferredInstallPrompt = null;
+          try {
+            promptEvt.prompt();
+            await promptEvt.userChoice;
+          } catch (e) {}
+          return;
+        }
+        closeMobileInstallPrompt({ fromPopState: true });
+        openInstallModal(curPlatform === "ios" ? "ios" : "android", { reuseHistorySlot: true });
+      });
     }
 
     // Show ONLY the matching device button & text (Desktop vs Android vs iOS)
@@ -3091,6 +3145,7 @@
       deferredInstallPrompt = null;
       if (pwaInstallSection) pwaInstallSection.classList.add("hidden");
       closeInstallModal();
+      closeMobileInstallPrompt({ fromPopState: true });
       showToast("Rehber Kur'an ana ekranınıza eklendi!");
       // Re-ask push permission when user installs as mobile app (even if dismissed earlier today)
       try {
@@ -3108,14 +3163,18 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "53"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "54"))
           .then((reg) => {
             try {
               reg.update();
             } catch (e) {}
             syncDailyPushState().then(() => {
-              // Gently prompt for daily notifications after splash finishes
-              setTimeout(() => maybeShowPushPrompt(), 2800);
+              // Gently prompt mobile browser visitors to install as app, otherwise show daily notifications prompt
+              setTimeout(() => {
+                if (!maybeShowMobileInstallPrompt()) {
+                  setTimeout(() => maybeShowPushPrompt(), 1200);
+                }
+              }, 1700);
             });
           })
           .catch(() => {});
@@ -3156,6 +3215,53 @@
     closePushPromptModal(options);
   }
 
+  function closeMobileInstallPrompt(options = {}) {
+    if (!mobileInstallPromptModal) return;
+    const wasOpen = !mobileInstallPromptModal.classList.contains("hidden");
+    mobileInstallPromptModal.classList.add("hidden");
+    if (wasOpen && !options.fromPopState) popUiHistoryStep();
+  }
+
+  function dismissMobileInstallPrompt(options = {}) {
+    try {
+      localStorage.setItem(MOBILE_INSTALL_PROMPT_DISMISSED_DATE_KEY, getTodayDateStamp());
+    } catch (e) {}
+    closeMobileInstallPrompt(options);
+  }
+
+  function maybeShowMobileInstallPrompt() {
+    if (!mobileInstallPromptModal) return false;
+    if (isRunningStandalone()) return false;
+    const platform = getDevicePlatform();
+    if (platform !== "android" && platform !== "ios") return false;
+
+    try {
+      if (localStorage.getItem(MOBILE_INSTALL_PROMPT_DISMISSED_DATE_KEY) === getTodayDateStamp()) {
+        return false;
+      }
+    } catch (e) {}
+
+    if (
+      currentView === "settings" ||
+      !noteModal.classList.contains("hidden") ||
+      !shareModal.classList.contains("hidden") ||
+      !jumpModal.classList.contains("hidden") ||
+      (installGuideModal && !installGuideModal.classList.contains("hidden")) ||
+      (pushPromptModal && !pushPromptModal.classList.contains("hidden"))
+    ) {
+      return false;
+    }
+
+    if (btnMobileInstallPromptAccept) {
+      btnMobileInstallPromptAccept.textContent =
+        platform === "ios" ? "iPhone'a Nasıl Yüklenir?" : "Uygulamayı Şimdi Yükle";
+    }
+
+    mobileInstallPromptModal.classList.remove("hidden");
+    pushUiHistoryStep();
+    return true;
+  }
+
   function maybeShowPushPrompt(options = {}) {
     if (!pushPromptModal || !window.location.protocol.startsWith("http")) return;
     if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
@@ -3167,7 +3273,8 @@
       !noteModal.classList.contains("hidden") ||
       !shareModal.classList.contains("hidden") ||
       !jumpModal.classList.contains("hidden") ||
-      (installGuideModal && !installGuideModal.classList.contains("hidden"))
+      (installGuideModal && !installGuideModal.classList.contains("hidden")) ||
+      (mobileInstallPromptModal && !mobileInstallPromptModal.classList.contains("hidden"))
     ) {
       return;
     }
@@ -3298,7 +3405,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "53"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "54"));
       }
       reg = await navigator.serviceWorker.ready;
 

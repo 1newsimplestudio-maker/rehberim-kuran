@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "53";
+      window.APP_BUILD_VERSION = "54";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=53" />
+  <link rel="manifest" href="manifest.json?v=54" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=53" />
+  <link rel="stylesheet" href="styles.css?v=54" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -261,6 +261,12 @@
           <!-- Cihaza Özel Uygulama Kurulum Kartı (Android / iOS / Bilgisayar PWA) -->
           <div class="app-install-section" id="pwa-install-section">
             <div class="app-install-card">
+              <button type="button" class="install-card-dismiss-btn" id="btn-dismiss-install-card" aria-label="Kurulum kartını kapat">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
               <div class="install-card-head">
                 <div class="install-card-logo">
                   <img src="icon-192.png?v=39" alt="Rehber Kur'an" />
@@ -552,7 +558,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v53</span>
+                <span id="app-version-label" class="settings-version-pill">v54</span>
               </button>
             </div>
           </div>
@@ -872,6 +878,44 @@
       </div>
     </div>
 
+    <!-- ==================== MOBILE APP INSTALL PROMPT MODAL ==================== -->
+    <div class="modal-overlay hidden" id="mobile-install-prompt-modal">
+      <div class="modal-sheet push-prompt-sheet mobile-install-sheet">
+        <div class="install-sheet-handle" aria-hidden="true"></div>
+        <button type="button" class="mobile-install-close-btn" id="btn-close-mobile-install-prompt" aria-label="Kapat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <div class="push-prompt-hero">
+          <div class="mobile-install-app-icon">
+            <img src="icon-192.png?v=39" alt="Rehber Kur'an" />
+          </div>
+          <span class="push-prompt-kicker">Mobil Uygulama</span>
+          <h3 class="push-prompt-title">Rehber Kur'an'ı Telefonuna Yükle</h3>
+          <p class="push-prompt-desc">
+            İnternetsiz okuma, tam ekran huzurlu görünüm ve ana ekrandan tek dokunuşla açılış için telefonunuza uygulama olarak ekleyin.
+          </p>
+        </div>
+
+        <div class="mobile-install-perks">
+          <span class="mobile-install-perk">İnternetsiz Okuma</span>
+          <span class="mobile-install-perk">Tam Ekran</span>
+          <span class="mobile-install-perk">Yer Kaplamaz</span>
+        </div>
+
+        <div class="push-prompt-actions">
+          <button type="button" class="push-prompt-accept-btn" id="btn-mobile-install-prompt-accept">
+            Uygulamayı Şimdi Yükle
+          </button>
+          <button type="button" class="push-prompt-later-btn" id="btn-mobile-install-prompt-later">
+            Şimdi Değil
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== DAILY PUSH PERMISSION MODAL ==================== -->
     <div class="modal-overlay hidden" id="push-prompt-modal">
       <div class="modal-sheet push-prompt-sheet">
@@ -918,9 +962,9 @@
 
   </div>
 
-  <script src="quran_data.js?v=53"></script>
-  <script src="hadis_data.js?v=53"></script>
-  <script src="app.js?v=53"></script>
+  <script src="quran_data.js?v=54"></script>
+  <script src="hadis_data.js?v=54"></script>
+  <script src="app.js?v=54"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
