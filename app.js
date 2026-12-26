@@ -12,6 +12,8 @@
     keepAwake: false,
     shareTheme: "emerald",
     shareFormat: "portrait",
+    audioSpeed: 1,
+    audioAutoAdvance: true,
     readSurahs: {},       // { [surahId]: true }
     surahProgress: {},    // { [surahId]: verseBlockIndex (0-based) }
     lastActiveSurah: null,
@@ -46,6 +48,8 @@
         if (parsed.shareFormat === "square" || parsed.shareFormat === "portrait" || parsed.shareFormat === "story") {
           state.shareFormat = parsed.shareFormat;
         }
+        if ([0.85, 1, 1.25].includes(parsed.audioSpeed)) state.audioSpeed = parsed.audioSpeed;
+        if (typeof parsed.audioAutoAdvance === "boolean") state.audioAutoAdvance = parsed.audioAutoAdvance;
         if (parsed.readSurahs && typeof parsed.readSurahs === "object") state.readSurahs = parsed.readSurahs;
         if (parsed.surahProgress && typeof parsed.surahProgress === "object") state.surahProgress = parsed.surahProgress;
         if (parsed.lastActiveSurah) state.lastActiveSurah = parsed.lastActiveSurah;
@@ -164,6 +168,24 @@
   // Reader DOM
   const verseFeed = document.getElementById("verse-feed");
   const swipeHint = document.getElementById("swipe-hint");
+
+  // Audio Player DOM & State
+  const audioMiniBar = document.getElementById("audio-mini-bar");
+  const btnAudioPlayPause = document.getElementById("btn-audio-play-pause");
+  const iconAudioPlay = document.getElementById("icon-audio-play");
+  const iconAudioPause = document.getElementById("icon-audio-pause");
+  const audioTrackLabel = document.getElementById("audio-track-label");
+  const audioTimeLabel = document.getElementById("audio-time-label");
+  const audioProgressFill = document.getElementById("audio-progress-fill");
+  const btnAudioSpeed = document.getElementById("btn-audio-speed");
+  const btnAudioAuto = document.getElementById("btn-audio-auto");
+  const btnAudioClose = document.getElementById("btn-audio-close");
+
+  let audioManifest = { baseUrl: "audio", surahs: { "1": [1, 2, 3, 4] } };
+  const quranAudio = new Audio();
+  quranAudio.preload = "auto";
+  let audioCurrentSurahId = null;
+  let audioCurrentSlideIdx = -1;
 
   // Saved Views & Search DOM
   const savedVersesContainer = document.getElementById("saved-verses-container");
@@ -477,6 +499,10 @@
       syncDailyPushState();
     }
 
+    if (viewName !== "reader") {
+      stopVerseAudio(true);
+    }
+
     syncWakeLock();
   }
 
@@ -734,7 +760,7 @@
           <button class="surah-row-main" type="button" aria-label="${surah.id}. ${surah.name} Sûresini Aç">
             <div class="surah-num-star">${surah.id}</div>
             <div class="surah-info">
-              <span class="surah-name">${surah.name} Sûresi</span>
+              <span class="surah-name">${surah.name} Sûresi${hasSurahAudio(surah.id) ? '<span class="surah-audio-tag">🔊 Sesli</span>' : ""}</span>
               <div class="surah-meta-sub">${surah.revelationType} • ${surah.totalVerses} Âyet</div>
             </div>
           </button>
@@ -889,8 +915,18 @@
             </div>
           </div>
 
-          <!-- Sleek Bottom Action Dock: Kaydet • Not Al • Paylaş -->
+          <!-- Sleek Bottom Action Dock: Dinle (if available) • Kaydet • Not Al • Paylaş -->
           <div class="verse-card-actions" role="group" aria-label="Âyet İşlemleri">
+            ${hasVerseAudio(surah.id, verse.index)
+              ? `<button class="verse-card-action-btn btn-card-listen" type="button" data-audio-key="${surah.id}:${idx}">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                  </svg>
+                  <span class="card-action-label">Dinle</span>
+                </button>
+                <span class="verse-card-action-sep" aria-hidden="true"></span>`
+              : ""
+            }
             <button class="verse-card-action-btn btn-card-save ${isSaved ? "active" : ""}" type="button" data-save-key="${vKey}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
@@ -926,6 +962,12 @@
       });
 
       // Bind bottom action dock buttons
+      const listenBtn = slide.querySelector(".btn-card-listen");
+      if (listenBtn) {
+        listenBtn.addEventListener("click", () => {
+          togglePlayVerseAt(surah, idx);
+        });
+      }
       const saveBtn = slide.querySelector(".btn-card-save");
       if (saveBtn) {
         saveBtn.addEventListener("click", () => {
@@ -1692,6 +1734,71 @@
       handleHardwareOrBrowserBack(true);
     });
 
+    // Audio Mini Bar Controls
+    if (btnAudioPlayPause) {
+      btnAudioPlayPause.addEventListener("click", () => {
+        if (!quranAudio.src) return;
+        if (quranAudio.paused) {
+          quranAudio.play().catch(() => showToast("Ses oynatılamadı"));
+        } else {
+          quranAudio.pause();
+        }
+      });
+    }
+    if (btnAudioSpeed) {
+      btnAudioSpeed.addEventListener("click", () => {
+        const speeds = [1, 1.25, 0.85];
+        const nextIdx = (speeds.indexOf(state.audioSpeed) + 1) % speeds.length;
+        state.audioSpeed = speeds[nextIdx];
+        quranAudio.playbackRate = state.audioSpeed;
+        saveState();
+        syncAudioMiniBarUI();
+        showToast(`Okuma hızı: ${state.audioSpeed}x`);
+      });
+    }
+    if (btnAudioAuto) {
+      btnAudioAuto.addEventListener("click", () => {
+        state.audioAutoAdvance = !state.audioAutoAdvance;
+        saveState();
+        syncAudioMiniBarUI();
+        showToast(state.audioAutoAdvance ? "Sonraki âyete otomatik geçiş açık" : "Otomatik geçiş kapatıldı");
+      });
+    }
+    if (btnAudioClose) {
+      btnAudioClose.addEventListener("click", () => stopVerseAudio(true));
+    }
+
+    quranAudio.addEventListener("play", syncAudioMiniBarUI);
+    quranAudio.addEventListener("pause", syncAudioMiniBarUI);
+    quranAudio.addEventListener("timeupdate", () => {
+      if (!quranAudio.duration || !Number.isFinite(quranAudio.duration)) return;
+      const pct = Math.min(100, Math.max(0, (quranAudio.currentTime / quranAudio.duration) * 100));
+      if (audioProgressFill) audioProgressFill.style.width = `${pct}%`;
+      if (audioTimeLabel) audioTimeLabel.textContent = formatAudioTime(quranAudio.currentTime);
+    });
+    quranAudio.addEventListener("ended", () => {
+      if (
+        state.audioAutoAdvance &&
+        activeSurah &&
+        activeSurah.id === audioCurrentSurahId &&
+        audioCurrentSlideIdx + 1 < activeSurah.verses.length
+      ) {
+        const nextIdx = audioCurrentSlideIdx + 1;
+        const nextVerse = activeSurah.verses[nextIdx];
+        if (nextVerse && hasVerseAudio(activeSurah.id, nextVerse.index)) {
+          const targetSlide = verseFeed.children[nextIdx];
+          if (targetSlide) targetSlide.scrollIntoView({ behavior: "smooth", block: "start" });
+          playVerseAudioAt(activeSurah, nextIdx);
+          return;
+        }
+      }
+      syncAudioMiniBarUI();
+    });
+    quranAudio.addEventListener("error", () => {
+      syncAudioMiniBarUI();
+      showToast("Ses dosyası yüklenemedi");
+    });
+
     // Settings Page
     btnSettings.addEventListener("click", () => openSettingsPage());
 
@@ -1814,14 +1921,22 @@
       btnToggleKeepAwake.addEventListener("click", () => {
         state.keepAwake = !state.keepAwake;
         saveState();
-        syncWakeLock();
+        if (viewName !== "reader") {
+      stopVerseAudio(true);
+    }
+
+    syncWakeLock();
         showToast(state.keepAwake ? "Okuma sırasında ekran açık kalacak" : "Ekran kilidi normale döndü");
       });
     }
 
     document.addEventListener("visibilitychange", () => {
       if (state.keepAwake && currentView === "reader") {
-        syncWakeLock();
+        if (viewName !== "reader") {
+      stopVerseAudio(true);
+    }
+
+    syncWakeLock();
       }
     });
 
@@ -2711,7 +2826,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "45"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "46"))
           .then((reg) => {
             try {
               reg.update();
@@ -2901,7 +3016,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "45"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "46"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -2988,6 +3103,145 @@
     } catch (e) {}
   }
 
+  // ==================== STUDIO AUDIO PLAYER (AI NARRATION) ====================
+  function pad3(n) {
+    return String(n).padStart(3, "0");
+  }
+
+  function hasSurahAudio(surahId) {
+    if (!audioManifest || !audioManifest.surahs) return false;
+    const list = audioManifest.surahs[String(surahId)];
+    return Array.isArray(list) && list.length > 0;
+  }
+
+  function hasVerseAudio(surahId, verseIndex) {
+    if (!audioManifest || !audioManifest.surahs) return false;
+    const list = audioManifest.surahs[String(surahId)];
+    return Array.isArray(list) && list.includes(Number(verseIndex));
+  }
+
+  function getVerseAudioUrl(surahId, verseIndex) {
+    const base = (audioManifest && audioManifest.baseUrl ? audioManifest.baseUrl : "audio").replace(/\/+$/, "");
+    return `${base}/${pad3(surahId)}/${pad3(verseIndex)}.mp3`;
+  }
+
+  function formatAudioTime(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${String(r).padStart(2, "0")}`;
+  }
+
+  function syncAudioMiniBarUI() {
+    const isPlaying = !quranAudio.paused && !quranAudio.ended && !!quranAudio.src;
+    if (iconAudioPlay) iconAudioPlay.classList.toggle("hidden", isPlaying);
+    if (iconAudioPause) iconAudioPause.classList.toggle("hidden", !isPlaying);
+    if (btnAudioSpeed) btnAudioSpeed.textContent = `${state.audioSpeed}x`;
+    if (btnAudioAuto) btnAudioAuto.classList.toggle("active", !!state.audioAutoAdvance);
+
+    // Sync active card listen buttons
+    if (verseFeed) {
+      verseFeed.querySelectorAll(".btn-card-listen").forEach((btn) => {
+        const isThis = btn.dataset.audioKey === `${audioCurrentSurahId}:${audioCurrentSlideIdx}`;
+        const activeNow = isThis && isPlaying;
+        btn.classList.toggle("active", activeNow);
+        const lbl = btn.querySelector(".card-action-label");
+        if (lbl) lbl.textContent = activeNow ? "Duraklat" : "Dinle";
+        const svg = btn.querySelector("svg");
+        if (svg) {
+          svg.innerHTML = activeNow
+            ? '<rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect>'
+            : '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+        }
+      });
+    }
+  }
+
+  function updateMediaSession(surah, verse, slideIdx) {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `${surah.name} Sûresi • ${verse.verseNumber}. Âyet`,
+        artist: "Rehber Kur'an",
+        album: "Türkçe Kur'an-ı Kerim Meali",
+        artwork: [{ src: "icon-192.png?v=39", sizes: "192x192", type: "image/png" }]
+      });
+      navigator.mediaSession.setActionHandler("play", () => quranAudio.play().catch(() => {}));
+      navigator.mediaSession.setActionHandler("pause", () => quranAudio.pause());
+      navigator.mediaSession.setActionHandler("previoustrack", () => {
+        if (slideIdx > 0) {
+          const prevSlide = verseFeed.children[slideIdx - 1];
+          if (prevSlide) prevSlide.scrollIntoView({ behavior: "smooth", block: "start" });
+          playVerseAudioAt(surah, slideIdx - 1);
+        }
+      });
+      navigator.mediaSession.setActionHandler("nexttrack", () => {
+        if (slideIdx + 1 < surah.verses.length) {
+          const nextSlide = verseFeed.children[slideIdx + 1];
+          if (nextSlide) nextSlide.scrollIntoView({ behavior: "smooth", block: "start" });
+          playVerseAudioAt(surah, slideIdx + 1);
+        }
+      });
+    } catch (e) {}
+  }
+
+  function playVerseAudioAt(surah, slideIdx) {
+    const verse = surah && surah.verses[slideIdx];
+    if (!verse || !hasVerseAudio(surah.id, verse.index)) return;
+
+    audioCurrentSurahId = surah.id;
+    audioCurrentSlideIdx = slideIdx;
+    if (audioMiniBar) audioMiniBar.classList.remove("hidden");
+    if (audioTrackLabel) audioTrackLabel.textContent = `${surah.name} • ${verse.verseNumber}. Âyet`;
+    if (audioProgressFill) audioProgressFill.style.width = "0%";
+    if (audioTimeLabel) audioTimeLabel.textContent = "0:00";
+
+    quranAudio.src = getVerseAudioUrl(surah.id, verse.index);
+    quranAudio.playbackRate = state.audioSpeed || 1;
+    quranAudio.play().catch(() => showToast("Ses başlatılamadı"));
+    updateMediaSession(surah, verse, slideIdx);
+    syncAudioMiniBarUI();
+  }
+
+  function togglePlayVerseAt(surah, slideIdx) {
+    if (audioCurrentSurahId === surah.id && audioCurrentSlideIdx === slideIdx && quranAudio.src) {
+      if (quranAudio.paused || quranAudio.ended) {
+        if (quranAudio.ended) quranAudio.currentTime = 0;
+        quranAudio.playbackRate = state.audioSpeed || 1;
+        quranAudio.play().catch(() => showToast("Ses başlatılamadı"));
+      } else {
+        quranAudio.pause();
+      }
+      return;
+    }
+    playVerseAudioAt(surah, slideIdx);
+  }
+
+  function stopVerseAudio(hideBar = true) {
+    try {
+      quranAudio.pause();
+      quranAudio.removeAttribute("src");
+      quranAudio.load();
+    } catch (e) {}
+    audioCurrentSurahId = null;
+    audioCurrentSlideIdx = -1;
+    if (hideBar && audioMiniBar) audioMiniBar.classList.add("hidden");
+    if (audioProgressFill) audioProgressFill.style.width = "0%";
+    syncAudioMiniBarUI();
+  }
+
+  function loadAudioManifest() {
+    fetch("audio/manifest.json?cb=" + Date.now(), { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && data.surahs) {
+          audioManifest = data;
+          if (currentView === "surahs") renderSurahList(false);
+        }
+      })
+      .catch(() => {});
+  }
+
   function cleanupLegacyAdminStorage() {
     try {
       localStorage.removeItem("rehberim_kuran_admin_overrides_v1");
@@ -3011,8 +3265,10 @@
     syncShareOptionButtons();
     bindEvents();
     initPwaSupport();
+    loadAudioManifest();
+    syncAudioMiniBarUI();
     if (!SURAHS || SURAHS.length === 0) {
-      fetch("quran_data.json?v=45")
+      fetch("quran_data.json?v=46")
         .then((res) => res.json())
         .then((data) => {
           if (Array.isArray(data) && data.length > 0) {

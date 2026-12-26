@@ -1,0 +1,12 @@
+{
+  "baseUrl": "audio",
+  "voice": "Charon (Gemini 3.8 Flash TTS)",
+  "surahs": {
+    "1": [
+      1,
+      2,
+      3,
+      4
+    ]
+  }
+}
