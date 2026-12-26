@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "50";
+      window.APP_BUILD_VERSION = "51";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=50" />
+  <link rel="manifest" href="manifest.json?v=51" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=50" />
+  <link rel="stylesheet" href="styles.css?v=51" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -240,7 +240,7 @@
               </span>
             </button>
 
-            <!-- Kaydedilen Ayetler -->
+            <!-- Kaydedilenler (Ayetler & Hadisler) -->
             <button class="menu-card" id="menu-saved-verses">
               <div class="menu-card-icon rose">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -248,8 +248,8 @@
                 </svg>
               </div>
               <div class="menu-card-text">
-                <h4>Kaydedilen Ayetler</h4>
-                <p id="menu-saved-count">0 Ayet Kayıtlı</p>
+                <h4>Kaydedilenler</h4>
+                <p id="menu-saved-count">0 Ayet • 0 Hadis</p>
               </div>
               <span class="menu-card-wide-arrow" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -450,10 +450,16 @@
         </div>
       </section>
 
-      <!-- ==================== 5. SAVED VERSES VIEW ==================== -->
+      <!-- ==================== 5. SAVED VERSES & HADITHS VIEW ==================== -->
       <section class="view" id="view-saved-verses">
+        <div class="saved-tabs-header">
+          <div class="saved-filter-tabs" role="tablist" aria-label="Kaydedilen Türü">
+            <button class="filter-tab active" id="tab-saved-verses" data-saved-tab="verses" type="button" role="tab" aria-selected="true">Âyetler (0)</button>
+            <button class="filter-tab" id="tab-saved-hadiths" data-saved-tab="hadiths" type="button" role="tab" aria-selected="false">Hadisler (0)</button>
+          </div>
+        </div>
         <div class="list-view-scroll" id="saved-verses-container">
-          <!-- Populated with saved verse cards -->
+          <!-- Populated with saved verse or hadith cards -->
         </div>
       </section>
 
@@ -610,7 +616,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v50</span>
+                <span id="app-version-label" class="settings-version-pill">v51</span>
               </button>
             </div>
           </div>
@@ -657,8 +663,8 @@
       <div class="modal-sheet share-sheet">
         <div class="modal-sheet-header">
           <div>
-            <h3>Ayet Kartını Paylaş</h3>
-            <p class="modal-sheet-sub">Sosyal medya için özel tasarlanmış ayet kartı</p>
+            <h3 id="share-modal-title">Ayet Kartını Paylaş</h3>
+            <p class="modal-sheet-sub" id="share-modal-sub">Sosyal medya için özel tasarlanmış ayet kartı</p>
           </div>
           <button class="close-mini-btn" id="btn-close-share-modal">&times;</button>
         </div>
@@ -976,9 +982,9 @@
 
   </div>
 
-  <script src="quran_data.js?v=50"></script>
-  <script src="hadis_data.js?v=50"></script>
-  <script src="app.js?v=50"></script>
+  <script src="quran_data.js?v=51"></script>
+  <script src="hadis_data.js?v=51"></script>
+  <script src="app.js?v=51"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");

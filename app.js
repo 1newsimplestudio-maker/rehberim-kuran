@@ -19,6 +19,7 @@
     surahProgress: {},    // { [surahId]: verseBlockIndex (0-based) }
     lastActiveSurah: null,
     savedVerses: {},      // { [key]: { key, surahId, surahName, verseNumber, text, savedAt } }
+    savedHadiths: {},     // { [id]: { id, title, mainTopic, subTopic, fullText, source, savedAt } }
     savedNotes: {},       // { [key]: { key, surahId, surahName, verseNumber, text, note, updatedAt } }
     dailyStats: {         // Local daily reading counter & gentle streak
       date: "",
@@ -55,6 +56,7 @@
         if (parsed.surahProgress && typeof parsed.surahProgress === "object") state.surahProgress = parsed.surahProgress;
         if (parsed.lastActiveSurah) state.lastActiveSurah = parsed.lastActiveSurah;
         if (parsed.savedVerses && typeof parsed.savedVerses === "object") state.savedVerses = parsed.savedVerses;
+        if (parsed.savedHadiths && typeof parsed.savedHadiths === "object") state.savedHadiths = parsed.savedHadiths;
         if (parsed.savedNotes && typeof parsed.savedNotes === "object") state.savedNotes = parsed.savedNotes;
         if (parsed.dailyStats && typeof parsed.dailyStats === "object") {
           state.dailyStats = {
@@ -191,6 +193,10 @@
 
   // Saved Views & Search DOM
   const savedVersesContainer = document.getElementById("saved-verses-container");
+  const tabSavedVerses = document.getElementById("tab-saved-verses");
+  const tabSavedHadiths = document.getElementById("tab-saved-hadiths");
+  let activeSavedTab = "verses";
+  let pendingHadisJumpId = null;
   const savedNotesContainer = document.getElementById("saved-notes-container");
   const hadisFeed = document.getElementById("hadis-feed");
   const hadisSwipeHint = document.getElementById("hadis-swipe-hint");
@@ -216,6 +222,8 @@
   const btnCloseJumpModal = document.getElementById("btn-close-jump-modal");
 
   const shareModal = document.getElementById("share-modal");
+  const shareModalTitle = document.getElementById("share-modal-title");
+  const shareModalSub = document.getElementById("share-modal-sub");
   const shareCanvas = document.getElementById("share-canvas");
   const btnCloseShareModal = document.getElementById("btn-close-share-modal");
   const btnNativeShare = document.getElementById("btn-native-share");
@@ -484,8 +492,10 @@
       headerTitle.textContent = "Arapça Kur'an";
       headerSubtitle.textContent = "Çok Yakında Sizlerle";
     } else if (viewName === "saved-verses") {
-      headerTitle.textContent = "Kaydedilen Ayetler";
-      headerSubtitle.textContent = `${Object.keys(state.savedVerses).length} Kayıtlı Ayet Kartı`;
+      const vCount = Object.keys(state.savedVerses).length;
+      const hCount = Object.keys(state.savedHadiths).length;
+      headerTitle.textContent = "Kaydedilenler";
+      headerSubtitle.textContent = `${vCount} Âyet • ${hCount} Hadis Kayıtlı`;
       renderSavedVerses();
     } else if (viewName === "saved-notes") {
       headerTitle.textContent = "Kaydedilen Notlar";
@@ -629,7 +639,7 @@
       homeProgressFill.style.width = "0%";
       btnQuickResume.classList.add("hidden");
       menuKuranCount.textContent = "Doğrulama aşamasında";
-      menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Ayet Kayıtlı`;
+      menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis`;
       menuNotesCount.textContent = `${Object.keys(state.savedNotes).length} Not Kayıtlı`;
       return;
     }
@@ -678,7 +688,7 @@
 
     menuKuranCount.textContent = `${readCount}/114 Sûre Okundu`;
     if (menuHadisCount) menuHadisCount.textContent = `${HADISLER.length} Hadis-i Şerif`;
-    menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Ayet Kayıtlı`;
+    menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis`;
     menuNotesCount.textContent = `${Object.keys(state.savedNotes).length} Not Kayıtlı`;
   }
 
@@ -1171,8 +1181,127 @@
     }
   }
 
+  function toggleSaveHadis(hadis, btnEl) {
+    const key = String(hadis.id);
+    const exists = !!state.savedHadiths[key];
+    if (exists) {
+      delete state.savedHadiths[key];
+      showToast("Hadis kaydedilenlerden çıkarıldı");
+    } else {
+      state.savedHadiths[key] = {
+        id: hadis.id,
+        title: hadis.title,
+        mainTopic: hadis.mainTopic,
+        subTopic: hadis.subTopic,
+        fullText: hadis.fullText,
+        source: hadis.source,
+        savedAt: Date.now()
+      };
+      showToast("Hadis kaydedilenlere eklendi");
+    }
+    saveState();
+    updateHomeUI();
+
+    if (btnEl) {
+      const nowSaved = !exists;
+      btnEl.classList.toggle("active", nowSaved);
+      const svg = btnEl.querySelector("svg");
+      if (svg) svg.setAttribute("fill", nowSaved ? "currentColor" : "none");
+      const lbl = btnEl.querySelector(".card-action-label");
+      if (lbl) lbl.textContent = nowSaved ? "Kaydedildi" : "Kaydet";
+    }
+  }
+
+  function openHadisAt(hadisId) {
+    pendingHadisJumpId = hadisId;
+    navigateTo("hadis");
+  }
+
   function renderSavedVerses() {
-    const items = Object.values(state.savedVerses).sort((a, b) => b.savedAt - a.savedAt);
+    const verseItems = Object.values(state.savedVerses).sort((a, b) => b.savedAt - a.savedAt);
+    const hadisItems = Object.values(state.savedHadiths).sort((a, b) => b.savedAt - a.savedAt);
+
+    if (tabSavedVerses) {
+      tabSavedVerses.textContent = `Âyetler (${verseItems.length})`;
+      tabSavedVerses.classList.toggle("active", activeSavedTab === "verses");
+      tabSavedVerses.setAttribute("aria-selected", activeSavedTab === "verses" ? "true" : "false");
+    }
+    if (tabSavedHadiths) {
+      tabSavedHadiths.textContent = `Hadisler (${hadisItems.length})`;
+      tabSavedHadiths.classList.toggle("active", activeSavedTab === "hadiths");
+      tabSavedHadiths.setAttribute("aria-selected", activeSavedTab === "hadiths" ? "true" : "false");
+    }
+    if (activeView === "saved-verses") {
+      headerSubtitle.textContent = `${verseItems.length} Âyet • ${hadisItems.length} Hadis Kayıtlı`;
+    }
+
+    if (activeSavedTab === "hadiths") {
+      if (hadisItems.length === 0) {
+        savedVersesContainer.innerHTML = `
+          <div class="empty-state-center">
+            <div class="ornate-circle-icon">
+              <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <h2 class="empty-state-title">Henüz Kaydedilen Hadis Yok</h2>
+            <p class="empty-state-desc">Türkçe Hadis ekranında beğendiğiniz hadisleri kartın altındaki “Kaydet” butonuna dokunarak buraya ekleyebilirsiniz.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      hadisItems.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "saved-verse-card";
+        card.innerHTML = `
+          <div class="saved-hadis-badge-row">
+            <span class="saved-hadis-badge"></span>
+            <span class="saved-hadis-badge topic"></span>
+          </div>
+          <p class="saved-verse-text"></p>
+          <div class="saved-verse-ref"></div>
+          <div class="saved-card-footer">
+            <div style="display:flex; gap:8px;">
+              <button class="card-mini-btn btn-open-in-hadis" type="button">Hadiste Aç</button>
+              <button class="card-mini-btn btn-share-saved-hadis" type="button">Paylaş</button>
+            </div>
+            <button class="card-mini-btn danger btn-remove-saved-hadis" type="button">Kaldır</button>
+          </div>
+        `;
+
+        card.querySelector(".saved-hadis-badge:not(.topic)").textContent = item.title;
+        card.querySelector(".saved-hadis-badge.topic").textContent = `${item.mainTopic} • ${item.subTopic}`;
+        card.querySelector(".saved-verse-text").textContent = item.fullText;
+        card.querySelector(".saved-verse-ref").textContent = item.source;
+
+        card.querySelector(".btn-open-in-hadis").addEventListener("click", () => {
+          openHadisAt(item.id);
+        });
+
+        card.querySelector(".btn-share-saved-hadis").addEventListener("click", () => {
+          const fullHadis = HADISLER.find((x) => x.id === item.id) || item;
+          openHadisShareModal(fullHadis);
+        });
+
+        card.querySelector(".btn-remove-saved-hadis").addEventListener("click", () => {
+          delete state.savedHadiths[String(item.id)];
+          saveState();
+          updateHomeUI();
+          renderSavedVerses();
+          showToast("Hadis kayıtlardan kaldırıldı");
+        });
+
+        fragment.appendChild(card);
+      });
+
+      savedVersesContainer.innerHTML = "";
+      savedVersesContainer.appendChild(fragment);
+      return;
+    }
+
+    const items = verseItems;
     if (items.length === 0) {
       savedVersesContainer.innerHTML = `
         <div class="empty-state-center">
@@ -1219,6 +1348,7 @@
       card.querySelector(".btn-remove-saved").addEventListener("click", () => {
         delete state.savedVerses[item.key];
         saveState();
+        updateHomeUI();
         renderSavedVerses();
         showToast("Ayet kayıtlardan kaldırıldı");
       });
@@ -1470,11 +1600,30 @@
 
   function openShareModal(surah, verse, options = {}) {
     const wasHidden = shareModal.classList.contains("hidden");
-    currentShareData = { surah, verse };
+    currentShareData = { type: "verse", surah, verse };
+    if (shareModalTitle) shareModalTitle.textContent = "Ayet Kartını Paylaş";
+    if (shareModalSub) shareModalSub.textContent = "Sosyal medya için özel tasarlanmış ayet kartı";
     syncShareOptionButtons();
-    drawShareCardOnCanvas(surah, verse);
+    drawShareCardOnCanvas(currentShareData);
     shareModal.classList.remove("hidden");
     if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep();
+  }
+
+  function openHadisShareModal(hadis, options = {}) {
+    const wasHidden = shareModal.classList.contains("hidden");
+    currentShareData = { type: "hadis", hadis };
+    if (shareModalTitle) shareModalTitle.textContent = "Hadis Kartını Paylaş";
+    if (shareModalSub) shareModalSub.textContent = "Sosyal medya için özel tasarlanmış hadis kartı";
+    syncShareOptionButtons();
+    drawShareCardOnCanvas(currentShareData);
+    shareModal.classList.remove("hidden");
+    if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep();
+  }
+
+  function redrawCurrentShareCard() {
+    if (currentShareData) {
+      drawShareCardOnCanvas(currentShareData);
+    }
   }
 
   function closeShareModal(options = {}) {
@@ -1500,7 +1649,8 @@
     return lines;
   }
 
-  function drawShareCardOnCanvas(surah, verse) {
+  function drawShareCardOnCanvas(shareData) {
+    const isHadis = shareData && shareData.type === "hadis";
     const palette = SHARE_THEMES[state.shareTheme] || SHARE_THEMES.emerald;
     const fmt = SHARE_FORMATS[state.shareFormat] || SHARE_FORMATS.portrait;
     if (shareCanvas.width !== fmt.w) shareCanvas.width = fmt.w;
@@ -1546,12 +1696,20 @@
     });
     ctx.restore();
 
-    // 4. Top Bismillah Header
+    // 4. Top Header (Bismillah for Verse / Hadis-i Şerif + Topic for Hadith)
     const headerY = state.shareFormat === "story" ? 210 : state.shareFormat === "square" ? 138 : 155;
     ctx.fillStyle = palette.accent;
-    ctx.font = "500 30px 'Nunito', sans-serif";
+    ctx.font = "600 30px 'Nunito', sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("Bismillâhirrahmânirrahîm", W / 2, headerY);
+    if (isHadis) {
+      ctx.fillText("Hadis-i Şerif", W / 2, headerY);
+      const topicLine = `${shareData.hadis.mainTopic}  •  ${shareData.hadis.subTopic}`;
+      ctx.fillStyle = palette.ref;
+      ctx.font = "500 22px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(topicLine, W / 2, headerY + 40);
+    } else {
+      ctx.fillText("Bismillâhirrahmânirrahîm", W / 2, headerY);
+    }
 
     // 5. Mosque Silhouette at Bottom
     ctx.save();
@@ -1583,16 +1741,17 @@
     ctx.fill();
     ctx.restore();
 
-    // 6. Centered Verse Text Fitted Inside Safe Vertical Zone
-    const text = `“${verse.text}”`;
+    // 6. Centered Text Fitted Inside Safe Vertical Zone
+    const text = isHadis ? shareData.hadis.fullText : `“${shareData.verse.text}”`;
     const activeFontCss = FONT_MAP[state.fontFamily] || FONT_MAP.nunito;
     const maxWidth = W - 210;
-    const safeTop = headerY + 78;
+    const safeTop = headerY + (isHadis ? 96 : 78);
     const safeBottom = H - (state.shareFormat === "square" ? 210 : 270);
-    const maxSafeHeight = Math.max(300, safeBottom - safeTop);
+    const maxSafeHeight = Math.max(290, safeBottom - safeTop);
 
     let fontSize = state.shareFormat === "story" ? 50 : state.shareFormat === "square" ? 42 : 46;
-    if (text.length > 450) fontSize -= 14;
+    if (text.length > 550) fontSize -= 18;
+    else if (text.length > 420) fontSize -= 14;
     else if (text.length > 280) fontSize -= 9;
     else if (text.length > 160) fontSize -= 4;
 
@@ -1600,10 +1759,10 @@
     let lineHeight = fontSize * 1.54;
     let totalTextHeight = 0;
 
-    while (fontSize >= 23) {
+    while (fontSize >= 20) {
       ctx.font = `500 ${fontSize}px ${activeFontCss}`;
       lines = wrapCanvasLines(ctx, text, maxWidth);
-      lineHeight = fontSize * 1.52;
+      lineHeight = fontSize * 1.48;
       totalTextHeight = lines.length * lineHeight;
       if (totalTextHeight + 70 <= maxSafeHeight) break;
       fontSize -= 2;
@@ -1620,9 +1779,11 @@
       ctx.fillText(line, W / 2, startY + i * lineHeight);
     });
 
-    // 7. Reference Below Verse
-    const refText = formatLowerRef(surah.name, verse.verseNumber);
-    ctx.font = "600 28px 'Plus Jakarta Sans', sans-serif";
+    // 7. Reference Below Text
+    const refText = isHadis
+      ? shareData.hadis.source
+      : formatLowerRef(shareData.surah.name, shareData.verse.verseNumber);
+    ctx.font = "600 26px 'Plus Jakarta Sans', sans-serif";
     ctx.fillStyle = palette.ref;
     ctx.fillText(refText, W / 2, startY + totalTextHeight + 36);
 
@@ -1634,7 +1795,7 @@
   shareBrandLogoImg.src = "icon-192.png?v=39";
   shareBrandLogoImg.onload = () => {
     if (currentShareData && shareModal && !shareModal.classList.contains("hidden")) {
-      drawShareCardOnCanvas(currentShareData.surah, currentShareData.verse);
+      redrawCurrentShareCard();
     }
   };
 
@@ -1722,6 +1883,9 @@
 
   function getShareFormattedText() {
     if (!currentShareData) return "";
+    if (currentShareData.type === "hadis") {
+      return formatHadisShareText(currentShareData.hadis);
+    }
     const { surah, verse } = currentShareData;
     return `“${verse.text}”\n${formatLowerRef(surah.name, verse.verseNumber)}`;
   }
@@ -1949,9 +2113,7 @@
         state.shareTheme = btn.dataset.shareTheme;
         saveState();
         syncShareOptionButtons();
-        if (currentShareData) {
-          drawShareCardOnCanvas(currentShareData.surah, currentShareData.verse);
-        }
+        redrawCurrentShareCard();
       });
     });
 
@@ -1960,11 +2122,22 @@
         state.shareFormat = btn.dataset.shareFormat;
         saveState();
         syncShareOptionButtons();
-        if (currentShareData) {
-          drawShareCardOnCanvas(currentShareData.surah, currentShareData.verse);
-        }
+        redrawCurrentShareCard();
       });
     });
+
+    if (tabSavedVerses) {
+      tabSavedVerses.addEventListener("click", () => {
+        activeSavedTab = "verses";
+        renderSavedVerses();
+      });
+    }
+    if (tabSavedHadiths) {
+      tabSavedHadiths.addEventListener("click", () => {
+        activeSavedTab = "hadiths";
+        renderSavedVerses();
+      });
+    }
 
     // Home Menu Buttons
     menuTurkceKuran.addEventListener("click", () => navigateTo("surahs"));
@@ -2104,14 +2277,20 @@
         } catch (e) {}
       }
       const link = document.createElement("a");
-      link.download = `ayet-karti-${currentShareData.surah.id}-${currentShareData.verse.verseNumber}-${state.shareFormat}.png`;
+      const isHadis = currentShareData.type === "hadis";
+      link.download = isHadis
+        ? `hadis-karti-${currentShareData.hadis.id}-${state.shareFormat}.png`
+        : `ayet-karti-${currentShareData.surah.id}-${currentShareData.verse.verseNumber}-${state.shareFormat}.png`;
       link.href = dataUrl;
       link.click();
-      showToast("Ayet kartı görseli indirildi");
+      showToast(isHadis ? "Hadis kartı görseli indirildi" : "Ayet kartı görseli indirildi");
     });
 
     btnNativeShare.addEventListener("click", async () => {
       if (!currentShareData) return;
+      const isHadis = currentShareData.type === "hadis";
+      const shareTitle = isHadis ? "Rehber Kur'an — Hadis Kartı" : "Rehber Kur'an — Ayet Kartı";
+      const fileName = isHadis ? "hadis-karti.png" : "ayet-karti.png";
       const text = getShareFormattedText();
       if (window.AndroidNative && typeof window.AndroidNative.shareCardImage === "function") {
         try {
@@ -2121,10 +2300,10 @@
       }
       try {
         const blob = await new Promise((res) => shareCanvas.toBlob(res, "image/png"));
-        const file = new File([blob], "ayet-karti.png", { type: "image/png" });
+        const file = new File([blob], fileName, { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: "Rehber Kur'an — Ayet Kartı",
+            title: shareTitle,
             text,
             files: [file]
           });
@@ -2132,7 +2311,7 @@
         }
         if (navigator.share) {
           await navigator.share({
-            title: "Rehber Kur'an — Ayet Kartı",
+            title: shareTitle,
             text
           });
           return;
@@ -2183,7 +2362,10 @@
           document.body.removeChild(ta);
         } catch (e) {}
       }
-      showToast(copied ? "Ayet metni panoya kopyalandı" : "Kopyalama başarısız oldu");
+      const copyLabel = currentShareData && currentShareData.type === "hadis"
+        ? "Hadis metni panoya kopyalandı"
+        : "Ayet metni panoya kopyalandı";
+      showToast(copied ? copyLabel : "Kopyalama başarısız oldu");
     });
 
     function scrollToVerseIndex(idx) {
@@ -2830,7 +3012,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "50"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "51"))
           .then((reg) => {
             try {
               reg.update();
@@ -3020,7 +3202,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "50"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "51"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -3194,12 +3376,11 @@
         </div>
 
         <div class="hadis-card-actions" role="group" aria-label="Hadis İşlemleri">
-          <button type="button" class="verse-card-action-btn btn-hadis-copy">
+          <button type="button" class="verse-card-action-btn btn-hadis-save">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
-            <span>Kopyala</span>
+            <span class="card-action-label">Kaydet</span>
           </button>
           <span class="verse-card-action-sep" aria-hidden="true"></span>
           <button type="button" class="verse-card-action-btn btn-hadis-share">
@@ -3255,21 +3436,21 @@
 
       card.querySelector(".hadis-source-text").textContent = h.source;
 
-      card.querySelector(".btn-hadis-copy").addEventListener("click", () => {
-        copyPlainText(formatHadisShareText(h), "Hadis-i Şerif panoya kopyalandı");
+      const saveBtn = card.querySelector(".btn-hadis-save");
+      const isHadisSaved = !!state.savedHadiths[String(h.id)];
+      if (isHadisSaved) {
+        saveBtn.classList.add("active");
+        const svg = saveBtn.querySelector("svg");
+        if (svg) svg.setAttribute("fill", "currentColor");
+        const lbl = saveBtn.querySelector(".card-action-label");
+        if (lbl) lbl.textContent = "Kaydedildi";
+      }
+      saveBtn.addEventListener("click", () => {
+        toggleSaveHadis(h, saveBtn);
       });
 
-      card.querySelector(".btn-hadis-share").addEventListener("click", async () => {
-        const text = formatHadisShareText(h);
-        if (navigator.share) {
-          try {
-            await navigator.share({ title: `${h.title} — Rehber Kur'an`, text });
-            return;
-          } catch (e) {
-            if (e && e.name === "AbortError") return;
-          }
-        }
-        copyPlainText(text, "Hadis paylaşım için kopyalandı");
+      card.querySelector(".btn-hadis-share").addEventListener("click", () => {
+        openHadisShareModal(h);
       });
 
       slide.appendChild(card);
@@ -3278,7 +3459,18 @@
 
     hadisFeed.innerHTML = "";
     hadisFeed.appendChild(fragment);
-    hadisFeed.scrollTop = 0;
+
+    if (pendingHadisJumpId != null) {
+      const targetIdx = HADISLER.findIndex((x) => x.id === pendingHadisJumpId);
+      pendingHadisJumpId = null;
+      if (targetIdx >= 0 && hadisFeed.children[targetIdx]) {
+        hadisFeed.children[targetIdx].scrollIntoView({ behavior: "auto", block: "start" });
+      } else {
+        hadisFeed.scrollTop = 0;
+      }
+    } else {
+      hadisFeed.scrollTop = 0;
+    }
 
     if (hadisSwipeHint) {
       hadisSwipeHint.classList.toggle("hidden", total <= 1);
