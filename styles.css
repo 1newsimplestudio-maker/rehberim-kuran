@@ -4263,3 +4263,134 @@ html.splash-pending .app-shell {
   }
 }
 
+/* ==================== P1: NARROW MOBILE (360px-380px) POLISH ==================== */
+@media (max-width: 380px) {
+  .top-bar {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .app-title {
+    font-size: 15.5px;
+  }
+
+  .verse-card-actions,
+  .hadis-card-actions {
+    max-width: 100%;
+    padding: 3px;
+  }
+
+  .verse-card-action-btn {
+    padding: 7px 7px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .hadis-topic-chip {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+}
+
+/* ==================== P1: TABLET (~680px) & DESKTOP (max 780px) LAYOUT ==================== */
+@media (min-width: 720px) {
+  .app-shell {
+    max-width: 680px;
+  }
+
+  .top-bar {
+    padding: 0 20px;
+  }
+
+  .home-scroll {
+    padding: 18px 24px 32px;
+  }
+
+  .surah-list-header,
+  .saved-tabs-header {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  /* Two-column Surah List & Saved Items on Tablet/Desktop (Mobile stays 1-column) */
+  .surah-list-scroll,
+  #saved-verses-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px;
+    padding: 14px 24px 32px;
+  }
+
+  .surah-list-scroll .empty-state-center,
+  #saved-verses-container .empty-state-center {
+    grid-column: 1 / -1;
+  }
+
+  /* Optimal ~620px reading measure centered inside Verse & Hadith cards */
+  .verse-slide,
+  .hadis-slide {
+    padding: 14px 20px 18px;
+  }
+
+  .verse-card,
+  .hadis-card {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .verse-center-inner,
+  .hadis-text-block,
+  .hadis-source-block {
+    max-width: 620px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .settings-page-scroll {
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  /* Centered, balanced modals on Tablet/Desktop */
+  .modal-overlay {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .modal-sheet {
+    max-width: 520px;
+    border-radius: 24px;
+    border: 1.5px solid var(--border-gold);
+    max-height: min(86dvh, 760px);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .install-sheet-handle {
+    display: none;
+  }
+
+  .share-preview-wrap canvas {
+    max-height: 290px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-shell {
+    max-width: 780px;
+  }
+
+  .top-bar {
+    padding: 0 24px;
+  }
+
+  .verse-slide,
+  .hadis-slide {
+    padding: 16px 24px 20px;
+  }
+}
+
+

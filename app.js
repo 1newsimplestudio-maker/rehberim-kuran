@@ -1273,7 +1273,7 @@
       showToast("Hadis kaydedilenlere eklendi");
     }
     saveState();
-    updateHomeUI();
+    renderHomeStats();
 
     if (btnEl) {
       const nowSaved = !exists;
@@ -1402,7 +1402,7 @@
           delete state.savedNotes[item.key];
           saveState();
           refreshNoteUIOnCard(item.key);
-          updateHomeUI();
+          renderHomeStats();
           renderSavedVerses();
           showToast("Not silindi");
         });
@@ -1468,7 +1468,7 @@
         card.querySelector(".btn-remove-saved-hadis").addEventListener("click", () => {
           delete state.savedHadiths[String(item.id)];
           saveState();
-          updateHomeUI();
+          renderHomeStats();
           renderSavedVerses();
           showToast("Hadis kayıtlardan kaldırıldı");
         });
@@ -1528,7 +1528,7 @@
       card.querySelector(".btn-remove-saved").addEventListener("click", () => {
         delete state.savedVerses[item.key];
         saveState();
-        updateHomeUI();
+        renderHomeStats();
         renderSavedVerses();
         showToast("Ayet kayıtlardan kaldırıldı");
       });
@@ -1627,7 +1627,7 @@
     }
     saveState();
     refreshNoteUIOnCard(key);
-    updateHomeUI();
+    renderHomeStats();
     if (currentView === "saved-verses") renderSavedVerses();
     closeNoteModal();
   }
@@ -1641,7 +1641,7 @@
     delete state.savedNotes[key];
     saveState();
     refreshNoteUIOnCard(key);
-    updateHomeUI();
+    renderHomeStats();
     if (currentView === "saved-verses") renderSavedVerses();
     showToast("Not silindi");
     closeNoteModal();
@@ -3255,7 +3255,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "59"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "60"))
           .then((reg) => {
             try {
               reg.update();
@@ -3501,7 +3501,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "59"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "60"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -3809,7 +3809,7 @@
     if (jumpIdx >= 0) {
       state.lastHadisIndex = jumpIdx;
       saveState();
-      updateHomeUI();
+      renderHomeStats();
     }
 
     hadisFeed.innerHTML = "";
@@ -3858,7 +3858,7 @@
           if (curIdx !== state.lastHadisIndex) {
             state.lastHadisIndex = curIdx;
             saveState();
-            updateHomeUI();
+            renderHomeStats();
           }
         }, 160);
       }
