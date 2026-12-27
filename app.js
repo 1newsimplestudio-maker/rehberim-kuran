@@ -15,7 +15,7 @@
     keepAwake: false,
     shareTheme: "emerald",
     shareFormat: "portrait",
-    audioSpeed: 1,
+    audioSpeed: 1.25,
     audioAutoAdvance: true,
     readSurahs: {},       // { [surahId]: true }
     readJuzs: {},         // { [juzNum]: true }
@@ -4875,7 +4875,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "82",
+      appVersion: window.APP_BUILD_VERSION || "83",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -5148,7 +5148,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "82",
+      appVersion: window.APP_BUILD_VERSION || "83",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -5659,7 +5659,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "82"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "83"))
           .then((reg) => {
             try {
               reg.update();
@@ -5829,7 +5829,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "82"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "83"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -6486,7 +6486,7 @@
     if (audioTimeLabel) audioTimeLabel.textContent = "0:00";
 
     quranAudio.src = getVerseAudioUrl(surah.id, verse.index);
-    quranAudio.playbackRate = state.audioSpeed || 1;
+    quranAudio.playbackRate = state.audioSpeed || 1.25;
     quranAudio.play().catch(() => showToast("Ses başlatılamadı"));
     updateMediaSession(surah, verse, slideIdx);
     syncAudioMiniBarUI();
@@ -6496,7 +6496,7 @@
     if (audioCurrentSurahId === surah.id && audioCurrentSlideIdx === slideIdx && quranAudio.src) {
       if (quranAudio.paused || quranAudio.ended) {
         if (quranAudio.ended) quranAudio.currentTime = 0;
-        quranAudio.playbackRate = state.audioSpeed || 1;
+        quranAudio.playbackRate = state.audioSpeed || 1.25;
         quranAudio.play().catch(() => showToast("Ses başlatılamadı"));
       } else {
         quranAudio.pause();
