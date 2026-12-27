@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "com.rehberkuran.app",
       "sha256_cert_fingerprints": [
-        "8B:00:E4:A8:6D:D7:06:1C:10:6E:56:C4:82:C4:51:62:E6:4D:08:38:B8:C1:A7:B4:00:B4:02:15:CE:A3:4B:F4"
+        "8B:00:E4:A8:6D:D7:06:1C:10:6E:56:C4:82:C4:51:62:E6:4D:08:38:B8:C1:A7:B4:00:B4:02:15:CE:A3:4B:F4",
+        "ED:85:AD:BE:32:F1:44:29:0A:84:F9:10:C4:B9:C1:CE:A3:56:9E:30:6C:F2:F5:68:35:A2:EF:8A:A3:DB:D9:D5"
       ]
     }
   }
