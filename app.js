@@ -320,8 +320,12 @@
     return `(${surahName} Sûresi, ${verseNumber}. Âyet)`;
   }
 
-  // Find the next unread surah in order 1..114
+  // Find the active resume surah (most recently read unread surah, else first unread in order 1..114)
   function getNextSurahToContinue() {
+    if (state.lastActiveSurah && !state.readSurahs[state.lastActiveSurah]) {
+      const lastObj = SURAHS.find((s) => s.id === state.lastActiveSurah);
+      if (lastObj) return lastObj;
+    }
     for (let i = 0; i < SURAHS.length; i++) {
       const s = SURAHS[i];
       if (!state.readSurahs[s.id]) {
@@ -956,29 +960,26 @@
             <span class="status-verse-hint">${partialVerseNum ? `${partialVerseNum}. Âyet →` : "Başla →"}</span>
           </button>
         `;
-      } else if (hasPartial) {
-        statusBarHTML = `
-          <button class="surah-row-status partial" type="button">
-            <span class="status-left-label">
-              <span class="status-dot"></span>
-              <span>Kaldığın Yer</span>
-            </span>
-            <span class="status-verse-hint">${partialVerseNum}. Âyet →</span>
-          </button>
-        `;
       }
+
+      const inlinePartialHTML = !isNextUp && hasPartial
+        ? `<span class="surah-partial-inline"> • ${partialVerseNum}. Âyet'te</span>`
+        : "";
+      const audioTagHTML = hasSurahAudio(surah.id)
+        ? `<span class="surah-audio-tag">🔊 Sesli</span>`
+        : "";
 
       row.innerHTML = `
         <div class="surah-row-top">
           <button class="surah-row-main" type="button" aria-label="${surah.id}. ${surah.name} Sûresini Aç">
             <div class="surah-num-star">${surah.id}</div>
             <div class="surah-info">
-              <span class="surah-name">${surah.name} Sûresi${hasSurahAudio(surah.id) ? '<span class="surah-audio-tag">🔊 Sesli</span>' : ""}</span>
-              <div class="surah-meta-sub">${surah.revelationType} • ${surah.totalVerses} Âyet</div>
+              <span class="surah-name">${surah.name} Sûresi</span>
+              <div class="surah-meta-sub">${surah.revelationType} • ${surah.totalVerses} Âyet${inlinePartialHTML}${audioTagHTML}</div>
             </div>
           </button>
           <button class="mark-read-btn ${isRead ? "checked" : ""}" type="button" title="${isRead ? "Okundu işaretini kaldır" : "Okundu olarak işaretle"}">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
             <span>${isRead ? "Okundu" : "Okundu İşaretle"}</span>
@@ -4443,7 +4444,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "76",
+      appVersion: window.APP_BUILD_VERSION || "77",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -4681,7 +4682,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "76"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "77"))
           .then((reg) => {
             try {
               reg.update();
@@ -4851,7 +4852,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "76"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "77"));
       }
       reg = await navigator.serviceWorker.ready;
 
