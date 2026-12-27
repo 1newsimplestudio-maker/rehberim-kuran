@@ -5182,3 +5182,72 @@ html.splash-pending .app-shell {
     gap: 11px;
   }
 }
+
+
+/* ==================== v71: MODERN SEGMENTED PILL TABS (TOPICS & SEARCH) ==================== */
+.segmented-tabs-wrap {
+  width: 100%;
+  padding: 12px 16px 4px;
+  flex-shrink: 0;
+}
+
+.segmented-pill-tabs {
+  width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.search-tabs-bar {
+  margin-top: 10px;
+  max-width: 100%;
+}
+
+.segmented-pill-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.2;
+  text-align: center;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.segmented-pill-btn:hover {
+  color: var(--text-primary);
+}
+
+.segmented-pill-btn.active {
+  background: var(--accent-primary);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(20, 83, 62, 0.24);
+}
+
+[data-theme="dark"] .segmented-pill-btn.active {
+  color: #071912;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 380px) {
+  .segmented-tabs-wrap {
+    padding: 10px 12px 4px;
+  }
+
+  .segmented-pill-btn {
+    padding: 8px 8px;
+    font-size: 12.5px;
+  }
+}
