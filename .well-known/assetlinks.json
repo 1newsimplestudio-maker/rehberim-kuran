@@ -1,1 +1,12 @@
-[]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rehberkuran.app",
+      "sha256_cert_fingerprints": [
+        "8B:00:E4:A8:6D:D7:06:1C:10:6E:56:C4:82:C4:51:62:E6:4D:08:38:B8:C1:A7:B4:00:B4:02:15:CE:A3:4B:F4"
+      ]
+    }
+  }
+]
