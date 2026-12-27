@@ -10,6 +10,7 @@
     theme: "dark",
     fontSize: 22,
     fontFamily: "nunito",
+    readingMode: "card",  // 'card' | 'list'
     keepAwake: false,
     shareTheme: "emerald",
     shareFormat: "portrait",
@@ -44,6 +45,7 @@
         if (parsed.theme === "dark" || parsed.theme === "light") state.theme = parsed.theme;
         if (typeof parsed.fontSize === "number") state.fontSize = Math.min(32, Math.max(16, parsed.fontSize));
         if (parsed.fontFamily && FONT_MAP[parsed.fontFamily]) state.fontFamily = parsed.fontFamily;
+        if (parsed.readingMode === "card" || parsed.readingMode === "list") state.readingMode = parsed.readingMode;
         if (typeof parsed.keepAwake === "boolean") state.keepAwake = parsed.keepAwake;
         if (parsed.shareTheme === "emerald" || parsed.shareTheme === "parchment" || parsed.shareTheme === "night") {
           state.shareTheme = parsed.shareTheme;
@@ -98,6 +100,8 @@
   let globalSearchTimer = null;
   let cachedSearchIndex = null;
   let readerObserver = null;
+  let listObserver = null;
+  let listBuiltSurahId = null;
   let modalTargetVerse = null; // { surah, verse, idx }
 
   // DOM Elements
@@ -109,6 +113,10 @@
   const headerTitle = document.getElementById("header-title");
   const headerSubtitle = document.getElementById("header-subtitle");
   const btnJumpVerse = document.getElementById("btn-jump-verse");
+  const readerModeToggle = document.getElementById("reader-mode-toggle");
+  const btnModeCard = document.getElementById("btn-mode-card");
+  const btnModeList = document.getElementById("btn-mode-list");
+  const verseListView = document.getElementById("verse-list-view");
   const readerCounterPill = document.getElementById("reader-counter-pill");
 
   // Settings DOM
@@ -485,6 +493,7 @@
 
     btnBack.classList.toggle("hidden", viewName === "home");
     btnJumpVerse.classList.add("hidden");
+    if (readerModeToggle) readerModeToggle.classList.toggle("hidden", viewName !== "reader");
     if (btnOpenSearch) btnOpenSearch.classList.toggle("hidden", viewName === "search");
     btnSettings.classList.toggle("hidden", viewName === "settings");
 
@@ -973,7 +982,267 @@
     saveState();
 
     navigateTo("reader");
+    listBuiltSurahId = null;
     buildVerseFeed(surah, startIdx);
+    applyReadingMode(state.readingMode || "card", { scrollToCurrent: true, skipSave: true });
+  }
+
+  function updateReadingModeButtonsUI() {
+    const mode = state.readingMode === "list" ? "list" : "card";
+    if (btnModeCard) {
+      btnModeCard.classList.toggle("active", mode === "card");
+      btnModeCard.setAttribute("aria-pressed", mode === "card" ? "true" : "false");
+    }
+    if (btnModeList) {
+      btnModeList.classList.toggle("active", mode === "list");
+      btnModeList.setAttribute("aria-pressed", mode === "list" ? "true" : "false");
+    }
+  }
+
+  function buildVerseListView(surah, startIdx) {
+    if (!verseListView || !surah) return;
+    if (listObserver) {
+      listObserver.disconnect();
+      listObserver = null;
+    }
+
+    const inner = document.createElement("div");
+    inner.className = "list-reader-inner";
+
+    const header = document.createElement("div");
+    header.className = "list-surah-header";
+    const showBesmele = surah.id !== 1 && surah.id !== 9;
+    header.innerHTML = `
+      <div class="list-surah-title-row">
+        <h2 class="list-surah-title">${surah.id}. ${surah.name} Sûresi</h2>
+      </div>
+      <div class="list-surah-meta">${surah.revelationType} Dönemi • ${surah.totalVerses} Âyet</div>
+      ${showBesmele ? '<p class="list-surah-besmele">Bismillâhirrahmânirrahîm</p>' : ""}
+      <button type="button" class="list-jump-pill" id="btn-list-jump-verse">
+        <span>Âyete Git (${surah.totalVerses} Âyet)</span>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </button>
+    `;
+    const listJumpBtn = header.querySelector("#btn-list-jump-verse");
+    if (listJumpBtn) {
+      listJumpBtn.addEventListener("click", () => openJumpModal());
+    }
+    inner.appendChild(header);
+
+    const surahHasAudio = hasSurahAudio(surah.id);
+    const fragment = document.createDocumentFragment();
+
+    surah.verses.forEach((verse, idx) => {
+      const vKey = makeVerseKey(surah.id, verse.verseNumber);
+      const isSaved = !!state.savedVerses[vKey];
+      const existingNote = state.savedNotes[vKey];
+
+      const item = document.createElement("article");
+      item.className = "list-verse-item";
+      item.dataset.idx = idx;
+      item.dataset.verseKey = vKey;
+
+      item.innerHTML = `
+        <div class="list-verse-head">
+          <button type="button" class="list-verse-badge" title="Âyete Git">${verse.verseNumber}. Âyet</button>
+          <div class="list-verse-actions" role="group" aria-label="${verse.verseNumber}. Âyet İşlemleri">
+            ${surahHasAudio ? `
+            <button type="button" class="list-action-btn btn-list-listen" data-audio-key="${vKey}" title="Dinle">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              </svg>
+              <span class="list-action-label">Dinle</span>
+            </button>` : ""}
+            <button type="button" class="list-action-btn btn-list-save ${isSaved ? "active" : ""}" data-save-key="${vKey}" title="Kaydet">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span class="list-action-label card-action-label">${isSaved ? "Kaydedildi" : "Kaydet"}</span>
+            </button>
+            <button type="button" class="list-action-btn btn-list-note ${existingNote ? "active" : ""}" data-note-key="${vKey}" title="Not Al">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+              <span class="list-action-label card-action-label">${existingNote ? "Not Var" : "Not Al"}</span>
+            </button>
+            <button type="button" class="list-action-btn btn-list-share" title="Paylaş">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="18" cy="5" r="3"></circle>
+                <circle cx="6" cy="12" r="3"></circle>
+                <circle cx="18" cy="19" r="3"></circle>
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+              </svg>
+              <span class="list-action-label">Paylaş</span>
+            </button>
+          </div>
+        </div>
+        <p class="list-verse-text"></p>
+        <div class="list-verse-note-preview ${existingNote ? "" : "hidden"}" data-note-preview="${vKey}"></div>
+      `;
+
+      item.querySelector(".list-verse-text").textContent = verse.text;
+      const notePrev = item.querySelector(".list-verse-note-preview");
+      if (notePrev) {
+        if (existingNote) {
+          notePrev.textContent = `📝 Notunuz: “${existingNote.note.slice(0, 80)}”`;
+        }
+        notePrev.addEventListener("click", () => openNoteModal(surah, verse, idx));
+      }
+
+      item.querySelector(".list-verse-badge").addEventListener("click", () => openJumpModal());
+      const lBtn = item.querySelector(".btn-list-listen");
+      if (lBtn) lBtn.addEventListener("click", () => togglePlayVerseAt(surah, idx));
+      const sBtn = item.querySelector(".btn-list-save");
+      if (sBtn) sBtn.addEventListener("click", () => toggleSaveVerse(surah, verse, sBtn));
+      const nBtn = item.querySelector(".btn-list-note");
+      if (nBtn) nBtn.addEventListener("click", () => openNoteModal(surah, verse, idx));
+      const shBtn = item.querySelector(".btn-list-share");
+      if (shBtn) shBtn.addEventListener("click", () => openShareModal(surah, verse));
+
+      fragment.appendChild(item);
+    });
+
+    inner.appendChild(fragment);
+
+    // Bottom Surah completion & next surah controls
+    const isRead = !!state.readSurahs[surah.id];
+    const nextSurah = SURAHS.find((s) => s.id === surah.id + 1) || null;
+    const footer = document.createElement("div");
+    footer.className = "list-surah-footer";
+
+    const markReadBtn = document.createElement("button");
+    markReadBtn.type = "button";
+    markReadBtn.className = `list-footer-btn${isRead ? " checked" : ""}`;
+    markReadBtn.id = "btn-list-mark-read";
+    markReadBtn.textContent = isRead ? "Sûre Okundu ✓" : "Sûreyi Okundu İşaretle";
+    markReadBtn.addEventListener("click", () => {
+      toggleSurahRead(surah.id);
+      const nowRead = !!state.readSurahs[surah.id];
+      markReadBtn.classList.toggle("checked", nowRead);
+      markReadBtn.textContent = nowRead ? "Sûre Okundu ✓" : "Sûreyi Okundu İşaretle";
+    });
+    footer.appendChild(markReadBtn);
+
+    if (nextSurah) {
+      const nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "list-footer-btn primary";
+      nextBtn.id = "btn-list-next-surah";
+      nextBtn.textContent = `Sonraki Sûreye Geç: ${nextSurah.name} ›`;
+      nextBtn.addEventListener("click", () => {
+        state.readSurahs[surah.id] = true;
+        state.surahProgress[surah.id] = 0;
+        saveState();
+        openSurahReader(nextSurah.id, 0);
+      });
+      footer.appendChild(nextBtn);
+    }
+
+    inner.appendChild(footer);
+    verseListView.innerHTML = "";
+    verseListView.appendChild(inner);
+    listBuiltSurahId = surah.id;
+
+    // Position at startIdx and attach scroll observer for automatic reading progress
+    requestAnimationFrame(() => {
+      const targetItem = verseListView.querySelector(`.list-verse-item[data-idx="${startIdx}"]`);
+      if (targetItem && startIdx > 0) {
+        targetItem.scrollIntoView({ behavior: "auto", block: "start" });
+      } else {
+        verseListView.scrollTop = 0;
+      }
+
+      listObserver = new IntersectionObserver(
+        (entries) => {
+          if (state.readingMode !== "list" || currentView !== "reader" || !activeSurah) return;
+          let bestEntry = null;
+          for (let i = 0; i < entries.length; i++) {
+            const en = entries[i];
+            if (en.isIntersecting && (!bestEntry || en.boundingClientRect.top < bestEntry.boundingClientRect.top)) {
+              bestEntry = en;
+            }
+          }
+          if (bestEntry) {
+            const idx = Number(bestEntry.target.dataset.idx);
+            if (!Number.isNaN(idx) && activeSurah.verses[idx]) {
+              activeVerseIdx = idx;
+              state.surahProgress[activeSurah.id] = idx;
+              recordVerseReadToday(activeSurah, activeSurah.verses[idx]);
+              recordOnboardingActivity("verse", `${activeSurah.id}:${idx}`);
+              saveState();
+              updateReaderCounter(activeSurah, idx);
+            }
+          }
+        },
+        {
+          root: verseListView,
+          rootMargin: "-12% 0px -60% 0px",
+          threshold: 0.1
+        }
+      );
+
+      verseListView.querySelectorAll(".list-verse-item").forEach((el) => listObserver.observe(el));
+    });
+  }
+
+  function applyReadingMode(mode, options = {}) {
+    const targetMode = mode === "list" ? "list" : "card";
+    state.readingMode = targetMode;
+    if (!options.skipSave) saveState();
+    updateReadingModeButtonsUI();
+
+    const isList = targetMode === "list";
+    if (verseFeed) verseFeed.classList.toggle("hidden", isList);
+    if (swipeHint) swipeHint.classList.toggle("hidden", isList);
+    if (verseListView) verseListView.classList.toggle("hidden", !isList);
+
+    if (!activeSurah || currentView !== "reader") return;
+
+    if (isList) {
+      if (listBuiltSurahId !== activeSurah.id) {
+        buildVerseListView(activeSurah, activeVerseIdx);
+      } else if (options.scrollToCurrent) {
+        requestAnimationFrame(() => {
+          const item = verseListView.querySelector(`.list-verse-item[data-idx="${activeVerseIdx}"]`);
+          if (item) item.scrollIntoView({ behavior: "auto", block: "start" });
+        });
+      }
+    } else {
+      if (listObserver) {
+        listObserver.disconnect();
+        listObserver = null;
+      }
+      if (options.scrollToCurrent && verseFeed && verseFeed.children[activeVerseIdx]) {
+        requestAnimationFrame(() => {
+          verseFeed.style.scrollBehavior = "auto";
+          verseFeed.scrollTop = activeVerseIdx * verseFeed.clientHeight;
+          verseFeed.style.scrollBehavior = "";
+        });
+      }
+    }
+  }
+
+  function jumpToVerseIndex(idx) {
+    if (!activeSurah) return;
+    const clamped = Math.max(0, Math.min(activeSurah.verses.length - 1, idx));
+    activeVerseIdx = clamped;
+    state.surahProgress[activeSurah.id] = clamped;
+    saveState();
+    updateReaderCounter(activeSurah, clamped);
+
+    if (state.readingMode === "list" && verseListView) {
+      const item = verseListView.querySelector(`.list-verse-item[data-idx="${clamped}"]`);
+      if (item) {
+        item.scrollIntoView({ behavior: "smooth", block: "center" });
+        item.classList.add("list-verse-highlight");
+        setTimeout(() => item.classList.remove("list-verse-highlight"), 1800);
+      }
+    } else if (verseFeed && verseFeed.children[clamped]) {
+      verseFeed.children[clamped].scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   function getCardDecorationSVG() {
@@ -1294,6 +1563,18 @@
       const lbl = btnEl.querySelector(".card-action-label");
       if (lbl) lbl.textContent = nowSaved ? "Kaydedildi" : "Kaydet";
     }
+    // Sync save button state across Card & List views
+    const nowSavedSync = !exists;
+    [verseFeed, verseListView].filter(Boolean).forEach((container) => {
+      const syncBtn = container.querySelector(`[data-save-key="${key}"]`);
+      if (syncBtn && syncBtn !== btnEl) {
+        syncBtn.classList.toggle("active", nowSavedSync);
+        const svg = syncBtn.querySelector("svg");
+        if (svg) svg.setAttribute("fill", nowSavedSync ? "currentColor" : "none");
+        const lbl = syncBtn.querySelector(".card-action-label");
+        if (lbl) lbl.textContent = nowSavedSync ? "Kaydedildi" : "Kaydet";
+      }
+    });
   }
 
   function toggleSaveHadis(hadis, btnEl) {
@@ -1327,6 +1608,18 @@
       const lbl = btnEl.querySelector(".card-action-label");
       if (lbl) lbl.textContent = nowSaved ? "Kaydedildi" : "Kaydet";
     }
+    // Sync save button state across Card & List views
+    const nowSavedSync = !exists;
+    [verseFeed, verseListView].filter(Boolean).forEach((container) => {
+      const syncBtn = container.querySelector(`[data-save-key="${key}"]`);
+      if (syncBtn && syncBtn !== btnEl) {
+        syncBtn.classList.toggle("active", nowSavedSync);
+        const svg = syncBtn.querySelector("svg");
+        if (svg) svg.setAttribute("fill", nowSavedSync ? "currentColor" : "none");
+        const lbl = syncBtn.querySelector(".card-action-label");
+        if (lbl) lbl.textContent = nowSavedSync ? "Kaydedildi" : "Kaydet";
+      }
+    });
   }
 
   function openHadisAt(hadisId) {
@@ -1695,7 +1988,7 @@
 
   function refreshNoteUIOnCard(key) {
     const noteObj = state.savedNotes[key];
-    const containers = [verseFeed, hadisFeed].filter(Boolean);
+    const containers = [verseFeed, verseListView, hadisFeed].filter(Boolean);
     containers.forEach((container) => {
       const btn = container.querySelector(`[data-note-key="${key}"]`);
       if (btn) {
@@ -1736,10 +2029,7 @@
       btn.textContent = v.verseNumber;
       btn.addEventListener("click", () => {
         closeJumpModal();
-        const target = verseFeed.children[idx];
-        if (target) {
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
+        jumpToVerseIndex(idx);
       });
       fragment.appendChild(btn);
     });
@@ -2249,6 +2539,14 @@
       appVersionLabel.textContent = "v" + window.APP_BUILD_VERSION;
     }
 
+    if (btnModeCard) {
+      btnModeCard.addEventListener("click", () => applyReadingMode("card", { scrollToCurrent: true }));
+    }
+    if (btnModeList) {
+      btnModeList.addEventListener("click", () => applyReadingMode("list", { scrollToCurrent: true }));
+    }
+    updateReadingModeButtonsUI();
+
     if (btnExportBackup) {
       btnExportBackup.addEventListener("click", () => {
         exportUserBackupJson();
@@ -2635,9 +2933,9 @@
       }
     }
 
-    // Keyboard support for vertical reader (strictly guarded against inputs/modals)
+    // Keyboard support for vertical reader (Card mode only; strictly guarded against inputs/modals)
     window.addEventListener("keydown", (e) => {
-      if (currentView !== "reader" || !activeSurah) return;
+      if (currentView !== "reader" || !activeSurah || state.readingMode === "list") return;
       if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (activeFocusModal) return;
       if (
@@ -3572,6 +3870,7 @@
           theme: state.theme,
           fontSize: state.fontSize,
           fontFamily: state.fontFamily,
+          readingMode: state.readingMode || "card",
           keepAwake: !!state.keepAwake,
           readSurahs: state.readSurahs || {},
           surahProgress: state.surahProgress || {},
@@ -3639,7 +3938,8 @@
 
       if (st.theme === "dark" || st.theme === "light") state.theme = st.theme;
       if (typeof st.fontSize === "number" && st.fontSize >= 16 && st.fontSize <= 32) state.fontSize = st.fontSize;
-      if (st.fontFamily === "serif" || st.fontFamily === "sans" || st.fontFamily === "classic") state.fontFamily = st.fontFamily;
+      if (st.fontFamily && FONT_MAP[st.fontFamily]) state.fontFamily = st.fontFamily;
+      if (st.readingMode === "card" || st.readingMode === "list") state.readingMode = st.readingMode;
       if (typeof st.keepAwake === "boolean") state.keepAwake = st.keepAwake;
       if (isPlainObject(st.readSurahs)) state.readSurahs = st.readSurahs;
       if (isPlainObject(st.surahProgress)) state.surahProgress = st.surahProgress;
@@ -3668,6 +3968,7 @@
       applyFontSize(state.fontSize);
       applyFontFamily(state.fontFamily);
       applyKeepAwakeUI();
+      updateReadingModeButtonsUI();
       renderHomeStats();
       if (currentView === "saved-verses") renderSavedVerses();
       if (currentView === "surahs") renderSurahList(false);
@@ -3784,7 +4085,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "68"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "69"))
           .then((reg) => {
             try {
               reg.update();
