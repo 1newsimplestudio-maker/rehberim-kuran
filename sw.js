@@ -1,22 +1,32 @@
-const CACHE_NAME = "rehberim-kuran-v72";
+const CACHE_NAME = "rehberim-kuran-v73";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=61",
-  "./app.js?v=61",
-  "./quran_data.js?v=61",
-  "./hadis_data.js?v=61",
-  "./manifest.json?v=61",
+  "./styles.css?v=73",
+  "./app.js?v=73",
+  "./quran_data.js?v=73",
+  "./hadis_data.js?v=73",
+  "./manifest.json?v=73",
   "./favicon.png?v=39",
   "./favicon.ico?v=39",
   "./apple-touch-icon.png?v=39",
   "./icon-192.png?v=39",
-  "./icon-512.png?v=39"
+  "./icon-512.png?v=39",
+  "./logo.png",
+  "./logo.svg"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(CORE_ASSETS).catch(() =>
+        Promise.all(
+          CORE_ASSETS.map((asset) =>
+            cache.add(asset).catch(() => {})
+          )
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -40,17 +50,23 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Never cache API endpoints or version.json
-  if (
-    url.pathname.startsWith("/api/") ||
-    url.pathname.endsWith("/version.json") ||
-    url.pathname === "/version.json"
-  ) {
+  // API endpoints: always network
+  if (url.pathname.startsWith("/api/")) {
     event.respondWith(fetch(req, { cache: "no-store" }));
     return;
   }
 
-  // Google Fonts: cache-first with background refresh for offline typography
+  // version.json: always network when online, silent empty JSON when offline
+  if (url.pathname.endsWith("/version.json") || url.pathname === "/version.json") {
+    event.respondWith(
+      fetch(req, { cache: "no-store" }).catch(
+        () => new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } })
+      )
+    );
+    return;
+  }
+
+  // Google Fonts: cache-first with background refresh, graceful system-font fallback offline
   if (url.origin === "https://fonts.googleapis.com" || url.origin === "https://fonts.gstatic.com") {
     event.respondWith(
       caches.match(req).then((cached) => {
@@ -62,14 +78,20 @@ self.addEventListener("fetch", (event) => {
             }
             return res;
           })
-          .catch(() => cached);
+          .catch(() => {
+            if (cached) return cached;
+            if (url.origin === "https://fonts.googleapis.com") {
+              return new Response("", { status: 200, headers: { "Content-Type": "text/css" } });
+            }
+            return new Response("", { status: 204 });
+          });
         return cached || net;
       })
     );
     return;
   }
 
-  // Same-origin app shell & Quran data: network-first, seamless offline fallback
+  // Same-origin app shell & Quran/Hadith data: network-first, 100% seamless offline fallback
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req)
@@ -80,16 +102,20 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() =>
-          caches.match(req).then((exact) => {
-            if (exact) return exact;
-            return caches.match(req, { ignoreSearch: true }).then((loose) => {
-              if (loose) return loose;
-              if (req.mode === "navigate") return caches.match("./index.html");
-              return undefined;
-            });
-          })
-        )
+        .catch(async () => {
+          if (req.mode === "navigate") {
+            const navCached =
+              (await caches.match("./index.html")) ||
+              (await caches.match("./")) ||
+              (await caches.match(req, { ignoreSearch: true }));
+            if (navCached) return navCached;
+          }
+          const exact = await caches.match(req);
+          if (exact) return exact;
+          const loose = await caches.match(req, { ignoreSearch: true });
+          if (loose) return loose;
+          return new Response("", { status: 503, statusText: "Offline" });
+        })
     );
   }
 });

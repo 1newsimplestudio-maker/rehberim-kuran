@@ -459,17 +459,17 @@
   function initBrowserHistoryBase() {
     try {
       if (window.history && typeof window.history.replaceState === "function") {
-        window.history.replaceState({ rkSeq: 0 }, "");
+        window.history.replaceState({ rkSeq: 0, view: "home" }, "");
         uiHistorySeq = 0;
       }
     } catch (e) {}
   }
 
-  function pushUiHistoryStep() {
+  function pushUiHistoryStep(meta = {}) {
     try {
       if (window.history && typeof window.history.pushState === "function") {
         uiHistorySeq += 1;
-        window.history.pushState({ rkSeq: uiHistorySeq }, "");
+        window.history.pushState(Object.assign({ rkSeq: uiHistorySeq, view: currentView }, meta), "");
       }
     } catch (e) {}
   }
@@ -1428,7 +1428,11 @@
             openSurahReader(nextS.id, 0);
           } else {
             showToast(`${surah.name} Sûresi tamamlandı!`);
-            navigateTo("surahs", false);
+            if (viewHistory[viewHistory.length - 1] === "surahs") {
+              goBack(false);
+            } else {
+              navigateTo("surahs", false);
+            }
           }
         });
       }
@@ -4090,7 +4094,7 @@
     }
   }
 
-  function openInstallModal(platform) {
+  function openInstallModal(platform, options = {}) {
     if (!installGuideModal) return;
     const targetPlatform = platform || getDevicePlatform();
     const wasHidden = installGuideModal.classList.contains("hidden");
@@ -4102,7 +4106,7 @@
       installDesktopNativeWrap.classList.toggle("hidden", !deferredInstallPrompt);
     }
     installGuideModal.classList.remove("hidden");
-    if (wasHidden) pushUiHistoryStep();
+    if (wasHidden && !options.reuseHistorySlot) pushUiHistoryStep({ modal: "install-guide" });
     activateModalFocus(installGuideModal, btnCloseInstallModal);
   }
 
@@ -4335,8 +4339,9 @@
         platform === "ios" ? "Ana Ekrana Ekle" : "Uygulamayı Yükle";
     }
     onboardingPromptShownThisSession = true;
+    const wasHidden = mobileInstallPromptModal.classList.contains("hidden");
     mobileInstallPromptModal.classList.remove("hidden");
-    pushUiHistoryStep();
+    if (wasHidden) pushUiHistoryStep({ modal: "install-prompt" });
     activateModalFocus(mobileInstallPromptModal, btnMobileInstallPromptAccept);
     return true;
   }
@@ -4347,7 +4352,7 @@
       const payload = {
         app: "Rehber Kur'an",
         backupVersion: 1,
-        appVersion: window.APP_BUILD_VERSION || "68",
+        appVersion: window.APP_BUILD_VERSION || "73",
         exportedAt: new Date().toISOString(),
         state: {
           theme: state.theme,
@@ -4568,7 +4573,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "72"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "73"))
           .then((reg) => {
             try {
               reg.update();
@@ -4738,7 +4743,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "63"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "73"));
       }
       reg = await navigator.serviceWorker.ready;
 
