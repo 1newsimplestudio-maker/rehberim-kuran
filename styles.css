@@ -2808,8 +2808,135 @@ html.splash-pending .app-shell {
 
 /* ==================== MOBILE APP INSTALL CARD & GUIDE MODAL ==================== */
 .app-install-section {
-  margin-top: 4px;
+  margin-top: 6px;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.home-install-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.14s ease;
+}
+
+.home-install-row:hover {
+  border-color: var(--border-gold);
+  background: var(--bg-surface-elevated);
+}
+
+.home-install-row:active {
+  transform: scale(0.99);
+}
+
+.home-install-row-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-subtle);
+}
+
+.home-install-row-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-install-row-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-install-row-copy strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.home-install-row-copy span {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.home-install-row-arrow {
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.webview-info-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.webview-info-icon {
+  color: var(--accent-gold);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.onboarding-sheet-overlay {
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+.onboarding-bottom-sheet {
+  width: 100%;
+  max-width: 480px;
+  border-radius: 22px 22px 0 0 !important;
+  margin: 0 !important;
+  animation: onboardingSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 640px) {
+  .onboarding-sheet-overlay {
+    padding: 0 16px 20px !important;
+  }
+
+  .onboarding-bottom-sheet {
+    border-radius: 22px !important;
+  }
+}
+
+@keyframes onboardingSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .app-install-card {

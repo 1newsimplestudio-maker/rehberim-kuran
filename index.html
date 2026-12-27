@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "66";
+      window.APP_BUILD_VERSION = "67";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=66" />
+  <link rel="manifest" href="manifest.json?v=67" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=66" />
+  <link rel="stylesheet" href="styles.css?v=67" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -258,72 +258,30 @@
             </div>
           </div>
 
-          <!-- Cihaza Özel Uygulama Kurulum Kartı (Android / iOS / Bilgisayar PWA) -->
+          <!-- Sade, Platforma Duyarlı Tek Satır Uygulama Ekleme / WebView Bilgi Çubuğu -->
           <div class="app-install-section" id="pwa-install-section">
-            <div class="app-install-card">
-              <button type="button" class="install-card-dismiss-btn" id="btn-dismiss-install-card" aria-label="Kurulum kartını kapat">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
+            <button type="button" class="home-install-row hidden" id="btn-home-install-single">
+              <span class="home-install-row-icon" id="home-install-row-icon" aria-hidden="true">
+                <img src="icon-192.png?v=39" alt="" />
+              </span>
+              <span class="home-install-row-copy">
+                <strong id="install-card-title">Telefonuna Uygulama Olarak Ekle</strong>
+                <span id="install-card-desc">İnternetsiz okuma • Tek dokunuşla aç</span>
+              </span>
+              <span class="home-install-row-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+              </span>
+            </button>
+
+            <div class="webview-info-bar hidden" id="webview-info-bar" role="note">
+              <span class="webview-info-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="16" x2="12" y2="12"></line>
+                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
                 </svg>
-              </button>
-              <div class="install-card-head">
-                <div class="install-card-logo">
-                  <img src="icon-192.png?v=39" alt="Rehber Kur'an" />
-                </div>
-                <div class="install-card-copy">
-                  <h4 id="install-card-title">Telefonuna Uygulama Olarak Ekle</h4>
-                  <p id="install-card-desc">İnternetsiz okuma • Tam ekran • Tek dokunuşla aç</p>
-                </div>
-              </div>
-              <div class="install-platform-grid single-platform">
-                <button type="button" class="install-platform-btn android hidden" id="btn-install-android">
-                  <span class="platform-icon-box android" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M17.523 15.341a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm-11.046 0a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5zm11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.137 8.95A12.15 12.15 0 0 0 12 7.835c-1.85 0-3.59.4-5.137 1.115L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.344-4.103-2.688-7.575-6.118-9.44z"/>
-                    </svg>
-                  </span>
-                  <span class="platform-btn-text">
-                    <strong>Android Uygulaması</strong>
-                    <span id="android-install-sub">Hemen Yükle</span>
-                  </span>
-                  <span class="platform-btn-arrow" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                  </span>
-                </button>
-
-                <button type="button" class="install-platform-btn ios hidden" id="btn-install-ios">
-                  <span class="platform-icon-box ios" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.78-.96 2.84 1.04.08 2.09-.52 2.72-1.3z"/>
-                    </svg>
-                  </span>
-                  <span class="platform-btn-text">
-                    <strong>iOS (iPhone) Uygulaması</strong>
-                    <span>Ana Ekrana Ekle</span>
-                  </span>
-                  <span class="platform-btn-arrow" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                  </span>
-                </button>
-
-                <button type="button" class="install-platform-btn desktop hidden" id="btn-install-desktop">
-                  <span class="platform-icon-box desktop" aria-hidden="true">
-                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="2" y="3" width="20" height="14" rx="2.5" ry="2.5"></rect>
-                      <line x1="8" y1="21" x2="16" y2="21"></line>
-                      <line x1="12" y1="17" x2="12" y2="21"></line>
-                    </svg>
-                  </span>
-                  <span class="platform-btn-text">
-                    <strong>Bilgisayara Uygulama Olarak Ekle</strong>
-                    <span id="desktop-install-sub">Masaüstü Uygulaması</span>
-                  </span>
-                  <span class="platform-btn-arrow" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                  </span>
-                </button>
-              </div>
+              </span>
+              <span>Uygulama olarak kurmak için <strong>Safari</strong> veya <strong>Chrome</strong>'da açın</span>
             </div>
           </div>
         </div>
@@ -558,7 +516,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v66</span>
+                <span id="app-version-label" class="settings-version-pill">v67</span>
               </button>
             </div>
           </div>
@@ -878,9 +836,9 @@
       </div>
     </div>
 
-    <!-- ==================== MOBILE APP INSTALL PROMPT MODAL ==================== -->
-    <div class="modal-overlay hidden" id="mobile-install-prompt-modal" role="dialog" aria-modal="true" aria-label="Mobil Uygulama Kurulum Daveti">
-      <div class="modal-sheet push-prompt-sheet mobile-install-sheet">
+    <!-- ==================== PWA INSTALL BOTTOM SHEET (ONBOARDING) ==================== -->
+    <div class="modal-overlay onboarding-sheet-overlay hidden" id="mobile-install-prompt-modal" role="dialog" aria-modal="true" aria-label="Uygulama Kurulum Teklifi">
+      <div class="modal-sheet push-prompt-sheet mobile-install-sheet onboarding-bottom-sheet">
         <div class="install-sheet-handle" aria-hidden="true"></div>
         <button type="button" class="mobile-install-close-btn" id="btn-close-mobile-install-prompt" aria-label="Kapat">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -892,22 +850,16 @@
           <div class="mobile-install-app-icon">
             <img src="icon-192.png?v=39" alt="Rehber Kur'an" />
           </div>
-          <span class="push-prompt-kicker">Mobil Uygulama</span>
-          <h3 class="push-prompt-title">Rehber Kur'an'ı Telefonuna Yükle</h3>
-          <p class="push-prompt-desc">
-            İnternetsiz okuma, tam ekran huzurlu görünüm ve ana ekrandan tek dokunuşla açılış için telefonunuza uygulama olarak ekleyin.
+          <span class="push-prompt-kicker">Rehber Kur'an Uygulaması</span>
+          <h3 class="push-prompt-title" id="onboarding-install-title">Ana Ekranına Ekle</h3>
+          <p class="push-prompt-desc" id="onboarding-install-desc">
+            Okuduğun âyetlere ve notlarına tek dokunuşla, internetsiz ulaşmak ister misin?
           </p>
-        </div>
-
-        <div class="mobile-install-perks">
-          <span class="mobile-install-perk">İnternetsiz Okuma</span>
-          <span class="mobile-install-perk">Tam Ekran</span>
-          <span class="mobile-install-perk">Yer Kaplamaz</span>
         </div>
 
         <div class="push-prompt-actions">
           <button type="button" class="push-prompt-accept-btn" id="btn-mobile-install-prompt-accept">
-            Uygulamayı Şimdi Yükle
+            Uygulamayı Yükle
           </button>
           <button type="button" class="push-prompt-later-btn" id="btn-mobile-install-prompt-later">
             Şimdi Değil
@@ -916,9 +868,9 @@
       </div>
     </div>
 
-    <!-- ==================== DAILY PUSH PERMISSION MODAL ==================== -->
-    <div class="modal-overlay hidden" id="push-prompt-modal" role="dialog" aria-modal="true" aria-label="Günlük Âyet Bildirimi İzni">
-      <div class="modal-sheet push-prompt-sheet">
+    <!-- ==================== DAILY PUSH PRE-PROMPT BOTTOM SHEET ==================== -->
+    <div class="modal-overlay onboarding-sheet-overlay hidden" id="push-prompt-modal" role="dialog" aria-modal="true" aria-label="Günlük Âyet Bildirimi İzni">
+      <div class="modal-sheet push-prompt-sheet onboarding-bottom-sheet">
         <div class="install-sheet-handle" aria-hidden="true"></div>
         <div class="push-prompt-hero">
           <div class="push-prompt-bell-wrap" aria-hidden="true">
@@ -928,16 +880,16 @@
             </svg>
           </div>
           <span class="push-prompt-kicker">Günlük Hatırlatma</span>
-          <h3 class="push-prompt-title">Günlük Âyet Bildirimi Almak İster misiniz?</h3>
+          <h3 class="push-prompt-title">Günlük Âyet Bildirimleri</h3>
           <p class="push-prompt-desc">
-            Her gün güne huzurla başlamanız ve akşam tefekkür etmeniz için seçilmiş bir âyet telefonunuza gelsin.
+            Güne huzurla başlamak için sabah 09:00'da, akşam tefekkürü için 21:00'de seçilmiş bir âyet gönderelim mi?
           </p>
         </div>
 
         <div class="push-prompt-schedule">
           <div class="push-schedule-pill">
             <span class="push-schedule-time">☀️ 09:00</span>
-            <span class="push-schedule-label">Günün Âyeti</span>
+            <span class="push-schedule-label">Sabah Âyeti</span>
           </div>
           <div class="push-schedule-pill">
             <span class="push-schedule-time">🌙 21:00</span>
@@ -962,9 +914,9 @@
 
   </div>
 
-  <script src="quran_data.js?v=66"></script>
-  <script src="hadis_data.js?v=66"></script>
-  <script src="app.js?v=66"></script>
+  <script src="quran_data.js?v=67"></script>
+  <script src="hadis_data.js?v=67"></script>
+  <script src="app.js?v=67"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
