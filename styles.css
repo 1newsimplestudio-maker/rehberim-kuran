@@ -2,6 +2,8 @@
 [data-theme="light"] {
   --bg-outer: #EDE6D8;
   --bg-app: #FAF6EE;
+  --bg-page: #FAF6EE;
+  --bg-canvas: #FAF6EE;
   --bg-surface: #FFFDF8;
   --bg-surface-elevated: #FFFFFF;
   --bg-subtle: #F2ECE0;
@@ -14,6 +16,7 @@
   --text-verse: #1A211D;
 
   --accent-primary: #14533E;
+  --accent-emerald: #14533E;
   --accent-primary-hover: #0E3F2F;
   --accent-soft: rgba(20, 83, 62, 0.1);
   --accent-gold: #8C6420;
@@ -35,6 +38,8 @@
 [data-theme="dark"] {
   --bg-outer: #060D0B;
   --bg-app: #0B1512;
+  --bg-page: #0B1512;
+  --bg-canvas: #0B1512;
   --bg-surface: #11201B;
   --bg-surface-elevated: #162923;
   --bg-subtle: #152620;
@@ -47,6 +52,7 @@
   --text-verse: #F4EFE6;
 
   --accent-primary: #35AD84;
+  --accent-emerald: #35AD84;
   --accent-primary-hover: #42C195;
   --accent-soft: rgba(53, 173, 132, 0.16);
   --accent-gold: #D8AE64;
@@ -66,6 +72,8 @@
 [data-theme="sepia"] {
   --bg-outer: #E3D5BA;
   --bg-app: #F4EAD5;
+  --bg-page: #F4EAD5;
+  --bg-canvas: #F4EAD5;
   --bg-surface: #FBF4E4;
   --bg-surface-elevated: #FFF9EC;
   --bg-subtle: #ECE0C7;
@@ -78,6 +86,7 @@
   --text-verse: #241B12;
 
   --accent-primary: #1F5B44;
+  --accent-emerald: #1F5B44;
   --accent-primary-hover: #174634;
   --accent-soft: rgba(31, 91, 68, 0.11);
   --accent-gold: #8A5D1E;
@@ -5511,10 +5520,17 @@ button,
 }
 
 .daily-goal-option.active {
-  background: var(--accent-emerald);
-  border-color: var(--accent-emerald);
-  color: #FFFDF8;
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #FFFFFF;
   box-shadow: 0 2px 8px rgba(20, 83, 62, 0.28);
+}
+
+[data-theme="dark"] .daily-goal-option.active,
+[data-theme="dark"] .mark-read-btn.checked,
+[data-theme="dark"] .filter-tab.active,
+[data-theme="dark"] .jump-num-btn.active {
+  color: #071912;
 }
 
 .settings-goal-hint {
@@ -5813,11 +5829,25 @@ button,
 
 button.hero-resume-row {
   width: 100%;
-  border: none;
+  background: rgba(6, 26, 19, 0.28);
+  border: 1px solid rgba(232, 199, 130, 0.24);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-top: 10px;
   font: inherit;
-  color: inherit;
+  color: #FFFDF8;
   cursor: pointer;
   text-align: left;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+button.hero-resume-row:hover {
+  background: rgba(6, 26, 19, 0.42);
+  border-color: rgba(232, 199, 130, 0.48);
+}
+
+button.hero-resume-row:active {
+  transform: scale(0.99);
 }
 
 /* Hadis Topic Filter & Jump Toolbar */
