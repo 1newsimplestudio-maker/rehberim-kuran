@@ -4568,7 +4568,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "71"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "72"))
           .then((reg) => {
             try {
               reg.update();
@@ -4942,7 +4942,51 @@
       addRow("Hadislerle İslâm", `Cilt ${h.diyanetVolume}, Sayfa ${h.diyanetPage}`);
     }
 
-    container.appendChild(list);
+    const uniqueBooks = [];
+    entries.forEach((e) => {
+      if (e.book && !uniqueBooks.includes(e.book)) uniqueBooks.push(e.book);
+    });
+    let summaryText = "Kaynak Bilgisi";
+    if (uniqueBooks.length === 1) {
+      summaryText = `Kaynak: ${uniqueBooks[0]}`;
+    } else if (uniqueBooks.length === 2) {
+      summaryText = `Kaynak: ${uniqueBooks[0]}, ${uniqueBooks[1]}`;
+    } else if (uniqueBooks.length > 2) {
+      summaryText = `Kaynak: ${uniqueBooks[0]}, ${uniqueBooks[1]} +${uniqueBooks.length - 2}`;
+    }
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "hadis-meta-toggle";
+    toggleBtn.setAttribute("aria-expanded", "false");
+
+    const textSpan = document.createElement("span");
+    textSpan.className = "hadis-meta-toggle-text";
+    textSpan.textContent = summaryText;
+
+    const chevronSpan = document.createElement("span");
+    chevronSpan.className = "hadis-meta-chevron";
+    chevronSpan.setAttribute("aria-hidden", "true");
+    chevronSpan.textContent = "▾";
+
+    toggleBtn.appendChild(textSpan);
+    toggleBtn.appendChild(chevronSpan);
+
+    const bodyWrap = document.createElement("div");
+    bodyWrap.className = "hadis-meta-body hidden";
+    bodyWrap.appendChild(list);
+
+    container.classList.remove("is-open");
+    toggleBtn.addEventListener("click", () => {
+      const willOpen = bodyWrap.classList.contains("hidden");
+      bodyWrap.classList.toggle("hidden", !willOpen);
+      container.classList.toggle("is-open", willOpen);
+      toggleBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      chevronSpan.textContent = willOpen ? "▴" : "▾";
+    });
+
+    container.appendChild(toggleBtn);
+    container.appendChild(bodyWrap);
   }
 
   function createHadisSlideElement(h, idx, total) {
