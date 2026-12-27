@@ -3562,7 +3562,7 @@
             if (curPlatform === "ios") {
               openInstallModal("ios");
             } else {
-              triggerNativeInstallOrGuide(curPlatform);
+              triggerNativeInstall();
             }
           });
         }
