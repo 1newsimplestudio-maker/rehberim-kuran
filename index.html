@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "67";
+      window.APP_BUILD_VERSION = "68";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=67" />
+  <link rel="manifest" href="manifest.json?v=68" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=67" />
+  <link rel="stylesheet" href="styles.css?v=68" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -105,7 +105,7 @@
 
       <div class="top-bar-right">
         <!-- Quick Jump to Verse button (hidden) -->
-        <button type="button" class="pill-btn hidden" id="btn-jump-verse" title="Ayete Git">
+        <button type="button" class="pill-btn hidden" id="btn-jump-verse" title="Âyete Git">
           <span id="reader-counter-pill">1 / 7</span>
         </button>
 
@@ -336,7 +336,7 @@
         </div>
         <!-- Subtle Swipe Hint on First Open -->
         <div class="swipe-hint" id="swipe-hint">
-          <span>Sonraki ayet için yukarı kaydırın</span>
+          <span>Sonraki âyet için yukarı kaydırın</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 19V5M5 12l7-7 7 7"/>
           </svg>
@@ -452,7 +452,7 @@
                 </div>
                 <div class="font-controls-row compact-slider-row">
                   <button class="font-step-btn" id="btn-font-decrease" type="button" title="Küçült" aria-label="Metni Küçült">A−</button>
-                  <input type="range" id="font-size-slider" min="16" max="32" step="1" value="22" aria-label="Ayet metin boyutu" />
+                  <input type="range" id="font-size-slider" min="16" max="32" step="1" value="22" aria-label="Âyet metin boyutu" />
                   <button class="font-step-btn" id="btn-font-increase" type="button" title="Büyüt" aria-label="Metni Büyüt">A+</button>
                 </div>
                 <div class="font-preview-box compact-preview" id="font-preview-box">
@@ -516,8 +516,74 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v67</span>
+                <span id="app-version-label" class="settings-version-pill">v68</span>
               </button>
+            </div>
+          </div>
+
+          <!-- Veri Yedekleme -->
+          <div class="settings-section" id="settings-backup-section">
+            <div class="settings-section-title">Veri Yedekleme</div>
+            <div class="settings-card settings-list-card">
+              <button type="button" class="settings-list-row" id="btn-export-backup">
+                <span class="settings-row-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <div class="drawer-toggle-info">
+                    <span class="drawer-toggle-title">Yedeği İndir (.json)</span>
+                    <span class="drawer-toggle-desc">İlerleme, kayıtlı âyet/hadis ve tüm notlar</span>
+                  </div>
+                </span>
+                <svg class="drawer-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+
+              <div class="settings-hairline"></div>
+
+              <button type="button" class="settings-list-row" id="btn-import-backup">
+                <span class="settings-row-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                  <div class="drawer-toggle-info">
+                    <span class="drawer-toggle-title">Yedekten Geri Yükle</span>
+                    <span class="drawer-toggle-desc">Önceden indirdiğiniz .json yedeğini seçin</span>
+                  </div>
+                </span>
+                <svg class="drawer-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+              <input type="file" id="input-import-backup" accept=".json,application/json" class="hidden" aria-label="Yedek dosyası seç" />
+            </div>
+          </div>
+
+          <!-- Kaynaklar & Hakkında -->
+          <div class="settings-section" id="settings-about-section">
+            <div class="settings-section-title">Kaynaklar &amp; Hakkında</div>
+            <div class="settings-card settings-about-card">
+              <div class="settings-about-item">
+                <span class="settings-about-label">Kur’an-ı Kerim Meâli</span>
+                <p class="settings-about-value">
+                  Diyanet İşleri Başkanlığı — Kur’an-ı Kerim Meâli (Doç. Dr. Halil Altuntaş – Dr. Muzaffer Şahin, Ankara 2011, 12. Baskı, ISBN: 978-975-19-3243-3)
+                </p>
+              </div>
+              <div class="settings-hairline"></div>
+              <div class="settings-about-item">
+                <span class="settings-about-label">Hadis-i Şerif Derlemesi</span>
+                <p class="settings-about-value">
+                  Diyanet İşleri Başkanlığı — Hadislerle İslâm (7 Cilt) ve Din Hizmetleri Genel Müdürlüğü Hadis Seçkileri (1.372 Hadis-i Şerif)
+                </p>
+              </div>
+              <div class="settings-hairline"></div>
+              <div class="settings-privacy-note">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                <span>Okuma ilerlemeniz, kaydettiğiniz âyetler ve notlarınız yalnızca kendi cihazınızda saklanır; hiçbir sunucuya gönderilmez.</span>
+              </div>
             </div>
           </div>
         </div>
@@ -530,13 +596,13 @@
       <div class="modal-sheet">
         <div class="modal-sheet-header">
           <div>
-            <h3 id="note-modal-title">Ayet Notu</h3>
+            <h3 id="note-modal-title">Âyet Notu</h3>
             <p class="modal-sheet-sub" id="note-modal-ref">(Bakara Sûresi, 1. Âyet)</p>
           </div>
           <button type="button" class="close-mini-btn" id="btn-close-note-modal" aria-label="Kapat">&times;</button>
         </div>
         <blockquote class="modal-verse-quote" id="note-modal-verse-preview"></blockquote>
-        <textarea id="note-textarea" rows="4" placeholder="Bu ayet hakkındaki düşüncelerinizi, tefekkürünüzü veya notunuzu buraya yazın..."></textarea>
+        <textarea id="note-textarea" rows="4" placeholder="Bu âyet hakkındaki düşüncelerinizi, tefekkürünüzü veya notunuzu buraya yazın..."></textarea>
         <div class="modal-actions">
           <button type="button" class="btn-outline danger hidden" id="btn-delete-note">Notu Sil</button>
           <button type="button" class="btn-primary" id="btn-save-note">Notu Kaydet</button>
@@ -545,12 +611,12 @@
     </div>
 
     <!-- ==================== JUMP TO VERSE MODAL ==================== -->
-    <div class="modal-overlay hidden" id="jump-modal" role="dialog" aria-modal="true" aria-label="Ayete Git">
+    <div class="modal-overlay hidden" id="jump-modal" role="dialog" aria-modal="true" aria-label="Âyete Git">
       <div class="modal-sheet compact">
         <div class="modal-sheet-header">
           <div>
-            <h3>Ayete Git</h3>
-            <p class="modal-sheet-sub" id="jump-modal-sub">Sûre içindeki ayeti seçin</p>
+            <h3>Âyete Git</h3>
+            <p class="modal-sheet-sub" id="jump-modal-sub">Sûre içindeki âyeti seçin</p>
           </div>
           <button type="button" class="close-mini-btn" id="btn-close-jump-modal" aria-label="Kapat">&times;</button>
         </div>
@@ -563,8 +629,8 @@
       <div class="modal-sheet share-sheet">
         <div class="modal-sheet-header">
           <div>
-            <h3 id="share-modal-title">Ayet Kartını Paylaş</h3>
-            <p class="modal-sheet-sub" id="share-modal-sub">Sosyal medya için özel tasarlanmış ayet kartı</p>
+            <h3 id="share-modal-title">Âyet Kartını Paylaş</h3>
+            <p class="modal-sheet-sub" id="share-modal-sub">Sosyal medya için özel tasarlanmış âyet kartı</p>
           </div>
           <button type="button" class="close-mini-btn" id="btn-close-share-modal" aria-label="Kapat">&times;</button>
         </div>
@@ -831,7 +897,7 @@
         </div>
 
         <div class="install-footer-note" id="install-footer-note">
-          Cihazınızda yer kaplamaz • Tüm notlarınız güvende kalır
+          Cihazınızda yer kaplamaz • Verileriniz cihazınızda saklanır, Ayarlar'dan dilediğiniz zaman yedekleyebilirsiniz
         </div>
       </div>
     </div>
@@ -914,9 +980,9 @@
 
   </div>
 
-  <script src="quran_data.js?v=67"></script>
-  <script src="hadis_data.js?v=67"></script>
-  <script src="app.js?v=67"></script>
+  <script src="quran_data.js?v=68"></script>
+  <script src="hadis_data.js?v=68"></script>
+  <script src="app.js?v=68"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");

@@ -131,6 +131,9 @@
   const drawerNoteTitle = document.getElementById("drawer-note-title");
   const drawerNoteSub = document.getElementById("drawer-note-sub");
   const btnForceRefresh = document.getElementById("btn-force-refresh");
+  const btnExportBackup = document.getElementById("btn-export-backup");
+  const btnImportBackup = document.getElementById("btn-import-backup");
+  const inputImportBackup = document.getElementById("input-import-backup");
   const appVersionLabel = document.getElementById("app-version-label");
   const btnToggleKeepAwake = document.getElementById("btn-toggle-keep-awake");
   const keepAwakeDesc = document.getElementById("keep-awake-desc");
@@ -1010,7 +1013,7 @@
           ${getCardDecorationSVG()}
 
           <!-- Top Verse Number Badge (Clickable to Jump to Any Verse) -->
-          <button class="card-top-badge btn-card-jump" type="button" title="Ayete Git">
+          <button class="card-top-badge btn-card-jump" type="button" title="Âyete Git">
             <span class="badge-verse-num">${verse.verseNumber}. Âyet</span>
             <span class="badge-verse-total">/ ${surah.totalVerses}</span>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -1266,7 +1269,7 @@
     const exists = !!state.savedVerses[key];
     if (exists) {
       delete state.savedVerses[key];
-      showToast("Ayet kaydedilenlerden çıkarıldı");
+      showToast("Âyet kaydedilenlerden çıkarıldı");
     } else {
       state.savedVerses[key] = {
         key,
@@ -1276,7 +1279,7 @@
         text: verse.text,
         savedAt: Date.now()
       };
-      showToast("Ayet kaydedilenlere eklendi");
+      showToast("Âyet kaydedilenlere eklendi");
       recordOnboardingActivity("save");
       setTimeout(() => evaluateOnboardingPrompt("save"), 650);
     }
@@ -1389,7 +1392,7 @@
           <div class="saved-verse-ref"></div>
           <div class="saved-card-footer">
             <div style="display:flex; gap:8px;">
-              <button class="card-mini-btn btn-note-open" type="button">${isHadisNote ? "Hadise Git" : "Ayete Git"}</button>
+              <button class="card-mini-btn btn-note-open" type="button">${isHadisNote ? "Hadise Git" : "Âyete Git"}</button>
               <button class="card-mini-btn btn-note-edit" type="button">Düzenle</button>
             </div>
             <button class="card-mini-btn danger btn-note-remove" type="button">Sil</button>
@@ -1531,8 +1534,8 @@
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
           </div>
-          <h2 class="empty-state-title">Henüz Kaydedilen Ayet Yok</h2>
-          <p class="empty-state-desc">Okuma ekranında beğendiğiniz ayetleri ayet kartının altındaki “Kaydet” butonuna dokunarak buraya ekleyebilirsiniz.</p>
+          <h2 class="empty-state-title">Henüz Kaydedilen Âyet Yok</h2>
+          <p class="empty-state-desc">Okuma ekranında beğendiğiniz âyetleri âyet kartının altındaki “Kaydet” butonuna dokunarak buraya ekleyebilirsiniz.</p>
         </div>
       `;
       return;
@@ -1571,7 +1574,7 @@
         saveState();
         renderHomeStats();
         renderSavedVerses();
-        showToast("Ayet kayıtlardan kaldırıldı");
+        showToast("Âyet kayıtlardan kaldırıldı");
       });
 
       fragment.appendChild(card);
@@ -1807,8 +1810,8 @@
   function openShareModal(surah, verse, options = {}) {
     const wasHidden = shareModal.classList.contains("hidden");
     currentShareData = { type: "verse", surah, verse };
-    if (shareModalTitle) shareModalTitle.textContent = "Ayet Kartını Paylaş";
-    if (shareModalSub) shareModalSub.textContent = "Sosyal medya için özel tasarlanmış ayet kartı";
+    if (shareModalTitle) shareModalTitle.textContent = "Âyet Kartını Paylaş";
+    if (shareModalSub) shareModalSub.textContent = "Sosyal medya için özel tasarlanmış âyet kartı";
     syncShareOptionButtons();
     drawShareCardOnCanvas(currentShareData);
     shareModal.classList.remove("hidden");
@@ -2246,6 +2249,24 @@
       appVersionLabel.textContent = "v" + window.APP_BUILD_VERSION;
     }
 
+    if (btnExportBackup) {
+      btnExportBackup.addEventListener("click", () => {
+        exportUserBackupJson();
+      });
+    }
+
+    if (btnImportBackup && inputImportBackup) {
+      btnImportBackup.addEventListener("click", () => {
+        inputImportBackup.value = "";
+        inputImportBackup.click();
+      });
+      inputImportBackup.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) importUserBackupFile(file);
+        inputImportBackup.value = "";
+      });
+    }
+
     if (btnForceRefresh) {
       btnForceRefresh.addEventListener("click", () => {
         if (!window.location.protocol.startsWith("http")) {
@@ -2518,13 +2539,13 @@
       link.href = dataUrl;
       link.click();
       recordOnboardingActivity("share");
-      showToast(isHadis ? "Hadis kartı görseli indirildi" : "Ayet kartı görseli indirildi");
+      showToast(isHadis ? "Hadis kartı görseli indirildi" : "Âyet kartı görseli indirildi");
     });
 
     btnNativeShare.addEventListener("click", async () => {
       if (!currentShareData) return;
       const isHadis = currentShareData.type === "hadis";
-      const shareTitle = isHadis ? "Rehber Kur'an — Hadis Kartı" : "Rehber Kur'an — Ayet Kartı";
+      const shareTitle = isHadis ? "Rehber Kur'an — Hadis Kartı" : "Rehber Kur'an — Âyet Kartı";
       const fileName = isHadis ? "hadis-karti.png" : "ayet-karti.png";
       const text = getShareFormattedText();
       if (window.AndroidNative && typeof window.AndroidNative.shareCardImage === "function") {
@@ -2601,7 +2622,7 @@
       }
       const copyLabel = currentShareData && currentShareData.type === "hadis"
         ? "Hadis metni panoya kopyalandı"
-        : "Ayet metni panoya kopyalandı";
+        : "Âyet metni panoya kopyalandı";
       showToast(copied ? copyLabel : "Kopyalama başarısız oldu");
     });
 
@@ -3539,6 +3560,123 @@
     return true;
   }
 
+  // ==================== USER DATA BACKUP & RESTORE (.JSON) ====================
+  function exportUserBackupJson() {
+    try {
+      const payload = {
+        app: "Rehber Kur'an",
+        backupVersion: 1,
+        appVersion: window.APP_BUILD_VERSION || "68",
+        exportedAt: new Date().toISOString(),
+        state: {
+          theme: state.theme,
+          fontSize: state.fontSize,
+          fontFamily: state.fontFamily,
+          keepAwake: !!state.keepAwake,
+          readSurahs: state.readSurahs || {},
+          surahProgress: state.surahProgress || {},
+          lastSurahId: state.lastSurahId || 1,
+          lastHadisIndex: state.lastHadisIndex || 0,
+          savedVerses: state.savedVerses || {},
+          savedHadiths: state.savedHadiths || {},
+          savedNotes: state.savedNotes || {},
+          shareTheme: state.shareTheme || "emerald",
+          shareFormat: state.shareFormat || "post",
+          todayReadDate: state.todayReadDate || "",
+          todayReadVerses: Array.isArray(state.todayReadVerses) ? state.todayReadVerses : [],
+          streakDays: state.streakDays || 0,
+          lastActiveDate: state.lastActiveDate || ""
+        },
+        onboardingState: loadOnboardingState()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rehber-kuran-yedek-${getTodayDateStamp()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast("Yedek dosyanız indirildi");
+    } catch (e) {
+      showToast("Yedek dosyası oluşturulamadı");
+    }
+  }
+
+  function isPlainObject(val) {
+    return val !== null && typeof val === "object" && !Array.isArray(val);
+  }
+
+  async function importUserBackupFile(file) {
+    try {
+      const text = await file.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch (parseErr) {
+        showToast("Geçersiz veya bozuk yedek dosyası (.json okunamadı)");
+        return;
+      }
+
+      if (!isPlainObject(parsed) || !isPlainObject(parsed.state)) {
+        showToast("Geçersiz yedek dosyası: Rehber Kur'an yedeği bulunamadı");
+        return;
+      }
+
+      const st = parsed.state;
+      const hasValidShape =
+        isPlainObject(st.readSurahs) ||
+        isPlainObject(st.savedVerses) ||
+        isPlainObject(st.savedHadiths) ||
+        isPlainObject(st.savedNotes) ||
+        isPlainObject(st.surahProgress);
+
+      if (!hasValidShape) {
+        showToast("Yedek dosyası eksik veya bozuk görünüyor");
+        return;
+      }
+
+      if (st.theme === "dark" || st.theme === "light") state.theme = st.theme;
+      if (typeof st.fontSize === "number" && st.fontSize >= 16 && st.fontSize <= 32) state.fontSize = st.fontSize;
+      if (st.fontFamily === "serif" || st.fontFamily === "sans" || st.fontFamily === "classic") state.fontFamily = st.fontFamily;
+      if (typeof st.keepAwake === "boolean") state.keepAwake = st.keepAwake;
+      if (isPlainObject(st.readSurahs)) state.readSurahs = st.readSurahs;
+      if (isPlainObject(st.surahProgress)) state.surahProgress = st.surahProgress;
+      if (typeof st.lastSurahId === "number" && st.lastSurahId >= 1 && st.lastSurahId <= 114) state.lastSurahId = Math.floor(st.lastSurahId);
+      if (typeof st.lastHadisIndex === "number" && st.lastHadisIndex >= 0) state.lastHadisIndex = Math.floor(st.lastHadisIndex);
+      if (isPlainObject(st.savedVerses)) state.savedVerses = st.savedVerses;
+      if (isPlainObject(st.savedHadiths)) state.savedHadiths = st.savedHadiths;
+      if (isPlainObject(st.savedNotes)) state.savedNotes = st.savedNotes;
+      if (typeof st.shareTheme === "string") state.shareTheme = st.shareTheme;
+      if (typeof st.shareFormat === "string") state.shareFormat = st.shareFormat;
+      if (typeof st.todayReadDate === "string") state.todayReadDate = st.todayReadDate;
+      if (Array.isArray(st.todayReadVerses)) state.todayReadVerses = st.todayReadVerses;
+      if (typeof st.streakDays === "number" && st.streakDays >= 0) state.streakDays = Math.floor(st.streakDays);
+      if (typeof st.lastActiveDate === "string") state.lastActiveDate = st.lastActiveDate;
+
+      saveState();
+
+      if (isPlainObject(parsed.onboardingState)) {
+        const mergedOb = Object.assign(defaultOnboardingState(), parsed.onboardingState, {
+          visitDays: Array.isArray(parsed.onboardingState.visitDays) ? parsed.onboardingState.visitDays : []
+        });
+        saveOnboardingState(mergedOb);
+      }
+
+      applyTheme(state.theme);
+      applyFontSize(state.fontSize);
+      applyFontFamily(state.fontFamily);
+      applyKeepAwakeUI();
+      renderHomeStats();
+      if (currentView === "saved-verses") renderSavedVerses();
+      if (currentView === "surahs") renderSurahList(false);
+      showToast("Yedeğiniz başarıyla yüklendi");
+    } catch (e) {
+      showToast("Yedek dosyası okunurken bir hata oluştu");
+    }
+  }
+
   function initPwaSupport() {
     initOnboardingSession();
     const platform = getDevicePlatform();
@@ -3646,7 +3784,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "67"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "68"))
           .then((reg) => {
             try {
               reg.update();
