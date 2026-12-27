@@ -5548,8 +5548,8 @@ button,
 /* ==================== MOBILE READER TOP-BAR POLISH (v76) ==================== */
 @media (max-width: 480px) {
   .top-bar.is-reader-view {
-    padding: env(safe-area-inset-top) 8px 0;
-    gap: 6px;
+    padding: env(safe-area-inset-top) 7px 0;
+    gap: 5px;
   }
 
   .top-bar.is-reader-view .brand-logo {
@@ -5557,7 +5557,7 @@ button,
   }
 
   .top-bar.is-reader-view .top-bar-left {
-    gap: 6px;
+    gap: 5px;
   }
 
   .top-bar.is-reader-view .brand-title {
@@ -5565,28 +5565,28 @@ button,
   }
 
   .top-bar.is-reader-view .app-title {
-    font-size: 14.5px;
+    font-size: 14px;
     line-height: 1.2;
   }
 
   .top-bar.is-reader-view .app-subtitle {
-    font-size: 10.5px;
+    font-size: 10px;
     line-height: 1.2;
   }
 
   .top-bar.is-reader-view .top-bar-right {
-    gap: 4px;
+    gap: 3px;
   }
 
   .top-bar.is-reader-view .icon-btn {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
   }
 
   .top-bar.is-reader-view .icon-btn svg {
-    width: 17px;
-    height: 17px;
+    width: 15px;
+    height: 15px;
   }
 
   .top-bar.is-reader-view .reader-mode-toggle {
@@ -5595,8 +5595,8 @@ button,
   }
 
   .top-bar.is-reader-view .reader-mode-btn {
-    padding: 4px 7px;
-    font-size: 10.5px;
+    padding: 4px 6px;
+    font-size: 10px;
   }
 }
 
@@ -5950,6 +5950,67 @@ button.hadis-num-pill:hover {
 
 [data-theme="sepia"] .hero-banner {
   background: linear-gradient(145deg, #245743 0%, #173E2F 100%);
+}
+
+/* ==================== JUZ TABS & FOCUS READING MODE (v80) ==================== */
+.surah-juz-tabs {
+  margin-bottom: 10px;
+}
+
+.focus-exit-btn {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 14px;
+  z-index: 55;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-gold);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.58;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+  transition: opacity 0.2s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.focus-exit-btn:hover,
+.focus-exit-btn:focus-visible {
+  opacity: 0.96;
+  color: var(--text-primary);
+}
+
+body.focus-reading-mode .top-bar {
+  display: none !important;
+}
+
+body.focus-reading-mode .verse-card-actions,
+body.focus-reading-mode .list-verse-actions,
+body.focus-reading-mode .card-top-badge,
+body.focus-reading-mode .swipe-hint,
+body.focus-reading-mode .verse-note-indicator,
+body.focus-reading-mode .list-note-preview {
+  display: none !important;
+}
+
+body.focus-reading-mode .verse-slide {
+  padding-top: max(22px, calc(16px + env(safe-area-inset-top)));
+  padding-bottom: max(22px, calc(16px + env(safe-area-inset-bottom)));
+}
+
+body.focus-reading-mode .verse-card {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
+body.focus-reading-mode .list-reader-inner {
+  padding-top: max(54px, calc(46px + env(safe-area-inset-top)));
+  padding-bottom: max(48px, calc(32px + env(safe-area-inset-bottom)));
 }
 
 @media (max-width: 380px) {

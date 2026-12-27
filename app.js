@@ -18,6 +18,7 @@
     audioSpeed: 1,
     audioAutoAdvance: true,
     readSurahs: {},       // { [surahId]: true }
+    readJuzs: {},         // { [juzNum]: true }
     surahProgress: {},    // { [surahId]: verseBlockIndex (0-based) }
     lastActiveSurah: null,
     lastHadisIndex: 0,    // 0-based index of last viewed hadith
@@ -59,6 +60,7 @@
         if ([0.85, 1, 1.25].includes(parsed.audioSpeed)) state.audioSpeed = parsed.audioSpeed;
         if (typeof parsed.audioAutoAdvance === "boolean") state.audioAutoAdvance = parsed.audioAutoAdvance;
         if (parsed.readSurahs && typeof parsed.readSurahs === "object") state.readSurahs = parsed.readSurahs;
+        if (parsed.readJuzs && typeof parsed.readJuzs === "object") state.readJuzs = parsed.readJuzs;
         if (parsed.surahProgress && typeof parsed.surahProgress === "object") state.surahProgress = parsed.surahProgress;
         if (parsed.lastActiveSurah) state.lastActiveSurah = parsed.lastActiveSurah;
         if (typeof parsed.lastHadisIndex === "number" && parsed.lastHadisIndex >= 0) {
@@ -132,6 +134,11 @@
   const readerModeToggle = document.getElementById("reader-mode-toggle");
   const btnModeCard = document.getElementById("btn-mode-card");
   const btnModeList = document.getElementById("btn-mode-list");
+  const btnFocusMode = document.getElementById("btn-focus-mode");
+  const btnExitFocusMode = document.getElementById("btn-exit-focus-mode");
+  const tabBrowseSurahs = document.getElementById("tab-browse-surahs");
+  const tabBrowseJuzs = document.getElementById("tab-browse-juzs");
+  const filterTabAll = document.getElementById("filter-tab-all");
   const verseListView = document.getElementById("verse-list-view");
   const readerCounterPill = document.getElementById("reader-counter-pill");
 
@@ -554,6 +561,10 @@
     if (topBarEl) topBarEl.classList.toggle("is-reader-view", viewName === "reader");
     btnJumpVerse.classList.add("hidden");
     if (readerModeToggle) readerModeToggle.classList.toggle("hidden", viewName !== "reader");
+    if (btnFocusMode) btnFocusMode.classList.toggle("hidden", viewName !== "reader");
+    if (viewName !== "reader" && isFocusReadingMode) {
+      exitFocusMode({ fromPopState: true });
+    }
     if (btnOpenSearch) btnOpenSearch.classList.toggle("hidden", viewName === "search");
     btnSettings.classList.toggle("hidden", viewName === "settings");
 
@@ -700,6 +711,10 @@
     }
     if (pushPromptModal && !pushPromptModal.classList.contains("hidden")) {
       dismissPushPromptForToday({ fromPopState });
+      return true;
+    }
+    if (isFocusReadingMode) {
+      exitFocusMode({ fromPopState });
       return true;
     }
     if (currentView !== "home") {
@@ -954,8 +969,240 @@
     menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis • ${Object.keys(state.savedNotes).length} Not`;
   }
 
+  // ==================== FOCUS (DISTRACTION-FREE) READING MODE (v80) ====================
+  let isFocusReadingMode = false;
+
+  function enterFocusMode() {
+    if (currentView !== "reader" || isFocusReadingMode) return;
+    isFocusReadingMode = true;
+    document.body.classList.add("focus-reading-mode");
+    if (btnExitFocusMode) btnExitFocusMode.classList.remove("hidden");
+    pushUiHistoryStep({ modal: "focus-mode" });
+  }
+
+  function exitFocusMode(options = {}) {
+    if (!isFocusReadingMode) return;
+    isFocusReadingMode = false;
+    document.body.classList.remove("focus-reading-mode");
+    if (btnExitFocusMode) btnExitFocusMode.classList.add("hidden");
+    if (!options.fromPopState) {
+      popUiHistoryStep();
+    }
+  }
+
+  // ==================== JUZ (1–30) DATA & BROWSE VIEW (v80) ====================
+  const JUZ_DATA = [
+    { juz: 1, startSurahId: 1, startVerse: 1, endSurahId: 2, endVerse: 141 },
+    { juz: 2, startSurahId: 2, startVerse: 142, endSurahId: 2, endVerse: 252 },
+    { juz: 3, startSurahId: 2, startVerse: 253, endSurahId: 3, endVerse: 91 },
+    { juz: 4, startSurahId: 3, startVerse: 92, endSurahId: 4, endVerse: 23 },
+    { juz: 5, startSurahId: 4, startVerse: 24, endSurahId: 4, endVerse: 147 },
+    { juz: 6, startSurahId: 4, startVerse: 148, endSurahId: 5, endVerse: 81 },
+    { juz: 7, startSurahId: 5, startVerse: 82, endSurahId: 6, endVerse: 110 },
+    { juz: 8, startSurahId: 6, startVerse: 111, endSurahId: 7, endVerse: 87 },
+    { juz: 9, startSurahId: 7, startVerse: 88, endSurahId: 8, endVerse: 40 },
+    { juz: 10, startSurahId: 8, startVerse: 41, endSurahId: 9, endVerse: 92 },
+    { juz: 11, startSurahId: 9, startVerse: 93, endSurahId: 11, endVerse: 5 },
+    { juz: 12, startSurahId: 11, startVerse: 6, endSurahId: 12, endVerse: 52 },
+    { juz: 13, startSurahId: 12, startVerse: 53, endSurahId: 14, endVerse: 52 },
+    { juz: 14, startSurahId: 15, startVerse: 1, endSurahId: 16, endVerse: 128 },
+    { juz: 15, startSurahId: 17, startVerse: 1, endSurahId: 18, endVerse: 74 },
+    { juz: 16, startSurahId: 18, startVerse: 75, endSurahId: 20, endVerse: 135 },
+    { juz: 17, startSurahId: 21, startVerse: 1, endSurahId: 22, endVerse: 78 },
+    { juz: 18, startSurahId: 23, startVerse: 1, endSurahId: 25, endVerse: 20 },
+    { juz: 19, startSurahId: 25, startVerse: 21, endSurahId: 27, endVerse: 55 },
+    { juz: 20, startSurahId: 27, startVerse: 56, endSurahId: 29, endVerse: 45 },
+    { juz: 21, startSurahId: 29, startVerse: 46, endSurahId: 33, endVerse: 30 },
+    { juz: 22, startSurahId: 33, startVerse: 31, endSurahId: 36, endVerse: 27 },
+    { juz: 23, startSurahId: 36, startVerse: 28, endSurahId: 39, endVerse: 31 },
+    { juz: 24, startSurahId: 39, startVerse: 32, endSurahId: 41, endVerse: 46 },
+    { juz: 25, startSurahId: 41, startVerse: 47, endSurahId: 45, endVerse: 37 },
+    { juz: 26, startSurahId: 46, startVerse: 1, endSurahId: 51, endVerse: 30 },
+    { juz: 27, startSurahId: 51, startVerse: 31, endSurahId: 57, endVerse: 29 },
+    { juz: 28, startSurahId: 58, startVerse: 1, endSurahId: 66, endVerse: 12 },
+    { juz: 29, startSurahId: 67, startVerse: 1, endSurahId: 77, endVerse: 50 },
+    { juz: 30, startSurahId: 78, startVerse: 1, endSurahId: 114, endVerse: 6 }
+  ];
+
+  let surahBrowseMode = "surahs"; // 'surahs' | 'juzs'
+
+  function findVerseIndexInSurah(surah, targetVerseNum) {
+    if (!surah || !Array.isArray(surah.verses)) return -1;
+    const target = Number(targetVerseNum);
+    return surah.verses.findIndex((v) => {
+      const raw = String(v.verseNumber).trim();
+      if (raw === String(target)) return true;
+      const nums = raw
+        .split(/[,\-–]+/)
+        .map((x) => parseInt(x.trim(), 10))
+        .filter((n) => !isNaN(n));
+      if (nums.length === 1) return nums[0] === target;
+      if (nums.length >= 2) {
+        if (raw.includes("-") || raw.includes("–")) {
+          return target >= nums[0] && target <= nums[nums.length - 1];
+        }
+        return nums.includes(target);
+      }
+      return false;
+    });
+  }
+
+  function resolveJuzStart(juzObj) {
+    if (!juzObj || !SURAHS.length) return null;
+    const startSurah = SURAHS.find((s) => s.id === juzObj.startSurahId);
+    const endSurah = SURAHS.find((s) => s.id === juzObj.endSurahId);
+    if (!startSurah || !endSurah) return null;
+    const startIdx = findVerseIndexInSurah(startSurah, juzObj.startVerse);
+    if (startIdx < 0) return null;
+    return {
+      juz: juzObj.juz,
+      startSurah,
+      endSurah,
+      startVerse: juzObj.startVerse,
+      endVerse: juzObj.endVerse,
+      startIdx,
+      verse: startSurah.verses[startIdx]
+    };
+  }
+
+  window.__JUZ_DATA = JUZ_DATA;
+  window.__resolveJuzStart = resolveJuzStart;
+
+  function setSurahBrowseMode(mode) {
+    surahBrowseMode = mode === "juzs" ? "juzs" : "surahs";
+    const isJuz = surahBrowseMode === "juzs";
+    if (tabBrowseSurahs) {
+      tabBrowseSurahs.classList.toggle("active", !isJuz);
+      tabBrowseSurahs.setAttribute("aria-selected", !isJuz ? "true" : "false");
+    }
+    if (tabBrowseJuzs) {
+      tabBrowseJuzs.classList.toggle("active", isJuz);
+      tabBrowseJuzs.setAttribute("aria-selected", isJuz ? "true" : "false");
+    }
+    if (filterTabAll) {
+      filterTabAll.textContent = isJuz ? "Tümü (30)" : "Tümü (114)";
+    }
+    if (surahSearchInput) {
+      surahSearchInput.placeholder = isJuz
+        ? "Cüz numarası veya sûre adı ara (1 - 30)..."
+        : "Sûre adı veya numarası ara (1 - 114)...";
+    }
+    if (currentView === "surahs") {
+      if (isJuz) {
+        const readJuzCount = Object.keys(state.readJuzs || {}).filter((k) => state.readJuzs[k]).length;
+        headerTitle.textContent = "Cüzler (1 - 30)";
+        headerSubtitle.textContent = `${readJuzCount} / 30 Cüz Okundu`;
+      } else {
+        headerTitle.textContent = "Sûreler (1 - 114)";
+        const nextS = getNextSurahToContinue();
+        headerSubtitle.textContent = nextS ? `Sıradaki: ${nextS.id}. ${nextS.name} Sûresi` : "Tüm Sûreler";
+      }
+    }
+    renderSurahList(false);
+  }
+
+  function renderJuzList() {
+    if (!surahListContainer) return;
+    if (!state.readJuzs || typeof state.readJuzs !== "object") state.readJuzs = {};
+
+    const rawQ = surahSearchQuery.trim();
+    const qStrict = normalizeSurahKey(rawQ);
+    const qFold = normalizeTrFold(rawQ);
+
+    const filtered = JUZ_DATA.filter((j) => {
+      const isRead = !!state.readJuzs[j.juz];
+      if (surahFilter === "read" && !isRead) return false;
+      if (surahFilter === "unread" && isRead) return false;
+      if (!rawQ) return true;
+      if (String(j.juz).includes(rawQ) || `${j.juz}. cuz`.includes(qFold) || `${j.juz}. cüz`.includes(qStrict)) {
+        return true;
+      }
+      const startS = SURAHS.find((s) => s.id === j.startSurahId);
+      const endS = SURAHS.find((s) => s.id === j.endSurahId);
+      const names = [startS ? startS.name : "", endS ? endS.name : ""].join(" ");
+      return normalizeSurahKey(names).includes(qStrict) || normalizeTrFold(names).includes(qFold);
+    });
+
+    if (filtered.length === 0) {
+      surahListContainer.innerHTML = "";
+      const emptyWrap = document.createElement("div");
+      emptyWrap.className = "empty-state-center";
+      emptyWrap.style.padding = "44px 16px";
+      const msg = document.createElement("p");
+      msg.className = "empty-state-desc";
+      msg.textContent = "Aramanızla eşleşen cüz bulunamadı.";
+      emptyWrap.appendChild(msg);
+      surahListContainer.appendChild(emptyWrap);
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+    filtered.forEach((jObj) => {
+      const resolved = resolveJuzStart(jObj);
+      const isRead = !!state.readJuzs[jObj.juz];
+      const startName = resolved ? resolved.startSurah.name : "";
+      const endName = resolved ? resolved.endSurah.name : "";
+      const rangeText = `${jObj.startSurahId}. ${startName} (${jObj.startVerse}) — ${jObj.endSurahId}. ${endName} (${jObj.endVerse})`;
+
+      const row = document.createElement("div");
+      row.className = `surah-row juz-row${isRead ? " is-read" : ""}`;
+      row.dataset.juzNum = String(jObj.juz);
+
+      row.innerHTML = `
+        <div class="surah-row-top">
+          <button class="surah-row-main" type="button" aria-label="${jObj.juz}. Cüzü Aç (${rangeText})">
+            <div class="surah-num-star">${jObj.juz}</div>
+            <div class="surah-info">
+              <span class="surah-name">${jObj.juz}. Cüz</span>
+              <div class="surah-meta-sub">${rangeText}</div>
+            </div>
+          </button>
+          <button class="mark-read-btn ${isRead ? "checked" : ""}" type="button" title="${isRead ? "Okundu işaretini kaldır" : "Okundu olarak işaretle"}">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>${isRead ? "Okundu" : "Okundu İşaretle"}</span>
+          </button>
+        </div>
+      `;
+
+      row.querySelector(".surah-row-main").addEventListener("click", () => {
+        if (resolved) {
+          openSurahReader(resolved.startSurah.id, resolved.startIdx);
+          showToast(`${jObj.juz}. Cüz — ${resolved.startSurah.name} Sûresi, ${jObj.startVerse}. Âyet`);
+        }
+      });
+
+      row.querySelector(".mark-read-btn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (state.readJuzs[jObj.juz]) {
+          delete state.readJuzs[jObj.juz];
+          showToast(`${jObj.juz}. Cüz okundu işareti kaldırıldı`);
+        } else {
+          state.readJuzs[jObj.juz] = true;
+          showToast(`${jObj.juz}. Cüz okundu işaretlendi`);
+        }
+        saveState();
+        const cnt = Object.keys(state.readJuzs).filter((k) => state.readJuzs[k]).length;
+        if (currentView === "surahs" && surahBrowseMode === "juzs") {
+          headerSubtitle.textContent = `${cnt} / 30 Cüz Okundu`;
+        }
+        renderJuzList();
+      });
+
+      fragment.appendChild(row);
+    });
+
+    surahListContainer.innerHTML = "";
+    surahListContainer.appendChild(fragment);
+  }
+
   // ==================== SURAH LIST VIEW ====================
   function renderSurahList(scrollToNext = false) {
+    if (surahBrowseMode === "juzs") {
+      renderJuzList();
+      return;
+    }
     const nextSurah = getNextSurahToContinue();
     const nextSurahId = nextSurah ? nextSurah.id : null;
 
@@ -2581,8 +2828,13 @@
       handleHardwareOrBrowserBack(true);
     });
 
-    // Accessible Keyboard Handling: Escape closes open modal, Tab traps focus inside open modal
+    // Accessible Keyboard Handling: Escape exits Focus Mode or closes open modal, Tab traps focus
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && isFocusReadingMode && (!activeFocusModal || activeFocusModal.classList.contains("hidden"))) {
+        e.preventDefault();
+        exitFocusMode();
+        return;
+      }
       if (!activeFocusModal || activeFocusModal.classList.contains("hidden")) return;
       if (e.key === "Escape") {
         e.preventDefault();
@@ -2703,6 +2955,10 @@
     btnThemeLight.addEventListener("click", () => applyTheme("light"));
     btnThemeDark.addEventListener("click", () => applyTheme("dark"));
     if (btnThemeSepia) btnThemeSepia.addEventListener("click", () => applyTheme("sepia"));
+    if (btnFocusMode) btnFocusMode.addEventListener("click", () => enterFocusMode());
+    if (btnExitFocusMode) btnExitFocusMode.addEventListener("click", () => exitFocusMode());
+    if (tabBrowseSurahs) tabBrowseSurahs.addEventListener("click", () => setSurahBrowseMode("surahs"));
+    if (tabBrowseJuzs) tabBrowseJuzs.addEventListener("click", () => setSurahBrowseMode("juzs"));
 
     if (btnDailyVerseOpen) {
       btnDailyVerseOpen.addEventListener("click", () => {
@@ -4591,7 +4847,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "79",
+      appVersion: window.APP_BUILD_VERSION || "80",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -4601,6 +4857,7 @@
         dailyGoal: [0, 5, 10, 20, 30].includes(state.dailyGoal) ? state.dailyGoal : 10,
         keepAwake: !!state.keepAwake,
         readSurahs: state.readSurahs || {},
+        readJuzs: state.readJuzs || {},
         surahProgress: state.surahProgress || {},
         lastSurahId: state.lastSurahId || 1,
         lastHadisIndex: state.lastHadisIndex || 0,
@@ -4685,6 +4942,7 @@
       }
       if (typeof st.keepAwake === "boolean") state.keepAwake = st.keepAwake;
       if (isPlainObject(st.readSurahs)) state.readSurahs = st.readSurahs;
+      if (isPlainObject(st.readJuzs)) state.readJuzs = st.readJuzs;
       if (isPlainObject(st.surahProgress)) state.surahProgress = st.surahProgress;
       if (typeof st.lastSurahId === "number" && st.lastSurahId >= 1 && st.lastSurahId <= 114) state.lastSurahId = Math.floor(st.lastSurahId);
       if (typeof st.lastHadisIndex === "number" && st.lastHadisIndex >= 0) state.lastHadisIndex = Math.floor(st.lastHadisIndex);
@@ -4862,7 +5120,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "79",
+      appVersion: window.APP_BUILD_VERSION || "80",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -4874,6 +5132,7 @@
         shareTheme: state.shareTheme || "emerald",
         shareFormat: state.shareFormat || "portrait",
         readSurahs: state.readSurahs || {},
+        readJuzs: state.readJuzs || {},
         surahProgress: state.surahProgress || {},
         lastActiveSurah: state.lastActiveSurah || null,
         lastHadisIndex: state.lastHadisIndex || 0,
@@ -4894,12 +5153,19 @@
     const remTime = typeof rem.updatedAt === "number" ? rem.updatedAt : 0;
     const preferRemote = remTime > locTime;
 
-    // 1. Read Surahs: union preserving all read=true flags
+    // 1. Read Surahs & Read Juzs: union preserving all read=true flags
     const mergedReadSurahs = {};
     const locRead = isPlainObject(loc.readSurahs) ? loc.readSurahs : {};
     const remRead = isPlainObject(rem.readSurahs) ? rem.readSurahs : {};
     Object.keys(Object.assign({}, remRead, locRead)).forEach((k) => {
       if (locRead[k] || remRead[k]) mergedReadSurahs[k] = true;
+    });
+
+    const mergedReadJuzs = {};
+    const locJuz = isPlainObject(loc.readJuzs) ? loc.readJuzs : {};
+    const remJuz = isPlainObject(rem.readJuzs) ? rem.readJuzs : {};
+    Object.keys(Object.assign({}, remJuz, locJuz)).forEach((k) => {
+      if (locJuz[k] || remJuz[k]) mergedReadJuzs[k] = true;
     });
 
     // 2. Surah Progress: union preserving non-zero / max progress per surah
@@ -4975,6 +5241,7 @@
       shareTheme: pick("shareTheme", "emerald"),
       shareFormat: pick("shareFormat", "portrait"),
       readSurahs: mergedReadSurahs,
+      readJuzs: mergedReadJuzs,
       surahProgress: mergedSurahProgress,
       lastActiveSurah: pick("lastActiveSurah", null),
       lastHadisIndex: Math.max(Number(loc.lastHadisIndex) || 0, Number(rem.lastHadisIndex) || 0),
@@ -5007,6 +5274,7 @@
       state.shareFormat = merged.shareFormat;
     }
     if (isPlainObject(merged.readSurahs)) state.readSurahs = merged.readSurahs;
+    if (isPlainObject(merged.readJuzs)) state.readJuzs = merged.readJuzs;
     if (isPlainObject(merged.surahProgress)) state.surahProgress = merged.surahProgress;
     if (merged.lastActiveSurah) state.lastActiveSurah = merged.lastActiveSurah;
     if (typeof merged.lastHadisIndex === "number" && merged.lastHadisIndex >= 0) state.lastHadisIndex = Math.floor(merged.lastHadisIndex);
@@ -5363,7 +5631,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "79"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "80"))
           .then((reg) => {
             try {
               reg.update();
@@ -5533,7 +5801,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "79"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "80"));
       }
       reg = await navigator.serviceWorker.ready;
 
