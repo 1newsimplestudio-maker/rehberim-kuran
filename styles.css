@@ -5568,7 +5568,8 @@ button,
     gap: 5px;
   }
 
-  .top-bar.is-reader-view .brand-logo {
+  .top-bar.is-reader-view .brand-logo,
+  .top-bar.is-reader-view .brand-logo-btn {
     display: none;
   }
 
@@ -6041,6 +6042,30 @@ body.focus-reading-mode .verse-card {
 body.focus-reading-mode .list-reader-inner {
   padding-top: max(54px, calc(46px + env(safe-area-inset-top)));
   padding-bottom: max(48px, calc(32px + env(safe-area-inset-bottom)));
+}
+
+/* ==================== CLICKABLE BRAND LOGO HOME SHORTCUT (v82) ==================== */
+.brand-logo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, opacity 0.16s ease;
+}
+
+.brand-logo-btn:hover {
+  opacity: 0.9;
+  transform: scale(1.04);
+}
+
+.brand-logo-btn:active {
+  transform: scale(0.95);
 }
 
 @media (max-width: 380px) {

@@ -126,6 +126,7 @@
   const htmlEl = document.documentElement;
   const metaThemeColor = document.getElementById("meta-theme-color");
   const btnBack = document.getElementById("btn-back");
+  const btnBrandHome = document.getElementById("btn-brand-home");
   const btnOpenSearch = document.getElementById("btn-open-search");
   const drawerBtnSearch = document.getElementById("drawer-btn-search");
   const headerTitle = document.getElementById("header-title");
@@ -624,6 +625,32 @@
     }
 
     syncWakeLock();
+  }
+
+  function navigateHomeFromLogo() {
+    if (noteModal && !noteModal.classList.contains("hidden")) closeNoteModal({ fromPopState: true });
+    if (shareModal && !shareModal.classList.contains("hidden")) closeShareModal({ fromPopState: true });
+    if (jumpModal && !jumpModal.classList.contains("hidden")) closeJumpModal({ fromPopState: true });
+    if (hadisJumpModal && !hadisJumpModal.classList.contains("hidden")) closeHadisJumpModal({ fromPopState: true });
+    if (installGuideModal && !installGuideModal.classList.contains("hidden")) closeInstallModal({ fromPopState: true });
+    if (mobileInstallPromptModal && !mobileInstallPromptModal.classList.contains("hidden")) closeMobileInstallPrompt({ fromPopState: true });
+    if (pushPromptModal && !pushPromptModal.classList.contains("hidden")) closePushPromptModal({ fromPopState: true });
+    if (isFocusReadingMode) exitFocusMode({ fromPopState: true });
+
+    if (currentView === "home") {
+      const homeScrollEl = document.querySelector("#view-home .home-scroll");
+      if (homeScrollEl && typeof homeScrollEl.scrollTo === "function") {
+        homeScrollEl.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      if (typeof window.scrollTo === "function") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+
+    viewHistory = [];
+    navigateTo("home", false);
+    initBrowserHistoryBase();
   }
 
   function goBack(fromPopState = false) {
@@ -2819,6 +2846,7 @@
   // ==================== EVENT LISTENERS ====================
   function bindEvents() {
     btnBack.addEventListener("click", () => goBack(false));
+    if (btnBrandHome) btnBrandHome.addEventListener("click", () => navigateHomeFromLogo());
     if (btnArapcaBackHome) btnArapcaBackHome.addEventListener("click", () => goBack(false));
 
     window.addEventListener("popstate", (e) => {
@@ -4847,7 +4875,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "81",
+      appVersion: window.APP_BUILD_VERSION || "82",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -5120,7 +5148,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "81",
+      appVersion: window.APP_BUILD_VERSION || "82",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -5631,7 +5659,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "81"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "82"))
           .then((reg) => {
             try {
               reg.update();
@@ -5801,7 +5829,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "81"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "82"));
       }
       reg = await navigator.serviceWorker.ready;
 
