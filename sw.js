@@ -1,13 +1,13 @@
-const CACHE_NAME = "rehberim-kuran-v83";
+const CACHE_NAME = "rehberim-kuran-v84";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./privacy.html",
-  "./styles.css?v=83",
-  "./app.js?v=83",
-  "./quran_data.js?v=83",
-  "./hadis_data.js?v=83",
-  "./manifest.json?v=83",
+  "./styles.css?v=84",
+  "./app.js?v=84",
+  "./quran_data.js?v=84",
+  "./hadis_data.js?v=84",
+  "./manifest.json?v=84",
   "./favicon.png?v=39",
   "./favicon.ico?v=39",
   "./apple-touch-icon.png?v=39",
@@ -51,8 +51,9 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Never intercept audio media or HTTP Range requests (preserve native 206 Partial Content seeking)
+  // Never intercept Digital Asset Links (/.well-known/), audio media, or HTTP Range requests
   if (
+    url.pathname.startsWith("/.well-known/") ||
     req.headers.has("range") ||
     url.origin === "https://cdn.jsdelivr.net" ||
     /\.(mp3|wav|ogg|m4a|aac)$/i.test(url.pathname)

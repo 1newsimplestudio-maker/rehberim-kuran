@@ -4587,12 +4587,18 @@
     return false;
   }
 
+  function isRunningAsInstalledApp() {
+    try {
+      if (isNativeWrappedApp()) return true;
+      if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+      if (window.navigator.standalone === true) return true;
+      if (document.referrer && document.referrer.startsWith("android-app://")) return true;
+    } catch (e) {}
+    return false;
+  }
+
   function isRunningStandalone() {
-    return (
-      isNativeWrappedApp() ||
-      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-      window.navigator.standalone === true
-    );
+    return isRunningAsInstalledApp();
   }
 
   function getDevicePlatform() {
@@ -4632,7 +4638,7 @@
   }
 
   function openInstallModal(platform, options = {}) {
-    if (!installGuideModal) return;
+    if (!installGuideModal || isRunningAsInstalledApp()) return;
     const targetPlatform = platform || getDevicePlatform();
     const wasHidden = installGuideModal.classList.contains("hidden");
     switchInstallTab(targetPlatform);
@@ -4862,7 +4868,7 @@
   }
 
   function openInstallOnboardingSheet(platform) {
-    if (!mobileInstallPromptModal) return false;
+    if (!mobileInstallPromptModal || isRunningAsInstalledApp()) return false;
     if (onboardingInstallTitle) {
       onboardingInstallTitle.textContent =
         platform === "desktop" ? "Bilgisayarına Uygulama Olarak Ekle" : "Ana Ekranına Ekle";
@@ -4888,7 +4894,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "83",
+      appVersion: window.APP_BUILD_VERSION || "84",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -5161,7 +5167,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "83",
+      appVersion: window.APP_BUILD_VERSION || "84",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -5649,6 +5655,7 @@
     // Capture Android/Desktop Chromium native install prompt
     window.addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
+      if (isRunningAsInstalledApp()) return;
       deferredInstallPrompt = e;
       if (installNativeWrap) installNativeWrap.classList.remove("hidden");
       if (installDesktopNativeWrap) installDesktopNativeWrap.classList.remove("hidden");
@@ -5672,7 +5679,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "83"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "84"))
           .then((reg) => {
             try {
               reg.update();
@@ -5842,7 +5849,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "83"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "84"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -5903,6 +5910,27 @@
   function handleDeepLinkQuery() {
     try {
       const params = new URLSearchParams(window.location.search);
+      const viewParam = (params.get("view") || "").trim().toLowerCase();
+      if (viewParam) {
+        const viewMap = {
+          surahs: "surahs",
+          hadis: "hadis",
+          saved: "saved-verses",
+          "saved-verses": "saved-verses",
+          topics: "topics",
+          search: "search",
+          settings: "settings"
+        };
+        const mappedView = viewMap[viewParam];
+        if (mappedView) {
+          const cleanViewUrl = new URL(window.location.href);
+          cleanViewUrl.searchParams.delete("view");
+          window.history.replaceState({ rkSeq: 0 }, "", cleanViewUrl.pathname + cleanViewUrl.search + cleanViewUrl.hash);
+          navigateTo(mappedView);
+          return;
+        }
+      }
+
       const surahParam = Number(params.get("surah"));
       const verseParam = params.get("verse");
       if (!surahParam || !Array.isArray(SURAHS) || SURAHS.length === 0) return;
