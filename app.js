@@ -3795,6 +3795,82 @@
   let hadisRenderedCount = 0;
   const HADIS_BATCH_SIZE = 25;
 
+  function parseHadisSourceEntries(rawSource) {
+    const cleaned = String(rawSource || "").trim().replace(/^\((.*)\)$/, "$1").trim();
+    if (!cleaned) return [];
+    return cleaned.split(/\s*;\s*/).filter(Boolean).map((part) => {
+      let text = part.trim();
+      let hadisNo = "";
+      const codeMatch = text.match(/^([A-ZÇĞİÖŞÜ]{1,3}\d+)\s+(.+)$/);
+      if (codeMatch) {
+        hadisNo = codeMatch[1];
+        text = codeMatch[2].trim();
+      }
+      const commaParts = text.split(",").map((p) => p.trim()).filter(Boolean);
+      const book = commaParts[0] || text;
+      const section = commaParts.slice(1).join(", ");
+      return { book, section, hadisNo };
+    });
+  }
+
+  function renderHadisMetaPanel(container, h) {
+    if (!container) return;
+    container.innerHTML = "";
+    const list = document.createElement("dl");
+    list.className = "hadis-meta-list";
+
+    const addRow = (label, value, extraClass = "") => {
+      const row = document.createElement("div");
+      row.className = "hadis-meta-row" + (extraClass ? " " + extraClass : "");
+      const dt = document.createElement("dt");
+      dt.className = "hadis-meta-label";
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.className = "hadis-meta-value";
+      if (typeof value === "string") {
+        dd.textContent = value;
+      } else {
+        dd.appendChild(value);
+      }
+      row.appendChild(dt);
+      row.appendChild(dd);
+      list.appendChild(row);
+    };
+
+    if (h.narrator && h.narrator.trim()) {
+      addRow("Râvî", h.narrator.trim(), "hadis-meta-narrator");
+    }
+
+    const entries = parseHadisSourceEntries(h.source);
+    if (entries.length === 0) {
+      addRow("Kaynak", "Kaynak bilgisi belirtilmemiş", "hadis-meta-empty");
+    } else if (entries.length === 1) {
+      const e = entries[0];
+      addRow("Kaynak Kitap", e.book, "hadis-meta-book");
+      if (e.section) addRow("Kitap / Bölüm", e.section);
+      if (e.hadisNo) addRow("Hadis No", e.hadisNo, "hadis-meta-num");
+    } else {
+      const booksWrap = document.createElement("div");
+      booksWrap.className = "hadis-meta-multi";
+      entries.forEach((e) => {
+        const item = document.createElement("span");
+        item.className = "hadis-meta-ref-chip";
+        const parts = [e.book];
+        if (e.section) parts.push(e.section);
+        if (e.hadisNo) parts.push(`No: ${e.hadisNo}`);
+        item.textContent = parts.join(" • ");
+        booksWrap.appendChild(item);
+      });
+      addRow("Kaynaklar", booksWrap, "hadis-meta-book");
+    }
+
+    if (h.diyanetVolume && h.diyanetPage) {
+      addRow("Hadislerle İslâm", `Cilt ${h.diyanetVolume}, Sayfa ${h.diyanetPage}`);
+    }
+
+    container.appendChild(list);
+  }
+
   function createHadisSlideElement(h, idx, total) {
     const slide = document.createElement("div");
     slide.className = "hadis-slide";
@@ -3827,7 +3903,7 @@
               <circle cx="70" cy="10" r="2.2" fill="currentColor" />
               <line x1="86" y1="10" x2="134" y2="10" stroke-opacity="0.55" />
             </svg>
-            <span class="hadis-source-text"></span>
+            <div class="hadis-meta-card" aria-label="Hadis Kaynak ve Râvî Bilgileri"></div>
           </div>
           <div class="verse-note-preview hidden" data-note-preview="hadis:${h.id}"></div>
         </div>
@@ -3898,7 +3974,7 @@
       }
     }
 
-    card.querySelector(".hadis-source-text").textContent = h.source;
+    renderHadisMetaPanel(card.querySelector(".hadis-meta-card"), h);
 
     const saveBtn = card.querySelector(".btn-hadis-save");
     const isHadisSaved = !!state.savedHadiths[String(h.id)];
