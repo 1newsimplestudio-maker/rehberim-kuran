@@ -28,7 +28,8 @@
       date: "",
       readVerseKeys: [],
       historyDays: {}
-    }
+    },
+    updatedAt: 0
   };
 
   const FONT_MAP = {
@@ -75,15 +76,24 @@
               : {}
           };
         }
+        if (typeof parsed.updatedAt === "number" && parsed.updatedAt > 0) {
+          state.updatedAt = parsed.updatedAt;
+        }
       }
     } catch (e) {
       console.warn("State yüklenemedi:", e);
     }
   }
 
-  function saveState() {
+  function saveState(options = {}) {
     try {
+      if (!options.preserveUpdatedAt) {
+        state.updatedAt = Date.now();
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!options.skipCloudSync) {
+        scheduleCloudSync();
+      }
     } catch (e) {
       console.warn("State kaydedilemedi:", e);
     }
@@ -152,6 +162,15 @@
   const btnExportBackup = document.getElementById("btn-export-backup");
   const btnImportBackup = document.getElementById("btn-import-backup");
   const inputImportBackup = document.getElementById("input-import-backup");
+  const cloudSignedOutBox = document.getElementById("cloud-signed-out-box");
+  const cloudSignedInBox = document.getElementById("cloud-signed-in-box");
+  const btnGoogleSignin = document.getElementById("btn-google-signin");
+  const btnCloudSyncNow = document.getElementById("btn-cloud-sync-now");
+  const btnGoogleSignout = document.getElementById("btn-google-signout");
+  const cloudUserAvatar = document.getElementById("cloud-user-avatar");
+  const cloudUserName = document.getElementById("cloud-user-name");
+  const cloudUserEmail = document.getElementById("cloud-user-email");
+  const cloudLastSyncText = document.getElementById("cloud-last-sync-text");
   const appVersionLabel = document.getElementById("app-version-label");
   const btnToggleKeepAwake = document.getElementById("btn-toggle-keep-awake");
   const keepAwakeDesc = document.getElementById("keep-awake-desc");
@@ -567,6 +586,7 @@
       syncDrawerVerseState();
       applyKeepAwakeUI();
       applyDailyGoalUI();
+      renderCloudAuthUI();
       syncDailyPushState();
     }
 
@@ -4444,7 +4464,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "77",
+      appVersion: window.APP_BUILD_VERSION || "78",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -4575,6 +4595,540 @@
     }
   }
 
+  // ==================== OPTIONAL GOOGLE SIGN-IN & DRIVE APPDATA CLOUD SYNC (v78) ====================
+  const GOOGLE_CLIENT_ID = "620938241173-e78mgrvhbh0hsinoo026sdc0vr4ro9fu.apps.googleusercontent.com";
+  const GOOGLE_OAUTH_SCOPES = "openid profile email https://www.googleapis.com/auth/drive.appdata";
+  const GOOGLE_SYNC_FILENAME = "rehber-kuran-sync.json";
+  const CLOUD_AUTH_STORAGE_KEY = "rk_google_cloud_auth_v1";
+  const CLOUD_TOKEN_SESSION_KEY = "rk_google_cloud_token_v1";
+
+  let googleTokenClient = null;
+  let gsiLoadPromise = null;
+  let cloudSyncDebounceTimer = null;
+  let cloudSyncInFlight = false;
+
+  function loadCloudAuthMeta() {
+    try {
+      const raw = localStorage.getItem(CLOUD_AUTH_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return isPlainObject(parsed) && parsed.email ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveCloudAuthMeta(meta) {
+    try {
+      if (!meta) {
+        localStorage.removeItem(CLOUD_AUTH_STORAGE_KEY);
+      } else {
+        localStorage.setItem(CLOUD_AUTH_STORAGE_KEY, JSON.stringify(meta));
+      }
+    } catch (e) {}
+  }
+
+  function getCachedCloudToken() {
+    try {
+      const raw = sessionStorage.getItem(CLOUD_TOKEN_SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.accessToken && typeof parsed.expiresAt === "number" && Date.now() < parsed.expiresAt - 60000) {
+        return parsed.accessToken;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function saveCachedCloudToken(accessToken, expiresInSec) {
+    try {
+      if (!accessToken) {
+        sessionStorage.removeItem(CLOUD_TOKEN_SESSION_KEY);
+        return;
+      }
+      const ttlMs = Math.max(300, Number(expiresInSec) || 3500) * 1000;
+      sessionStorage.setItem(
+        CLOUD_TOKEN_SESSION_KEY,
+        JSON.stringify({ accessToken, expiresAt: Date.now() + ttlMs })
+      );
+    } catch (e) {}
+  }
+
+  function formatCloudSyncTime(ts) {
+    if (!ts) return "Bulut yedeklemesi hazır";
+    try {
+      const d = new Date(ts);
+      const hm = d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+      const todayKey = getLocalDateKey();
+      const syncKey = getLocalDateKey(d);
+      if (syncKey === todayKey) return `Son senkronizasyon: Bugün ${hm}`;
+      const dm = d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
+      return `Son senkronizasyon: ${dm} ${hm}`;
+    } catch (e) {
+      return "Bulut yedeklemesi güncel";
+    }
+  }
+
+  function renderCloudAuthUI() {
+    if (!cloudSignedOutBox || !cloudSignedInBox) return;
+    const meta = loadCloudAuthMeta();
+    if (!meta) {
+      cloudSignedOutBox.classList.remove("hidden");
+      cloudSignedInBox.classList.add("hidden");
+      return;
+    }
+    cloudSignedOutBox.classList.add("hidden");
+    cloudSignedInBox.classList.remove("hidden");
+    if (cloudUserName) cloudUserName.textContent = meta.name || "Google Hesabı";
+    if (cloudUserEmail) cloudUserEmail.textContent = meta.email || "";
+    if (cloudUserAvatar) {
+      cloudUserAvatar.src = meta.picture || "icon-192.png?v=39";
+    }
+    if (cloudLastSyncText) {
+      cloudLastSyncText.textContent = cloudSyncInFlight
+        ? "Senkronize ediliyor..."
+        : formatCloudSyncTime(meta.lastSyncedAt);
+    }
+    if (btnCloudSyncNow) {
+      btnCloudSyncNow.disabled = cloudSyncInFlight;
+      btnCloudSyncNow.textContent = cloudSyncInFlight ? "Senkronize Ediliyor..." : "Şimdi Senkronize Et";
+    }
+  }
+
+  function loadGoogleGsiScript() {
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+      return Promise.resolve(true);
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return Promise.resolve(false);
+    }
+    if (gsiLoadPromise) return gsiLoadPromise;
+
+    gsiLoadPromise = new Promise((resolve) => {
+      const existing = document.querySelector('script[data-rk-gsi="1"]');
+      if (existing) {
+        existing.addEventListener("load", () => resolve(!!(window.google && window.google.accounts && window.google.accounts.oauth2)));
+        existing.addEventListener("error", () => { gsiLoadPromise = null; resolve(false); });
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.dataset.rkGsi = "1";
+      const timeout = setTimeout(() => { gsiLoadPromise = null; resolve(false); }, 8000);
+      script.onload = () => {
+        clearTimeout(timeout);
+        resolve(!!(window.google && window.google.accounts && window.google.accounts.oauth2));
+      };
+      script.onerror = () => {
+        clearTimeout(timeout);
+        gsiLoadPromise = null;
+        resolve(false);
+      };
+      document.head.appendChild(script);
+    });
+    return gsiLoadPromise;
+  }
+
+  function buildCloudSyncSnapshot() {
+    return {
+      app: "Rehber Kur'an",
+      syncVersion: 1,
+      appVersion: window.APP_BUILD_VERSION || "78",
+      updatedAt: state.updatedAt || Date.now(),
+      state: {
+        theme: state.theme,
+        fontSize: state.fontSize,
+        fontFamily: state.fontFamily,
+        readingMode: state.readingMode || "card",
+        dailyGoal: [0, 5, 10, 20, 30].includes(state.dailyGoal) ? state.dailyGoal : 10,
+        keepAwake: !!state.keepAwake,
+        shareTheme: state.shareTheme || "emerald",
+        shareFormat: state.shareFormat || "portrait",
+        readSurahs: state.readSurahs || {},
+        surahProgress: state.surahProgress || {},
+        lastActiveSurah: state.lastActiveSurah || null,
+        lastHadisIndex: state.lastHadisIndex || 0,
+        savedVerses: state.savedVerses || {},
+        savedHadiths: state.savedHadiths || {},
+        savedNotes: state.savedNotes || {},
+        dailyStats: state.dailyStats || { date: "", readVerseKeys: [], historyDays: {} },
+        updatedAt: state.updatedAt || Date.now()
+      }
+    };
+  }
+
+  // Pure, deterministic zero-data-loss merge between local and cloud states
+  function mergeSyncStates(localRaw, remoteRaw) {
+    const loc = isPlainObject(localRaw) ? localRaw : {};
+    const rem = isPlainObject(remoteRaw) ? remoteRaw : {};
+    const locTime = typeof loc.updatedAt === "number" ? loc.updatedAt : 0;
+    const remTime = typeof rem.updatedAt === "number" ? rem.updatedAt : 0;
+    const preferRemote = remTime > locTime;
+
+    // 1. Read Surahs: union preserving all read=true flags
+    const mergedReadSurahs = {};
+    const locRead = isPlainObject(loc.readSurahs) ? loc.readSurahs : {};
+    const remRead = isPlainObject(rem.readSurahs) ? rem.readSurahs : {};
+    Object.keys(Object.assign({}, remRead, locRead)).forEach((k) => {
+      if (locRead[k] || remRead[k]) mergedReadSurahs[k] = true;
+    });
+
+    // 2. Surah Progress: union preserving non-zero / max progress per surah
+    const mergedSurahProgress = {};
+    const locProg = isPlainObject(loc.surahProgress) ? loc.surahProgress : {};
+    const remProg = isPlainObject(rem.surahProgress) ? rem.surahProgress : {};
+    Object.keys(Object.assign({}, remProg, locProg)).forEach((k) => {
+      const lv = typeof locProg[k] === "number" ? locProg[k] : 0;
+      const rv = typeof remProg[k] === "number" ? remProg[k] : 0;
+      const best = Math.max(lv, rv);
+      if (best > 0) mergedSurahProgress[k] = best;
+    });
+
+    // 3. Saved Verses & Hadiths: union, newer savedAt wins on collision
+    const mergeTimestampedMap = (locMap, remMap, timeField) => {
+      const out = {};
+      const lObj = isPlainObject(locMap) ? locMap : {};
+      const rObj = isPlainObject(remMap) ? remMap : {};
+      Object.keys(Object.assign({}, rObj, lObj)).forEach((k) => {
+        const lItem = lObj[k];
+        const rItem = rObj[k];
+        if (lItem && !rItem) out[k] = lItem;
+        else if (rItem && !lItem) out[k] = rItem;
+        else if (lItem && rItem) {
+          const lt = typeof lItem[timeField] === "number" ? lItem[timeField] : locTime;
+          const rt = typeof rItem[timeField] === "number" ? rItem[timeField] : remTime;
+          out[k] = rt > lt ? rItem : lItem;
+        }
+      });
+      return out;
+    };
+
+    const mergedSavedVerses = mergeTimestampedMap(loc.savedVerses, rem.savedVerses, "savedAt");
+    const mergedSavedHadiths = mergeTimestampedMap(loc.savedHadiths, rem.savedHadiths, "savedAt");
+    const mergedSavedNotes = mergeTimestampedMap(loc.savedNotes, rem.savedNotes, "updatedAt");
+
+    // 4. Daily Stats: merge historyDays with max, union readVerseKeys for most recent date
+    const locDaily = isPlainObject(loc.dailyStats) ? loc.dailyStats : { date: "", readVerseKeys: [], historyDays: {} };
+    const remDaily = isPlainObject(rem.dailyStats) ? rem.dailyStats : { date: "", readVerseKeys: [], historyDays: {} };
+    const mergedHistoryDays = {};
+    const lHist = isPlainObject(locDaily.historyDays) ? locDaily.historyDays : {};
+    const rHist = isPlainObject(remDaily.historyDays) ? remDaily.historyDays : {};
+    Object.keys(Object.assign({}, rHist, lHist)).forEach((d) => {
+      mergedHistoryDays[d] = Math.max(Number(lHist[d]) || 0, Number(rHist[d]) || 0);
+    });
+    const activeDate = (remDaily.date || "") > (locDaily.date || "") ? remDaily.date : (locDaily.date || "");
+    const keySet = new Set();
+    if (locDaily.date === activeDate && Array.isArray(locDaily.readVerseKeys)) {
+      locDaily.readVerseKeys.forEach((k) => keySet.add(k));
+    }
+    if (remDaily.date === activeDate && Array.isArray(remDaily.readVerseKeys)) {
+      remDaily.readVerseKeys.forEach((k) => keySet.add(k));
+    }
+    const mergedReadVerseKeys = Array.from(keySet);
+    if (activeDate && mergedReadVerseKeys.length > 0) {
+      mergedHistoryDays[activeDate] = Math.max(mergedHistoryDays[activeDate] || 0, mergedReadVerseKeys.length);
+    }
+
+    const pick = (field, fallback) => {
+      if (preferRemote && rem[field] !== undefined) return rem[field];
+      if (loc[field] !== undefined) return loc[field];
+      if (rem[field] !== undefined) return rem[field];
+      return fallback;
+    };
+
+    return {
+      theme: pick("theme", "dark"),
+      fontSize: pick("fontSize", 22),
+      fontFamily: pick("fontFamily", "nunito"),
+      readingMode: pick("readingMode", "card"),
+      dailyGoal: pick("dailyGoal", 10),
+      keepAwake: !!pick("keepAwake", false),
+      shareTheme: pick("shareTheme", "emerald"),
+      shareFormat: pick("shareFormat", "portrait"),
+      readSurahs: mergedReadSurahs,
+      surahProgress: mergedSurahProgress,
+      lastActiveSurah: pick("lastActiveSurah", null),
+      lastHadisIndex: Math.max(Number(loc.lastHadisIndex) || 0, Number(rem.lastHadisIndex) || 0),
+      savedVerses: mergedSavedVerses,
+      savedHadiths: mergedSavedHadiths,
+      savedNotes: mergedSavedNotes,
+      dailyStats: {
+        date: activeDate,
+        readVerseKeys: mergedReadVerseKeys,
+        historyDays: mergedHistoryDays
+      },
+      updatedAt: Math.max(locTime, remTime, Date.now())
+    };
+  }
+
+  window.__mergeSyncStates = mergeSyncStates;
+
+  function applyMergedStateToApp(merged) {
+    if (!isPlainObject(merged)) return;
+    if (merged.theme === "dark" || merged.theme === "light") state.theme = merged.theme;
+    if (typeof merged.fontSize === "number" && merged.fontSize >= 16 && merged.fontSize <= 32) state.fontSize = merged.fontSize;
+    if (merged.fontFamily && FONT_MAP[merged.fontFamily]) state.fontFamily = merged.fontFamily;
+    if (merged.readingMode === "card" || merged.readingMode === "list") state.readingMode = merged.readingMode;
+    if ([0, 5, 10, 20, 30].includes(merged.dailyGoal)) state.dailyGoal = merged.dailyGoal;
+    if (typeof merged.keepAwake === "boolean") state.keepAwake = merged.keepAwake;
+    if (merged.shareTheme === "emerald" || merged.shareTheme === "parchment" || merged.shareTheme === "night") {
+      state.shareTheme = merged.shareTheme;
+    }
+    if (merged.shareFormat === "square" || merged.shareFormat === "portrait" || merged.shareFormat === "story") {
+      state.shareFormat = merged.shareFormat;
+    }
+    if (isPlainObject(merged.readSurahs)) state.readSurahs = merged.readSurahs;
+    if (isPlainObject(merged.surahProgress)) state.surahProgress = merged.surahProgress;
+    if (merged.lastActiveSurah) state.lastActiveSurah = merged.lastActiveSurah;
+    if (typeof merged.lastHadisIndex === "number" && merged.lastHadisIndex >= 0) state.lastHadisIndex = Math.floor(merged.lastHadisIndex);
+    if (isPlainObject(merged.savedVerses)) state.savedVerses = merged.savedVerses;
+    if (isPlainObject(merged.savedHadiths)) state.savedHadiths = merged.savedHadiths;
+    if (isPlainObject(merged.savedNotes)) state.savedNotes = merged.savedNotes;
+    if (isPlainObject(merged.dailyStats)) state.dailyStats = merged.dailyStats;
+    state.updatedAt = typeof merged.updatedAt === "number" ? merged.updatedAt : Date.now();
+
+    saveState({ skipCloudSync: true, preserveUpdatedAt: true });
+    applyTheme(state.theme);
+    applyFontSize(state.fontSize);
+    applyFontFamily(state.fontFamily);
+    applyKeepAwakeUI();
+    applyDailyGoalUI();
+    updateReadingModeButtonsUI();
+    renderHomeStats();
+    if (currentView === "saved-verses") renderSavedVerses();
+    if (currentView === "surahs") renderSurahList(false);
+  }
+
+  async function fetchGoogleUserProfile(accessToken) {
+    const res = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (!res.ok) throw new Error("Profil alınamadı");
+    return res.json();
+  }
+
+  async function findDriveSyncFileId(accessToken) {
+    const query = encodeURIComponent(`name='${GOOGLE_SYNC_FILENAME}' and trashed=false`);
+    const url = `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${query}&fields=files(id,name,modifiedTime)&pageSize=1`;
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (!res.ok) throw new Error("Drive arama hatası");
+    const data = await res.json();
+    return data && Array.isArray(data.files) && data.files.length > 0 ? data.files[0].id : null;
+  }
+
+  async function downloadDriveSyncFile(accessToken, fileId) {
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (!res.ok) throw new Error("Drive indirme hatası");
+    return res.json();
+  }
+
+  async function uploadDriveSyncFile(accessToken, snapshotObj, existingFileId) {
+    const jsonBody = JSON.stringify(snapshotObj);
+    if (existingFileId) {
+      const res = await fetch(
+        `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existingFileId)}?uploadType=media`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json; charset=UTF-8"
+          },
+          body: jsonBody
+        }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        return data.id || existingFileId;
+      }
+      if (res.status !== 404) throw new Error("Drive güncelleme hatası");
+    }
+
+    const boundary = "rk_sync_boundary_" + Date.now();
+    const metadata = JSON.stringify({
+      name: GOOGLE_SYNC_FILENAME,
+      parents: ["appDataFolder"],
+      mimeType: "application/json"
+    });
+    const multipartBody =
+      `--${boundary}\r\n` +
+      `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+      `${metadata}\r\n` +
+      `--${boundary}\r\n` +
+      `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+      `${jsonBody}\r\n` +
+      `--${boundary}--`;
+
+    const res = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": `multipart/related; boundary=${boundary}`
+      },
+      body: multipartBody
+    });
+    if (!res.ok) throw new Error("Drive yükleme hatası");
+    const created = await res.json();
+    return created.id || null;
+  }
+
+  async function requestGoogleAccessToken(promptMode = "select_account") {
+    const loaded = await loadGoogleGsiScript();
+    if (!loaded || !window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+      throw new Error("GSI_UNAVAILABLE");
+    }
+    return new Promise((resolve, reject) => {
+      try {
+        googleTokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: GOOGLE_OAUTH_SCOPES,
+          callback: (tokenResp) => {
+            if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
+              reject(new Error((tokenResp && tokenResp.error) || "AUTH_CANCELLED"));
+              return;
+            }
+            saveCachedCloudToken(tokenResp.access_token, tokenResp.expires_in);
+            resolve(tokenResp.access_token);
+          },
+          error_callback: (err) => {
+            reject(new Error((err && err.type) || "AUTH_POPUP_CLOSED"));
+          }
+        });
+        googleTokenClient.requestAccessToken({ prompt: promptMode });
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  async function performFullCloudSync({ interactive = false, silent = false } = {}) {
+    if (cloudSyncInFlight) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      if (!silent) showToast("İnternet bağlantısı yok — yerel verilerle devam edebilirsiniz");
+      return;
+    }
+
+    cloudSyncInFlight = true;
+    renderCloudAuthUI();
+
+    try {
+      let token = getCachedCloudToken();
+      if (!token) {
+        token = await requestGoogleAccessToken(interactive ? "select_account" : "");
+      }
+
+      let meta = loadCloudAuthMeta() || {};
+      if (!meta.email || interactive) {
+        try {
+          const profile = await fetchGoogleUserProfile(token);
+          meta = Object.assign(meta, {
+            email: profile.email || meta.email || "",
+            name: profile.name || meta.name || "Google Hesabı",
+            picture: profile.picture || meta.picture || ""
+          });
+        } catch (profileErr) {}
+      }
+
+      let fileId = meta.driveFileId || null;
+      if (!fileId) {
+        fileId = await findDriveSyncFileId(token);
+      }
+
+      if (fileId) {
+        try {
+          const remoteData = await downloadDriveSyncFile(token, fileId);
+          const remoteState = isPlainObject(remoteData) && isPlainObject(remoteData.state) ? remoteData.state : remoteData;
+          if (isPlainObject(remoteState)) {
+            const merged = mergeSyncStates(state, remoteState);
+            applyMergedStateToApp(merged);
+          }
+        } catch (dlErr) {
+          fileId = await findDriveSyncFileId(token);
+        }
+      }
+
+      const snapshot = buildCloudSyncSnapshot();
+      const savedFileId = await uploadDriveSyncFile(token, snapshot, fileId);
+      meta.driveFileId = savedFileId || fileId;
+      meta.lastSyncedAt = Date.now();
+      saveCloudAuthMeta(meta);
+
+      if (!silent) {
+        showToast("Google Drive ile senkronize edildi");
+      }
+    } catch (err) {
+      if (!silent) {
+        if (err && err.message === "GSI_UNAVAILABLE") {
+          showToast("Google girişi şu an yüklenemedi; çevrimdışı devam edebilirsiniz");
+        } else if (err && (err.message === "AUTH_CANCELLED" || err.message === "AUTH_POPUP_CLOSED" || err.message === "popup_closed")) {
+          showToast("Giriş işlemi iptal edildi");
+        } else {
+          showToast("Bulut senkronizasyonu tamamlanamadı");
+        }
+      }
+    } finally {
+      cloudSyncInFlight = false;
+      renderCloudAuthUI();
+    }
+  }
+
+  function scheduleCloudSync() {
+    const meta = loadCloudAuthMeta();
+    const token = getCachedCloudToken();
+    if (!meta || !token) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+
+    if (cloudSyncDebounceTimer) clearTimeout(cloudSyncDebounceTimer);
+    cloudSyncDebounceTimer = setTimeout(() => {
+      cloudSyncDebounceTimer = null;
+      const liveMeta = loadCloudAuthMeta();
+      const liveToken = getCachedCloudToken();
+      if (!liveMeta || !liveToken || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+      performFullCloudSync({ interactive: false, silent: true }).catch(() => {});
+    }, 3000);
+  }
+
+  function signOutGoogleCloud() {
+    if (cloudSyncDebounceTimer) {
+      clearTimeout(cloudSyncDebounceTimer);
+      cloudSyncDebounceTimer = null;
+    }
+    const token = getCachedCloudToken();
+    saveCachedCloudToken(null);
+    saveCloudAuthMeta(null);
+    try {
+      if (token && window.google && window.google.accounts && window.google.accounts.oauth2) {
+        window.google.accounts.oauth2.revoke(token, () => {});
+      }
+    } catch (e) {}
+    renderCloudAuthUI();
+    showToast("Google hesabından çıkış yapıldı. Cihazdaki verileriniz korundu.");
+  }
+
+  function initCloudSyncSupport() {
+    renderCloudAuthUI();
+    if (btnGoogleSignin) {
+      btnGoogleSignin.addEventListener("click", () => {
+        performFullCloudSync({ interactive: true, silent: false });
+      });
+    }
+    if (btnCloudSyncNow) {
+      btnCloudSyncNow.addEventListener("click", () => {
+        performFullCloudSync({ interactive: false, silent: false });
+      });
+    }
+    if (btnGoogleSignout) {
+      btnGoogleSignout.addEventListener("click", () => {
+        signOutGoogleCloud();
+      });
+    }
+  }
+
   function initPwaSupport() {
     initOnboardingSession();
     const platform = getDevicePlatform();
@@ -4682,7 +5236,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "77"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "78"))
           .then((reg) => {
             try {
               reg.update();
@@ -4852,7 +5406,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "77"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "78"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -5514,6 +6068,7 @@
     applyDailyGoalUI();
     syncShareOptionButtons();
     bindEvents();
+    initCloudSyncSupport();
     initPwaSupport();
     loadAudioManifest();
     syncAudioMiniBarUI();

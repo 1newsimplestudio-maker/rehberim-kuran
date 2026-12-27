@@ -5569,6 +5569,170 @@ button,
   }
 }
 
+/* ==================== OPTIONAL GOOGLE CLOUD SYNC CARD (v78) ==================== */
+.settings-cloud-card {
+  padding: 15px 16px;
+}
+
+.cloud-auth-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.google-signin-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: #FFFFFF;
+  color: #1F2933;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: transform 0.14s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.google-signin-btn:hover {
+  background: #F8F9FA;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.google-signin-btn:active {
+  transform: scale(0.985);
+}
+
+[data-theme="dark"] .google-signin-btn {
+  background: #182C25;
+  color: #F4EFE6;
+  border-color: rgba(216, 174, 100, 0.34);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme="dark"] .google-signin-btn:hover {
+  background: #1E372E;
+}
+
+.google-g-icon {
+  flex-shrink: 0;
+}
+
+.cloud-auth-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.cloud-profile-box {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.cloud-profile-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cloud-user-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid var(--border-gold);
+  flex-shrink: 0;
+  background: var(--bg-subtle);
+}
+
+.cloud-profile-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.cloud-user-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cloud-user-email {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cloud-sync-meta {
+  font-size: 11.5px;
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+[data-theme="dark"] .cloud-sync-meta {
+  color: #5ED0A5;
+}
+
+.cloud-profile-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.cloud-sync-now-btn {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-primary);
+  background: var(--accent-primary);
+  color: #FFFFFF;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.16s ease;
+}
+
+[data-theme="dark"] .cloud-sync-now-btn {
+  color: #071912;
+}
+
+.cloud-sync-now-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.cloud-signout-btn {
+  padding: 9px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cloud-signout-btn:hover {
+  border-color: var(--border-gold);
+  color: var(--text-primary);
+}
+
 @media (max-width: 380px) {
   .daily-goal-pills {
     gap: 5px;

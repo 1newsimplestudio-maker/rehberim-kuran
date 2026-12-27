@@ -54,8 +54,8 @@ Rehber Kur'an, Kur'an-ı Kerim'in Türkçe meâlini ve seçkin Hadis-i Şerifler
 • Kaydetme, Kişisel Notlar ve Şık Paylaşım Kartları:
   Kalbinize dokunan âyet ve hadisleri kaydedin, kişisel tefekkür notları alın; 3 farklı tema (Zümrüt, Parşömen, Gece) ve 3 formatta (Kare, Kart, Hikâye) estetik paylaşım görselleri oluşturun.
 
-• %100 İnternetsiz Çalışma ve Tam Gizlilik:
-  Tüm sûreler, âyetler, hadisler ve notlarınız internetsiz çalışır. Verileriniz yalnızca kendi cihazınızda saklanır; Ayarlar'dan tek dokunuşla JSON olarak yedekleyip geri yükleyebilirsiniz.
+• %100 İnternetsiz Çalışma, Tam Gizlilik ve İsteğe Bağlı Bulut Yedekleme:
+  Tüm sûreler, âyetler, hadisler ve notlarınız giriş yapmadan internetsiz çalışır. Verileriniz yalnızca kendi cihazınızda saklanır; dilerseniz JSON olarak cihazınıza yedekleyebilir veya isteğe bağlı Google ile Giriş yaparak yalnızca kendi Google Drive'ınızdaki gizli uygulama klasöründe senkronize edebilirsiniz.
 
 • Göz Yormayan Tasarım:
   Karanlık ve Aydınlık tema, 3 farklı okuma yazı tipi (Yumuşak, Yuvarlak, Kitap) ve ayarlanabilir metin boyutuyla uzun süreli okumaya uygundur.
@@ -79,11 +79,11 @@ Rehber Kur'an hiçbir kişisel veri toplamaz, kullanıcı hesabı istemez ve ver
 
 | Play Console Sorusu | Seçilecek Yanıt | Açıklama |
 |---|---|---|
-| Uygulamanız gerekli kullanıcı veri türlerinden herhangi birini topluyor veya paylaşıyor mu? | **Hayır** | Okuma ilerlemesi, kayıtlar ve notlar yalnızca cihaz içi yerel depolamada (`localStorage`) tutulur. |
-| Uygulamanız kullanıcı hesabı oluşturma veya giriş sunuyor mu? | **Hayır** | Üyelik / giriş sistemi yoktur. |
+| Uygulamanız geliştirici sunucularına kullanıcı verisi topluyor veya paylaşıyor mu? | **Hayır** | Veriler yerel depolamada (`localStorage`) tutulur; isteğe bağlı Google ile Giriş kullanılırsa yedekleme yalnızca kullanıcının kendi Google Drive `appDataFolder` alanına doğrudan yapılır, geliştirici sunucusuna gönderilmez. |
+| Uygulamanızda giriş/üyelik zorunlu mu? | **Hayır** | Giriş tamamen isteğe bağlıdır; tüm uygulama misafir olarak eksiksiz kullanılabilir. |
 | Uygulamanızda reklam (Ads) bulunuyor mu? | **Hayır** | Uygulama tamamen reklamsızdır. |
 | Uygulamanız konum, kişi listesi, fotoğraf, mikrofon veya cihaz kimliği topluyor mu? | **Hayır** | Bu izinlerin hiçbiri istenmez veya toplanmaz. |
-| Kullanıcı verileri üçüncü taraflarla paylaşılıyor mu? | **Hayır** | Herhangi bir üçüncü taraf SDK veya analitik servisi yoktur. |
+| Kullanıcı verileri üçüncü taraflarla paylaşılıyor mu? | **Hayır** | Herhangi bir üçüncü taraf reklam veya analitik SDK'sı yoktur. |
 
 ---
 

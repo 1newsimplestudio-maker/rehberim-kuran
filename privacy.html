@@ -265,16 +265,16 @@
       <p class="updated">Son güncelleme: Aralık 2026</p>
 
       <div class="summary-box">
-        <strong>Kısa Özet:</strong> <strong>Rehber Kur'an</strong> uygulaması hiçbir kişisel verinizi toplamaz, saklamaz, satmaz veya üçüncü taraflarla paylaşmaz. Üyelik veya giriş gerektirmez; reklam ve takipçi (tracker) barındırmaz.
+        <strong>Kısa Özet:</strong> <strong>Rehber Kur'an</strong> uygulaması giriş yapmadan %100 eksiksiz ve internetsiz kullanılabilir; reklam ve takipçi (tracker) barındırmaz. İsteğe bağlı olarak Google ile giriş yapıldığında okuma ilerlemeniz ve notlarınız geliştirici sunucusuna değil, yalnızca <strong>kendi Google Drive'ınızdaki gizli uygulama klasörüne</strong> yedeklenir.
       </div>
 
       <section>
-        <h2>1. Toplanmayan Kişisel Veriler</h2>
+        <h2>1. Geliştirici Tarafından Toplanmayan Veriler</h2>
         <p>
-          <strong>Rehber Kur'an</strong>, kullanıcılarından ad, soyad, e-posta adresi, telefon numarası, konum bilgisi, cihaz kimliği veya kullanım analitiği gibi hiçbir kişisel veri toplamaz.
+          <strong>Rehber Kur'an</strong>, geliştiriciye ait hiçbir sunucuda kişisel veri toplamaz, saklamaz, satmaz veya üçüncü taraflarla paylaşmaz.
         </p>
         <ul>
-          <li>Uygulamada hesap oluşturma veya oturum açma sistemi yoktur.</li>
+          <li>Üyelik veya giriş zorunlu değildir; misafir olarak tüm özellikler çevrimdışı kullanılabilir.</li>
           <li>Üçüncü taraf reklam ağları (AdMob vb.) kullanılmaz.</li>
           <li>Kullanıcı davranışlarını izleyen analitik veya takipçi (tracker) kodları bulunmaz.</li>
         </ul>
@@ -296,14 +296,27 @@
       </section>
 
       <section>
-        <h2>3. JSON Yedekleme ve Geri Yükleme</h2>
+        <h2>3. İsteğe Bağlı Google ile Giriş ve Kişisel Bulut Yedekleme (Google Drive appDataFolder)</h2>
+        <p>
+          Ayarlar bölümündeki <strong>Google ile Giriş Yap</strong> seçeneği tamamen isteğe bağlıdır ve cihazlar arası yedekleme isteyen kullanıcılar için sunulur:
+        </p>
+        <ul>
+          <li><strong>Yalnızca Kendi Google Drive Alanınız:</strong> Okuma ilerlemeniz, kaydettiğiniz âyet/hadisler, notlarınız ve ayarlarınız geliştirici sunucusuna gönderilmez; doğrudan sizin Google Drive hesabınızdaki gizli uygulama klasörüne (<code>appDataFolder</code> / <code>rehber-kuran-sync.json</code>) kaydedilir.</li>
+          <li><strong>Sınırlı Yetki Kapsamı:</strong> Uygulama yalnızca <code>drive.appdata</code> yetkisini ister; Google Drive'ınızdaki diğer belge, fotoğraf veya klasörlerinizi asla göremez ve bunlara erişemez.</li>
+          <li><strong>Profil Bilgisi:</strong> Google hesabınızın adı, e-posta adresi ve profil fotoğrafı yalnızca Ayarlar ekranında hangi hesabın bağlı olduğunu göstermek için cihazınızda görüntülenir; hiçbir sunucuya aktarılmaz.</li>
+          <li><strong>İstediğiniz Zaman Çıkış:</strong> Ayarlar'dan <strong>Çıkış Yap</strong> dediğinizde bulut bağlantısı kesilir, cihazdaki yerel verileriniz korunur.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>4. JSON Yedekleme ve Geri Yükleme</h2>
         <p>
           Ayarlar bölümündeki <strong>Yedeği İndir (.json)</strong> ve <strong>Yedekten Geri Yükle</strong> özellikleri tamamen cihazınız üzerinde (çevrimdışı) çalışır. İndirdiğiniz yedek dosyası hiçbir bulut sunucusuna yüklenmez; dosyanın saklanması ve kontrolü tamamen size aittir.
         </p>
       </section>
 
       <section>
-        <h2>4. İsteğe Bağlı Günlük Bildirim İzni</h2>
+        <h2>5. İsteğe Bağlı Günlük Bildirim İzni</h2>
         <p>
           Uygulama, yalnızca kullanıcının açık onayıyla sabah 09:00 ve akşam 21:00 saatlerinde günlük âyet hatırlatması göndermek için bildirim izni isteyebilir.
         </p>
@@ -315,21 +328,21 @@
       </section>
 
       <section>
-        <h2>5. Çevrimdışı Çalışma ve Haricî Kaynaklar</h2>
+        <h2>6. Çevrimdışı Çalışma ve Haricî Kaynaklar</h2>
         <p>
           Kur'an-ı Kerim meâli ve Hadis-i Şerif içerikleri uygulamanın yerel dosyalarından ve çevrimdışı önbelleğinden (Service Worker) sunulur. Sesli dinleme özelliği kullanıldığında ses dosyaları yalnızca ilgili sûre/âyet oynatılırken indirilir ve kişisel bilgi aktarılmaz.
         </p>
       </section>
 
       <section>
-        <h2>6. Çocukların Gizliliği</h2>
+        <h2>7. Çocukların Gizliliği</h2>
         <p>
           Rehber Kur'an, her yaştan kullanıcı için güvenli, reklamsız ve eğitim/okuma odaklı bir içerik sunar. Uygulama hiçbir kullanıcıdan — 13 yaş altı çocuklar dâhil — kişisel bilgi toplamaz.
         </p>
       </section>
 
       <section>
-        <h2>7. Politika Güncellemeleri ve İletişim</h2>
+        <h2>8. Politika Güncellemeleri ve İletişim</h2>
         <p>
           Bu gizlilik politikasında yapılacak olası güncellemeler bu sayfa üzerinden yayımlanır. Gizlilik politikası, içerik kaynakları veya uygulama hakkında her türlü soru ve geri bildiriminiz için uygulamanın yayımlandığı Google Play Store mağaza sayfasındaki geliştirici iletişim kanalından veya <a href="https://rehberkuran.pages.dev/" style="color: var(--accent);">rehberkuran.pages.dev</a> üzerinden ulaşabilirsiniz.
         </p>
