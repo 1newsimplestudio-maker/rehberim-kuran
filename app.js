@@ -3831,7 +3831,7 @@
 
         const refWrap = document.createElement("span");
         refWrap.className = "search-result-ref";
-        refWrap.textContent = `${h.title} • ${h.subTopic}`;
+        appendHighlightedText(refWrap, `${h.title} • ${h.subTopic}`, highlightRegex);
 
         const goSpan = document.createElement("span");
         goSpan.className = "search-result-go";

@@ -5251,3 +5251,8 @@ html.splash-pending .app-shell {
     font-size: 12.5px;
   }
 }
+
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
