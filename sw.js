@@ -1,4 +1,4 @@
-const CACHE_NAME = "rehberim-kuran-v69";
+const CACHE_NAME = "rehberim-kuran-v70";
 const CORE_ASSETS = [
   "./",
   "./index.html",

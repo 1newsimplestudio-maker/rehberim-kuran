@@ -102,6 +102,8 @@
   let readerObserver = null;
   let listObserver = null;
   let listBuiltSurahId = null;
+  let activeTopicId = null;
+  let activeTopicTab = "verses"; // 'verses' | 'hadiths'
   let modalTargetVerse = null; // { surah, verse, idx }
 
   // DOM Elements
@@ -173,7 +175,12 @@
   const quickResumeTarget = document.getElementById("quick-resume-target");
   const menuTurkceKuran = document.getElementById("menu-turkce-kuran");
   const menuHadis = document.getElementById("menu-hadis");
+  const menuTopics = document.getElementById("menu-topics");
   const menuSavedVerses = document.getElementById("menu-saved-verses");
+  const topicsGrid = document.getElementById("topics-grid");
+  const tabTopicVerses = document.getElementById("tab-topic-verses");
+  const tabTopicHadiths = document.getElementById("tab-topic-hadiths");
+  const topicDetailList = document.getElementById("topic-detail-list");
   const menuKuranCount = document.getElementById("menu-kuran-count");
   const menuHadisCount = document.getElementById("menu-hadis-count");
   const menuSavedCount = document.getElementById("menu-saved-count");
@@ -516,6 +523,17 @@
       headerTitle.textContent = "Türkçe Hadis";
       headerSubtitle.textContent = `${HADISLER.length} Hadis-i Şerif`;
       renderHadisView();
+    } else if (viewName === "topics") {
+      headerTitle.textContent = "Konular & Tefekkür";
+      headerSubtitle.textContent = "Ruh hâline ve konuya göre âyet & hadisler";
+      renderTopicsView();
+    } else if (viewName === "topic-detail") {
+      const topicObj = CURATED_TOPICS.find((t) => t.id === activeTopicId) || CURATED_TOPICS[0];
+      if (topicObj) {
+        headerTitle.textContent = topicObj.title;
+        headerSubtitle.textContent = topicObj.subtitle;
+      }
+      renderTopicDetailView();
     } else if (viewName === "saved-verses") {
       const vCount = Object.keys(state.savedVerses).length;
       const hCount = Object.keys(state.savedHadiths).length;
@@ -1988,7 +2006,7 @@
 
   function refreshNoteUIOnCard(key) {
     const noteObj = state.savedNotes[key];
-    const containers = [verseFeed, verseListView, hadisFeed].filter(Boolean);
+    const containers = [verseFeed, verseListView, hadisFeed, topicDetailList].filter(Boolean);
     containers.forEach((container) => {
       const btn = container.querySelector(`[data-note-key="${key}"]`);
       if (btn) {
@@ -2703,6 +2721,21 @@
     // Home Menu Buttons
     menuTurkceKuran.addEventListener("click", () => navigateTo("surahs"));
     menuHadis.addEventListener("click", () => navigateTo("hadis"));
+    if (menuTopics) {
+      menuTopics.addEventListener("click", () => navigateTo("topics"));
+    }
+    if (tabTopicVerses) {
+      tabTopicVerses.addEventListener("click", () => {
+        activeTopicTab = "verses";
+        renderTopicDetailView();
+      });
+    }
+    if (tabTopicHadiths) {
+      tabTopicHadiths.addEventListener("click", () => {
+        activeTopicTab = "hadiths";
+        renderTopicDetailView();
+      });
+    }
     menuSavedVerses.addEventListener("click", () => navigateTo("saved-verses"));
 
     // Surah List Search & Filter
@@ -3111,6 +3144,282 @@
         enforceVerseFontConsistency();
       }
     });
+  }
+
+  // ==================== TOPICS & TEFEKKÜR (DYNAMIC REAL DATA) ====================
+  const CURATED_TOPICS = [
+    {
+      id: "huzur",
+      emoji: "🌿",
+      title: "Huzur & Daralma",
+      subtitle: "Kalbe sekînet ve zor zamanlarda teselli",
+      verses: [[13, 28], [94, 5], [94, 6], [2, 286], [65, 7], [9, 40], [48, 4], [3, 139]],
+      hadiths: [31, 50, 75, 127, 190, 996]
+    },
+    {
+      id: "sabir",
+      emoji: "⛰️",
+      title: "Sabır & Metanet",
+      subtitle: "İmtihan karşısında sebat ve direnç",
+      verses: [[2, 153], [2, 155], [2, 156], [3, 200], [16, 127], [39, 10], [42, 43], [103, 3]],
+      hadiths: [25, 240, 595, 596, 597, 1032]
+    },
+    {
+      id: "sukur",
+      emoji: "☀️",
+      title: "Şükür & Nimet",
+      subtitle: "Nimetleri fark etmek ve hamd bilinci",
+      verses: [[14, 7], [2, 152], [16, 18], [16, 114], [27, 40], [31, 12], [34, 13], [55, 13]],
+      hadiths: [82, 181, 261, 265, 266, 311]
+    },
+    {
+      id: "umut",
+      emoji: "✨",
+      title: "Umut & Tevekkül",
+      subtitle: "Allah’a güvenmek ve ümidi diri tutmak",
+      verses: [[39, 53], [12, 87], [65, 3], [3, 159], [3, 173], [9, 51], [2, 216], [93, 4]],
+      hadiths: [68, 136, 222, 223, 285, 659]
+    },
+    {
+      id: "dua",
+      emoji: "🤲",
+      title: "Dua & Yakınlık",
+      subtitle: "Rabbine yönelmek ve gönülden yakarış",
+      verses: [[2, 186], [40, 60], [7, 55], [25, 77], [2, 201], [3, 8], [14, 40], [21, 87]],
+      hadiths: [34, 52, 85, 141, 148, 241]
+    },
+    {
+      id: "aile",
+      emoji: "🏡",
+      title: "Aile & Anne-Baba",
+      subtitle: "Yuva huzuru, şefkat ve anne-baba hakkı",
+      verses: [[17, 23], [17, 24], [31, 14], [30, 21], [25, 74], [4, 36], [46, 15], [66, 6]],
+      hadiths: [23, 244, 720, 724, 765, 767]
+    },
+    {
+      id: "rizik",
+      emoji: "🌾",
+      title: "Rızık & Bereket",
+      subtitle: "Helâl kazanç, infak ve bereketin sırrı",
+      verses: [[11, 6], [65, 2], [65, 3], [51, 58], [29, 60], [2, 261], [34, 39], [62, 10]],
+      hadiths: [83, 106, 169, 377, 521, 524]
+    },
+    {
+      id: "merhamet",
+      emoji: "🤍",
+      title: "Merhamet & Af",
+      subtitle: "Bağışlayıcılık, şefkat ve gönül genişliği",
+      verses: [[7, 156], [6, 54], [21, 107], [24, 22], [42, 40], [3, 134], [7, 199], [41, 34]],
+      hadiths: [70, 90, 159, 224, 566, 620]
+    },
+    {
+      id: "ahlak",
+      emoji: "🌸",
+      title: "Güzel Ahlâk",
+      subtitle: "Edep, tevazu, doğruluk ve emanet bilinci",
+      verses: [[68, 4], [49, 11], [49, 12], [31, 18], [31, 19], [16, 90], [17, 53], [25, 63]],
+      hadiths: [154, 549, 598, 599, 621, 622]
+    },
+    {
+      id: "tevbe",
+      emoji: "🌙",
+      title: "Tevbe & Yenilenme",
+      subtitle: "Hatalardan dönüş ve yeni bir başlangıç",
+      verses: [[66, 8], [25, 70], [4, 110], [11, 3], [3, 135], [39, 53], [20, 82], [2, 222]],
+      hadiths: [9, 124, 211, 398, 400, 555]
+    }
+  ];
+
+  function resolveTopicVerses(topic) {
+    const out = [];
+    const seen = new Set();
+    (topic.verses || []).forEach(([surahId, vNum]) => {
+      const surah = SURAHS.find((s) => s.id === surahId);
+      if (!surah) return;
+      const target = String(vNum);
+      const vIdx = surah.verses.findIndex((v) => {
+        const vn = String(v.verseNumber);
+        return vn === target || vn.split(",").map((p) => p.trim()).includes(target);
+      });
+      if (vIdx < 0) return;
+      const dedupKey = `${surahId}:${vIdx}`;
+      if (seen.has(dedupKey)) return;
+      seen.add(dedupKey);
+      out.push({ surah, verse: surah.verses[vIdx], vIdx });
+    });
+    return out;
+  }
+
+  function resolveTopicHadiths(topic) {
+    const out = [];
+    (topic.hadiths || []).forEach((hid) => {
+      const hIdx = HADISLER.findIndex((h) => h.id === hid);
+      if (hIdx >= 0) {
+        out.push({ hadis: HADISLER[hIdx], hIdx });
+      }
+    });
+    return out;
+  }
+
+  function renderTopicsView() {
+    if (!topicsGrid) return;
+    const fragment = document.createDocumentFragment();
+    CURATED_TOPICS.forEach((topic) => {
+      const vCount = resolveTopicVerses(topic).length;
+      const hCount = resolveTopicHadiths(topic).length;
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "topic-card";
+      card.dataset.topicId = topic.id;
+      card.innerHTML = `
+        <span class="topic-card-emoji" aria-hidden="true">${topic.emoji}</span>
+        <div class="topic-card-body">
+          <h3 class="topic-card-title">${topic.title}</h3>
+          <p class="topic-card-sub">${topic.subtitle}</p>
+          <span class="topic-card-counts">${vCount} Âyet • ${hCount} Hadis</span>
+        </div>
+        <span class="menu-card-wide-arrow" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </span>
+      `;
+      card.addEventListener("click", () => {
+        activeTopicId = topic.id;
+        activeTopicTab = "verses";
+        navigateTo("topic-detail");
+      });
+      fragment.appendChild(card);
+    });
+    topicsGrid.innerHTML = "";
+    topicsGrid.appendChild(fragment);
+  }
+
+  function renderTopicDetailView() {
+    if (!topicDetailList) return;
+    const topic = CURATED_TOPICS.find((t) => t.id === activeTopicId) || CURATED_TOPICS[0];
+    if (!topic) return;
+
+    const verses = resolveTopicVerses(topic);
+    const hadiths = resolveTopicHadiths(topic);
+
+    if (tabTopicVerses) {
+      tabTopicVerses.textContent = `Âyetler (${verses.length})`;
+      tabTopicVerses.classList.toggle("active", activeTopicTab === "verses");
+      tabTopicVerses.setAttribute("aria-selected", activeTopicTab === "verses" ? "true" : "false");
+    }
+    if (tabTopicHadiths) {
+      tabTopicHadiths.textContent = `Hadisler (${hadiths.length})`;
+      tabTopicHadiths.classList.toggle("active", activeTopicTab === "hadiths");
+      tabTopicHadiths.setAttribute("aria-selected", activeTopicTab === "hadiths" ? "true" : "false");
+    }
+
+    const wrap = document.createElement("div");
+    wrap.className = "topic-detail-list-inner";
+
+    if (activeTopicTab === "verses") {
+      verses.forEach(({ surah, verse, vIdx }) => {
+        const vKey = makeVerseKey(surah.id, verse.verseNumber);
+        const isSaved = !!state.savedVerses[vKey];
+        const existingNote = state.savedNotes[vKey];
+
+        const card = document.createElement("article");
+        card.className = "topic-entry-card";
+        card.innerHTML = `
+          <div class="topic-entry-head">
+            <span class="topic-entry-ref">${surah.id}. ${surah.name} Sûresi • ${verse.verseNumber}. Âyet</span>
+          </div>
+          <p class="topic-entry-text"></p>
+          <div class="list-verse-note-preview ${existingNote ? "" : "hidden"}" data-note-preview="${vKey}"></div>
+          <div class="topic-entry-footer">
+            <div class="topic-entry-actions" role="group" aria-label="Âyet İşlemleri">
+              <button type="button" class="list-action-btn btn-topic-save ${isSaved ? "active" : ""}" data-save-key="${vKey}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                <span class="card-action-label">${isSaved ? "Kaydedildi" : "Kaydet"}</span>
+              </button>
+              <button type="button" class="list-action-btn btn-topic-note ${existingNote ? "active" : ""}" data-note-key="${vKey}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                <span class="card-action-label">${existingNote ? "Not Var" : "Not Al"}</span>
+              </button>
+              <button type="button" class="list-action-btn btn-topic-share">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                <span>Paylaş</span>
+              </button>
+            </div>
+            <button type="button" class="topic-go-btn btn-topic-go-surah">Sûrede Gör ›</button>
+          </div>
+        `;
+
+        card.querySelector(".topic-entry-text").textContent = verse.text;
+        const notePrev = card.querySelector(".list-verse-note-preview");
+        if (notePrev) {
+          if (existingNote) notePrev.textContent = `📝 Notunuz: “${existingNote.note.slice(0, 80)}”`;
+          notePrev.addEventListener("click", () => openNoteModal(surah, verse, vIdx));
+        }
+
+        const saveBtn = card.querySelector(".btn-topic-save");
+        saveBtn.addEventListener("click", () => toggleSaveVerse(surah, verse, saveBtn));
+        card.querySelector(".btn-topic-note").addEventListener("click", () => openNoteModal(surah, verse, vIdx));
+        card.querySelector(".btn-topic-share").addEventListener("click", () => openShareModal(surah, verse));
+        card.querySelector(".btn-topic-go-surah").addEventListener("click", () => openSurahReader(surah.id, vIdx));
+
+        wrap.appendChild(card);
+      });
+    } else {
+      hadiths.forEach(({ hadis, hIdx }) => {
+        const isSaved = !!state.savedHadiths[String(hadis.id)];
+        const card = document.createElement("article");
+        card.className = "topic-entry-card";
+        card.innerHTML = `
+          <div class="topic-entry-head">
+            <span class="topic-entry-ref">${hadis.title} • ${hadis.subTopic}</span>
+          </div>
+          <p class="topic-entry-text"></p>
+          <div class="hadis-meta-card" aria-label="Hadis Kaynak ve Râvî Bilgileri"></div>
+          <div class="topic-entry-footer">
+            <div class="topic-entry-actions" role="group" aria-label="Hadis İşlemleri">
+              <button type="button" class="list-action-btn btn-topic-hadis-save ${isSaved ? "active" : ""}">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                <span class="card-action-label">${isSaved ? "Kaydedildi" : "Kaydet"}</span>
+              </button>
+              <button type="button" class="list-action-btn btn-topic-hadis-share">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                <span>Paylaş</span>
+              </button>
+            </div>
+            <button type="button" class="topic-go-btn btn-topic-go-hadis">Hadise Git ›</button>
+          </div>
+        `;
+
+        const textEl = card.querySelector(".topic-entry-text");
+        if (hadis.narrator) {
+          const spNar = document.createElement("span");
+          spNar.className = "hadis-narrator";
+          spNar.textContent = hadis.narrator + " ";
+          textEl.appendChild(spNar);
+        }
+        const spQ = document.createElement("span");
+        spQ.className = "hadis-quote";
+        spQ.textContent = hadis.quote || hadis.fullText;
+        textEl.appendChild(spQ);
+
+        renderHadisMetaPanel(card.querySelector(".hadis-meta-card"), hadis);
+
+        const saveBtn = card.querySelector(".btn-topic-hadis-save");
+        saveBtn.addEventListener("click", () => toggleSaveHadis(hadis, saveBtn));
+        card.querySelector(".btn-topic-hadis-share").addEventListener("click", () => openHadisShareModal(hadis));
+        card.querySelector(".btn-topic-go-hadis").addEventListener("click", () => {
+          state.lastHadisIndex = hIdx;
+          saveState();
+          navigateTo("hadis");
+          renderHadisView(hIdx);
+        });
+
+        wrap.appendChild(card);
+      });
+    }
+
+    topicDetailList.innerHTML = "";
+    topicDetailList.appendChild(wrap);
+    topicDetailList.scrollTop = 0;
   }
 
   // ==================== FULL QURAN VERSE SEARCH ====================
@@ -4085,7 +4394,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "69"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "70"))
           .then((reg) => {
             try {
               reg.update();

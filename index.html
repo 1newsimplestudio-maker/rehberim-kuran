@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "69";
+      window.APP_BUILD_VERSION = "70";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -52,11 +52,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=69" />
+  <link rel="manifest" href="manifest.json?v=70" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=69" />
+  <link rel="stylesheet" href="styles.css?v=70" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -227,6 +227,25 @@
               </span>
             </button>
 
+            <!-- Konular & Tefekkür (Konu ve Duygu Odaklı Keşif) -->
+            <button type="button" class="menu-card" id="menu-topics">
+              <div class="menu-card-icon teal">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+                </svg>
+              </div>
+              <div class="menu-card-text">
+                <h4>Konular &amp; Tefekkür</h4>
+                <p>Ruh hâline ve konuya göre âyet &amp; hadisler</p>
+              </div>
+              <span class="menu-card-wide-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18l6-6-6-6"/>
+                </svg>
+              </span>
+            </button>
+
             <!-- Kaydedilenler (Âyetler, Hadisler ve Notlar) -->
             <button type="button" class="menu-card" id="menu-saved-verses">
               <div class="menu-card-icon rose">
@@ -364,6 +383,24 @@
             <path d="M12 19V5M5 12l7-7 7 7"/>
           </svg>
         </div>
+      </section>
+
+      <!-- ==================== 5A. TOPICS & TEFEKKÜR VIEWS ==================== -->
+      <section class="view" id="view-topics">
+        <div class="list-view-scroll">
+          <div class="topics-intro-banner">
+            <p class="topics-intro-text">Gönlünüzden geçen hâle veya merak ettiğiniz konuya göre seçilmiş Kur’an âyetleri ve hadis-i şerifler.</p>
+          </div>
+          <div class="topics-grid" id="topics-grid"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-topic-detail">
+        <div class="saved-tabs-header topic-detail-tabs" role="tablist" aria-label="Konu İçerik Sekmeleri">
+          <button type="button" class="saved-tab-btn active" id="tab-topic-verses" role="tab" aria-selected="true">Âyetler (0)</button>
+          <button type="button" class="saved-tab-btn" id="tab-topic-hadiths" role="tab" aria-selected="false">Hadisler (0)</button>
+        </div>
+        <div class="list-view-scroll" id="topic-detail-list"></div>
       </section>
 
       <!-- ==================== 5. SAVED ITEMS VIEW (VERSES, HADITHS & NOTES) ==================== -->
@@ -526,7 +563,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v69</span>
+                <span id="app-version-label" class="settings-version-pill">v70</span>
               </button>
             </div>
           </div>
@@ -990,9 +1027,9 @@
 
   </div>
 
-  <script src="quran_data.js?v=69"></script>
-  <script src="hadis_data.js?v=69"></script>
-  <script src="app.js?v=69"></script>
+  <script src="quran_data.js?v=70"></script>
+  <script src="hadis_data.js?v=70"></script>
+  <script src="app.js?v=70"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
