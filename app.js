@@ -11,6 +11,7 @@
     fontSize: 22,
     fontFamily: "nunito",
     readingMode: "card",  // 'card' | 'list'
+    dailyGoal: 10,        // 0 (hidden) | 5 | 10 | 20 | 30
     keepAwake: false,
     shareTheme: "emerald",
     shareFormat: "portrait",
@@ -46,6 +47,7 @@
         if (typeof parsed.fontSize === "number") state.fontSize = Math.min(32, Math.max(16, parsed.fontSize));
         if (parsed.fontFamily && FONT_MAP[parsed.fontFamily]) state.fontFamily = parsed.fontFamily;
         if (parsed.readingMode === "card" || parsed.readingMode === "list") state.readingMode = parsed.readingMode;
+        if ([0, 5, 10, 20, 30].includes(parsed.dailyGoal)) state.dailyGoal = parsed.dailyGoal;
         if (typeof parsed.keepAwake === "boolean") state.keepAwake = parsed.keepAwake;
         if (parsed.shareTheme === "emerald" || parsed.shareTheme === "parchment" || parsed.shareTheme === "night") {
           state.shareTheme = parsed.shareTheme;
@@ -132,6 +134,10 @@
   const fontSizeSlider = document.getElementById("font-size-slider");
   const fontSizeLabel = document.getElementById("font-size-label");
   const fontFamilyBtns = document.querySelectorAll(".font-family-option");
+  const dailyGoalBtns = document.querySelectorAll(".daily-goal-option");
+  const dailyGoalStatusBadge = document.getElementById("daily-goal-status-badge");
+  const btnHeroEditGoal = document.getElementById("btn-hero-edit-goal");
+  const settingsDailyGoalField = document.getElementById("settings-daily-goal-field");
   const drawerVerseActions = document.getElementById("drawer-verse-actions");
   const drawerVerseBadge = document.getElementById("drawer-verse-badge");
   const drawerBtnShare = document.getElementById("drawer-btn-share");
@@ -555,6 +561,7 @@
       headerSubtitle.textContent = "Görünüm ve Okuma Tercihleri";
       syncDrawerVerseState();
       applyKeepAwakeUI();
+      applyDailyGoalUI();
       syncDailyPushState();
     }
 
@@ -726,6 +733,40 @@
     return streak;
   }
 
+  // ==================== GENTLE DAILY READING GOAL ====================
+  function applyDailyGoalUI() {
+    const goal = [0, 5, 10, 20, 30].includes(state.dailyGoal) ? state.dailyGoal : 10;
+    state.dailyGoal = goal;
+    dailyGoalBtns.forEach((btn) => {
+      const val = Number(btn.dataset.goal);
+      const isActive = val === goal;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+    if (dailyGoalStatusBadge) {
+      dailyGoalStatusBadge.textContent = goal > 0 ? `${goal} Âyet` : "Gizli";
+    }
+  }
+
+  function setDailyGoal(goalVal) {
+    const parsed = Number(goalVal);
+    if (![0, 5, 10, 20, 30].includes(parsed)) return;
+    state.dailyGoal = parsed;
+    saveState();
+    applyDailyGoalUI();
+    renderHomeStats();
+    showToast(parsed > 0 ? `Günlük hedef ${parsed} âyet olarak güncellendi` : "Günlük hedef gizlendi");
+  }
+
+  function openDailyGoalSettings() {
+    navigateTo("settings");
+    setTimeout(() => {
+      if (settingsDailyGoalField && typeof settingsDailyGoalField.scrollIntoView === "function") {
+        settingsDailyGoalField.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 120);
+  }
+
   // ==================== HOME VIEW ====================
   function renderHomeStats() {
     if (!SURAHS.length) {
@@ -745,14 +786,26 @@
     ensureTodayDailyStats();
     const todayCount = state.dailyStats.readVerseKeys.length;
     const streak = getReadingStreak();
+    const goal = [0, 5, 10, 20, 30].includes(state.dailyGoal) ? state.dailyGoal : 10;
+    const goalReached = goal > 0 && todayCount >= goal;
+
     if (homeDailyText) {
-      homeDailyText.textContent = todayCount > 0
-        ? `Bugün ${todayCount} âyet okudun`
-        : "Bugün henüz âyet okunmadı";
+      homeDailyText.classList.toggle("goal-reached", goalReached);
+      if (goal > 0) {
+        homeDailyText.textContent = goalReached
+          ? `Bugün ${todayCount} / ${goal} âyet • Bugünkü hedefine ulaştın ✓`
+          : `Bugün ${todayCount} / ${goal} âyet`;
+      } else {
+        homeDailyText.textContent = todayCount > 0
+          ? `Bugün ${todayCount} âyet okudun`
+          : "Bugün henüz âyet okunmadı";
+      }
     }
     if (homeStreakBadge) {
       if (streak >= 2) {
         homeStreakBadge.textContent = `✦ ${streak} gün üst üste`;
+      } else if (goalReached) {
+        homeStreakBadge.textContent = "Tebrikler ✦";
       } else if (todayCount >= 10) {
         homeStreakBadge.textContent = "Maşallah ✦";
       } else if (todayCount > 0) {
@@ -2270,13 +2323,16 @@
     ctx.fill();
     ctx.restore();
 
-    // 6. Centered Text Fitted Inside Safe Vertical Zone
+    // 6. Centered Text Fitted Inside Safe Vertical Zone (Dynamic Bottom Clearance)
     const text = isHadis ? shareData.hadis.fullText : `“${shareData.verse.text}”`;
     const activeFontCss = FONT_MAP[state.fontFamily] || FONT_MAP.nunito;
     const maxWidth = W - 210;
+    const footerCenterY = H - (state.shareFormat === "square" ? 104 : 118);
+    const footerTopEdge = footerCenterY - 40;
+    const refClearance = 64;
     const safeTop = headerY + (isHadis ? 96 : 78);
-    const safeBottom = H - (state.shareFormat === "square" ? 210 : 270);
-    const maxSafeHeight = Math.max(290, safeBottom - safeTop);
+    const safeBottom = footerTopEdge - refClearance;
+    const maxSafeHeight = Math.max(260, safeBottom - safeTop);
 
     let fontSize = state.shareFormat === "story" ? 50 : state.shareFormat === "square" ? 42 : 46;
     if (text.length > 550) fontSize -= 18;
@@ -2285,15 +2341,15 @@
     else if (text.length > 160) fontSize -= 4;
 
     let lines = [];
-    let lineHeight = fontSize * 1.54;
+    let lineHeight = fontSize * 1.5;
     let totalTextHeight = 0;
 
-    while (fontSize >= 20) {
+    while (fontSize >= 16) {
       ctx.font = `500 ${fontSize}px ${activeFontCss}`;
       lines = wrapCanvasLines(ctx, text, maxWidth);
-      lineHeight = fontSize * 1.48;
+      lineHeight = fontSize * 1.46;
       totalTextHeight = lines.length * lineHeight;
-      if (totalTextHeight + 70 <= maxSafeHeight) break;
+      if (totalTextHeight <= maxSafeHeight) break;
       fontSize -= 2;
     }
 
@@ -2301,23 +2357,37 @@
     ctx.fillStyle = palette.text;
     ctx.textAlign = "center";
 
-    const zoneCenter = safeTop + (maxSafeHeight - (totalTextHeight + 65)) / 2;
-    const startY = Math.max(safeTop + fontSize, zoneCenter + fontSize * 0.85);
+    const availableVertical = Math.max(0, maxSafeHeight - totalTextHeight);
+    const startY = safeTop + availableVertical / 2 + fontSize * 0.85;
 
     lines.forEach((line, i) => {
       ctx.fillText(line, W / 2, startY + i * lineHeight);
     });
 
-    // 7. Reference Below Text
+    // 7. Reference Below Text (Strictly Above Footer Signature)
     const refText = isHadis
       ? shareData.hadis.source
       : formatLowerRef(shareData.surah.name, shareData.verse.verseNumber);
-    ctx.font = "600 26px 'Plus Jakarta Sans', sans-serif";
+    const rawRefY = startY + totalTextHeight + 34;
+    const refY = Math.min(rawRefY, footerTopEdge - 20);
+    ctx.font = "600 25px 'Plus Jakarta Sans', sans-serif";
     ctx.fillStyle = palette.ref;
-    ctx.fillText(refText, W / 2, startY + totalTextHeight + 36);
+    ctx.fillText(refText, W / 2, refY);
 
-    // 8. App Brand Logo & Signature Lockup at Bottom
-    drawShareLogoLockup(ctx, W, H, palette, state.shareFormat);
+    // 8. Refined Low-Opacity Brand Signature Lockup at Bottom
+    drawShareLogoLockup(ctx, W, H, palette, state.shareFormat, footerCenterY);
+
+    window.__lastShareCardMeta = {
+      type: isHadis ? "hadis" : "verse",
+      theme: state.shareTheme,
+      format: state.shareFormat,
+      width: W,
+      height: H,
+      signature: "Rehber Kur'an • Türkçe Meal & Hadis",
+      refY: Math.round(refY),
+      footerTopEdge: Math.round(footerTopEdge),
+      overlap: refY >= footerTopEdge
+    };
   }
 
   const shareBrandLogoImg = new Image();
@@ -2338,51 +2408,39 @@
     ctx.closePath();
   }
 
-  function drawShareLogoLockup(ctx, W, H, palette, format) {
-    const centerY = H - (format === "square" ? 114 : 124);
-    const badgeSize = 46;
-    const badgeRadius = 11;
-    const gap = 14;
-    const brandText = "Rehber Kur'an";
+  function drawShareLogoLockup(ctx, W, H, palette, format, customCenterY) {
+    const centerY = typeof customCenterY === "number" ? customCenterY : H - (format === "square" ? 104 : 118);
+    const dividerY = centerY - 30;
+    const badgeSize = 32;
+    const badgeRadius = 8;
+    const gap = 12;
+    const brandText = "Rehber Kur'an • Türkçe Meal & Hadis";
 
     ctx.save();
-    ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
+    ctx.globalAlpha = 0.78;
+
+    // Subtle horizontal hairline above signature
+    const ruleHalfW = Math.min(260, (W - 220) / 2);
+    const ruleGrad = ctx.createLinearGradient(W / 2 - ruleHalfW, dividerY, W / 2 + ruleHalfW, dividerY);
+    ruleGrad.addColorStop(0, "rgba(216, 174, 100, 0)");
+    ruleGrad.addColorStop(0.5, palette.outerFrame);
+    ruleGrad.addColorStop(1, "rgba(216, 174, 100, 0)");
+    ctx.strokeStyle = ruleGrad;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - ruleHalfW, dividerY);
+    ctx.lineTo(W / 2 + ruleHalfW, dividerY);
+    ctx.stroke();
+
+    ctx.font = "500 20px 'Plus Jakarta Sans', sans-serif";
     const textWidth = ctx.measureText(brandText).width;
     const totalW = badgeSize + gap + textWidth;
     const startX = (W - totalW) / 2;
     const badgeX = startX;
     const badgeY = centerY - badgeSize / 2;
 
-    // Subtle flanking golden hairlines
-    const lineGap = 24;
-    const lineLen = Math.max(40, Math.min(110, startX - 110));
-    if (lineLen > 24) {
-      const leftGrad = ctx.createLinearGradient(startX - lineGap - lineLen, centerY, startX - lineGap, centerY);
-      leftGrad.addColorStop(0, "rgba(216, 174, 100, 0)");
-      leftGrad.addColorStop(1, palette.outerFrame);
-      ctx.strokeStyle = leftGrad;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(startX - lineGap - lineLen, centerY);
-      ctx.lineTo(startX - lineGap, centerY);
-      ctx.stroke();
-
-      const rightStart = startX + totalW + lineGap;
-      const rightGrad = ctx.createLinearGradient(rightStart, centerY, rightStart + lineLen, centerY);
-      rightGrad.addColorStop(0, palette.outerFrame);
-      rightGrad.addColorStop(1, "rgba(216, 174, 100, 0)");
-      ctx.strokeStyle = rightGrad;
-      ctx.beginPath();
-      ctx.moveTo(rightStart, centerY);
-      ctx.lineTo(rightStart + lineLen, centerY);
-      ctx.stroke();
-    }
-
-    // Logo Rounded Badge (Open Mushaf & Gold Crescent)
+    // Small Rounded App Logo Badge
     ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
-    ctx.shadowBlur = 12;
-    ctx.shadowOffsetY = 3;
     traceRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, badgeRadius);
     ctx.fillStyle = "#0E3B2B";
     ctx.fill();
@@ -2397,13 +2455,13 @@
     }
 
     traceRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, badgeRadius);
-    ctx.strokeStyle = "rgba(216, 174, 100, 0.7)";
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = palette.outerFrame;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    // Brand Name beside Logo
+    // Subtle Signature Typography
     ctx.fillStyle = palette.ref;
-    ctx.font = "600 24px 'Plus Jakarta Sans', sans-serif";
+    ctx.font = "500 20px 'Plus Jakarta Sans', sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText(brandText, badgeX + badgeSize + gap, centerY + 1);
@@ -2679,6 +2737,24 @@
         globalSearchTab = "hadiths";
         globalSearchLimit = 40;
         executeGlobalSearch();
+      });
+    }
+
+    dailyGoalBtns.forEach((btn) => {
+      btn.addEventListener("click", () => setDailyGoal(btn.dataset.goal));
+    });
+
+    if (btnHeroEditGoal) {
+      const handleEditGoalTrigger = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openDailyGoalSettings();
+      };
+      btnHeroEditGoal.addEventListener("click", handleEditGoalTrigger);
+      btnHeroEditGoal.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          handleEditGoalTrigger(e);
+        }
       });
     }
 
@@ -4347,35 +4423,42 @@
   }
 
   // ==================== USER DATA BACKUP & RESTORE (.JSON) ====================
+  function buildUserBackupPayload() {
+    return {
+      app: "Rehber Kur'an",
+      backupVersion: 1,
+      appVersion: window.APP_BUILD_VERSION || "74",
+      exportedAt: new Date().toISOString(),
+      state: {
+        theme: state.theme,
+        fontSize: state.fontSize,
+        fontFamily: state.fontFamily,
+        readingMode: state.readingMode || "card",
+        dailyGoal: [0, 5, 10, 20, 30].includes(state.dailyGoal) ? state.dailyGoal : 10,
+        keepAwake: !!state.keepAwake,
+        readSurahs: state.readSurahs || {},
+        surahProgress: state.surahProgress || {},
+        lastSurahId: state.lastSurahId || 1,
+        lastHadisIndex: state.lastHadisIndex || 0,
+        savedVerses: state.savedVerses || {},
+        savedHadiths: state.savedHadiths || {},
+        savedNotes: state.savedNotes || {},
+        shareTheme: state.shareTheme || "emerald",
+        shareFormat: state.shareFormat || "portrait",
+        dailyStats: state.dailyStats || { date: "", readVerseKeys: [], historyDays: {} },
+        todayReadDate: state.todayReadDate || "",
+        todayReadVerses: Array.isArray(state.todayReadVerses) ? state.todayReadVerses : [],
+        streakDays: state.streakDays || 0,
+        lastActiveDate: state.lastActiveDate || ""
+      },
+      onboardingState: loadOnboardingState()
+    };
+  }
+
   function exportUserBackupJson() {
     try {
-      const payload = {
-        app: "Rehber Kur'an",
-        backupVersion: 1,
-        appVersion: window.APP_BUILD_VERSION || "73",
-        exportedAt: new Date().toISOString(),
-        state: {
-          theme: state.theme,
-          fontSize: state.fontSize,
-          fontFamily: state.fontFamily,
-          readingMode: state.readingMode || "card",
-          keepAwake: !!state.keepAwake,
-          readSurahs: state.readSurahs || {},
-          surahProgress: state.surahProgress || {},
-          lastSurahId: state.lastSurahId || 1,
-          lastHadisIndex: state.lastHadisIndex || 0,
-          savedVerses: state.savedVerses || {},
-          savedHadiths: state.savedHadiths || {},
-          savedNotes: state.savedNotes || {},
-          shareTheme: state.shareTheme || "emerald",
-          shareFormat: state.shareFormat || "post",
-          todayReadDate: state.todayReadDate || "",
-          todayReadVerses: Array.isArray(state.todayReadVerses) ? state.todayReadVerses : [],
-          streakDays: state.streakDays || 0,
-          lastActiveDate: state.lastActiveDate || ""
-        },
-        onboardingState: loadOnboardingState()
-      };
+      const payload = buildUserBackupPayload();
+      window.__lastBackupPayload = payload;
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -4428,6 +4511,14 @@
       if (typeof st.fontSize === "number" && st.fontSize >= 16 && st.fontSize <= 32) state.fontSize = st.fontSize;
       if (st.fontFamily && FONT_MAP[st.fontFamily]) state.fontFamily = st.fontFamily;
       if (st.readingMode === "card" || st.readingMode === "list") state.readingMode = st.readingMode;
+      if ([0, 5, 10, 20, 30].includes(st.dailyGoal)) state.dailyGoal = st.dailyGoal;
+      if (isPlainObject(st.dailyStats)) {
+        state.dailyStats = {
+          date: typeof st.dailyStats.date === "string" ? st.dailyStats.date : "",
+          readVerseKeys: Array.isArray(st.dailyStats.readVerseKeys) ? st.dailyStats.readVerseKeys : [],
+          historyDays: isPlainObject(st.dailyStats.historyDays) ? st.dailyStats.historyDays : {}
+        };
+      }
       if (typeof st.keepAwake === "boolean") state.keepAwake = st.keepAwake;
       if (isPlainObject(st.readSurahs)) state.readSurahs = st.readSurahs;
       if (isPlainObject(st.surahProgress)) state.surahProgress = st.surahProgress;
@@ -4456,6 +4547,7 @@
       applyFontSize(state.fontSize);
       applyFontFamily(state.fontFamily);
       applyKeepAwakeUI();
+      applyDailyGoalUI();
       updateReadingModeButtonsUI();
       renderHomeStats();
       if (currentView === "saved-verses") renderSavedVerses();
@@ -4573,7 +4665,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "73"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "74"))
           .then((reg) => {
             try {
               reg.update();
@@ -4743,7 +4835,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "73"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "74"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -5402,6 +5494,7 @@
     applyFontFamily(state.fontFamily);
     applyFontSize(state.fontSize);
     applyKeepAwakeUI();
+    applyDailyGoalUI();
     syncShareOptionButtons();
     bindEvents();
     initPwaSupport();

@@ -815,9 +815,47 @@ html, body {
   font-size: 11px;
 }
 
+.hero-daily-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
 .hero-daily-count {
   color: rgba(250, 246, 238, 0.92);
   font-weight: 500;
+  line-height: 1.35;
+}
+
+.hero-daily-count.goal-reached {
+  color: #E8C782;
+  font-weight: 600;
+}
+
+.hero-goal-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(250, 246, 238, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.hero-goal-edit-btn:hover {
+  background: rgba(232, 199, 130, 0.25);
+  color: #FFFDF8;
+}
+
+.hero-goal-edit-btn:active {
+  transform: scale(0.92);
 }
 
 .hero-daily-streak {
@@ -5393,4 +5431,61 @@ button,
 .verse-card-actions,
 .hadis-card-actions {
   margin-bottom: env(safe-area-inset-bottom);
+}
+
+/* ==================== GENTLE DAILY READING GOAL (v74) ==================== */
+.settings-goal-field {
+  padding: 14px 16px 13px;
+}
+
+.daily-goal-pills {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.daily-goal-option {
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.daily-goal-option:hover {
+  border-color: var(--border-gold);
+  color: var(--text-primary);
+}
+
+.daily-goal-option.active {
+  background: var(--accent-emerald);
+  border-color: var(--accent-emerald);
+  color: #FFFDF8;
+  box-shadow: 0 2px 8px rgba(20, 83, 62, 0.28);
+}
+
+.settings-goal-hint {
+  margin-top: 8px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+@media (max-width: 380px) {
+  .daily-goal-pills {
+    gap: 5px;
+  }
+
+  .daily-goal-option {
+    font-size: 11px;
+    padding: 7px 2px;
+  }
 }
