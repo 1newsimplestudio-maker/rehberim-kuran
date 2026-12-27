@@ -63,6 +63,19 @@
       --shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
     }
 
+    html[data-theme="sepia"] {
+      --bg: #F4EAD5;
+      --surface: #FBF4E4;
+      --surface-soft: #ECE0C7;
+      --text: #2B2118;
+      --text-secondary: #584737;
+      --accent: #1F5B44;
+      --accent-soft: rgba(31, 91, 68, 0.11);
+      --gold: #8A5D1E;
+      --border: rgba(92, 68, 42, 0.18);
+      --shadow: 0 8px 26px rgba(56, 38, 18, 0.08);
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -238,7 +251,7 @@
         var raw = localStorage.getItem("huzur_kuran_app_state_v1");
         if (raw) {
           var parsed = JSON.parse(raw);
-          if (parsed && (parsed.theme === "light" || parsed.theme === "dark")) {
+          if (parsed && (parsed.theme === "light" || parsed.theme === "dark" || parsed.theme === "sepia")) {
             document.documentElement.setAttribute("data-theme", parsed.theme);
           }
         }

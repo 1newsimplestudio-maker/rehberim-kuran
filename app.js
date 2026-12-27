@@ -44,7 +44,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed.theme === "dark" || parsed.theme === "light") state.theme = parsed.theme;
+        if (parsed.theme === "dark" || parsed.theme === "light" || parsed.theme === "sepia") state.theme = parsed.theme;
         if (typeof parsed.fontSize === "number") state.fontSize = Math.min(32, Math.max(16, parsed.fontSize));
         if (parsed.fontFamily && FONT_MAP[parsed.fontFamily]) state.fontFamily = parsed.fontFamily;
         if (parsed.readingMode === "card" || parsed.readingMode === "list") state.readingMode = parsed.readingMode;
@@ -139,6 +139,19 @@
   const btnSettings = document.getElementById("btn-settings");
   const btnThemeLight = document.getElementById("btn-theme-light");
   const btnThemeDark = document.getElementById("btn-theme-dark");
+  const btnThemeSepia = document.getElementById("btn-theme-sepia");
+  const homeDailyVerseText = document.getElementById("home-daily-verse-text");
+  const homeDailyVerseRef = document.getElementById("home-daily-verse-ref");
+  const btnDailyVerseOpen = document.getElementById("btn-daily-verse-open");
+  const btnDailyVerseShare = document.getElementById("btn-daily-verse-share");
+  const heroResumeRowEl = document.getElementById("hero-resume-row");
+  const hadisTopicSelect = document.getElementById("hadis-topic-select");
+  const btnHadisJump = document.getElementById("btn-hadis-jump");
+  const hadisJumpModal = document.getElementById("hadis-jump-modal");
+  const btnCloseHadisJumpModal = document.getElementById("btn-close-hadis-jump-modal");
+  const hadisJumpForm = document.getElementById("hadis-jump-form");
+  const hadisJumpInput = document.getElementById("hadis-jump-input");
+  const hadisJumpChips = document.querySelectorAll(".hadis-jump-chip");
   const btnFontDecrease = document.getElementById("btn-font-decrease");
   const btnFontIncrease = document.getElementById("btn-font-increase");
   const fontSizeSlider = document.getElementById("font-size-slider");
@@ -356,18 +369,23 @@
 
   // ==================== THEME & FONT SIZE ====================
   function applyTheme(theme) {
-    state.theme = theme;
-    htmlEl.setAttribute("data-theme", theme);
+    const validTheme = theme === "light" || theme === "sepia" ? theme : "dark";
+    state.theme = validTheme;
+    htmlEl.setAttribute("data-theme", validTheme);
     if (metaThemeColor) {
-      metaThemeColor.setAttribute("content", theme === "dark" ? "#0B1512" : "#FAF6EE");
+      metaThemeColor.setAttribute(
+        "content",
+        validTheme === "dark" ? "#0B1512" : validTheme === "sepia" ? "#F4EAD5" : "#FAF6EE"
+      );
     }
     if (window.AndroidNative && typeof window.AndroidNative.setStatusBarTheme === "function") {
       try {
-        window.AndroidNative.setStatusBarTheme(theme === "dark");
+        window.AndroidNative.setStatusBarTheme(validTheme === "dark");
       } catch (e) {}
     }
-    btnThemeLight.classList.toggle("active", theme === "light");
-    btnThemeDark.classList.toggle("active", theme === "dark");
+    if (btnThemeLight) btnThemeLight.classList.toggle("active", validTheme === "light");
+    if (btnThemeDark) btnThemeDark.classList.toggle("active", validTheme === "dark");
+    if (btnThemeSepia) btnThemeSepia.classList.toggle("active", validTheme === "sepia");
     saveState();
   }
 
@@ -668,6 +686,10 @@
       closeJumpModal({ fromPopState });
       return true;
     }
+    if (hadisJumpModal && !hadisJumpModal.classList.contains("hidden")) {
+      closeHadisJumpModal({ fromPopState });
+      return true;
+    }
     if (installGuideModal && !installGuideModal.classList.contains("hidden")) {
       closeInstallModal({ fromPopState });
       return true;
@@ -792,6 +814,53 @@
     }, 120);
   }
 
+  // ==================== DAILY VERSE (GÜNÜN ÂYETİ — DETERMINISTIC BY DATE) ====================
+  const DAILY_VERSE_POOL = [
+    [13, "28"], [94, "5"], [94, "6"], [2, "152"], [2, "153"], [2, "201"], [3, "139"], [3, "173"],
+    [3, "200"], [4, "147"], [6, "17"], [6, "162"], [7, "56"], [7, "199"], [8, "46"], [9, "51"],
+    [10, "57"], [10, "62"], [11, "90"], [11, "115"], [12, "86"], [12, "87"], [14, "7"], [14, "40"],
+    [16, "90"], [16, "97"], [16, "125"], [16, "128"], [17, "82"], [18, "10"], [20, "25"], [20, "46"],
+    [20, "114"], [21, "107"], [23, "118"], [25, "63"], [25, "74"], [26, "80"], [27, "62"], [28, "24"],
+    [29, "2"], [29, "69"], [31, "17"], [31, "18"], [33, "41"], [35, "2"], [39, "53"], [40, "60"],
+    [41, "30"], [41, "34"], [42, "30"], [42, "40"], [42, "43"], [48, "4"], [49, "10"], [50, "16"],
+    [51, "58"], [53, "39"], [55, "60"], [59, "18"], [64, "11"], [65, "3"], [67, "2"], [73, "8"],
+    [73, "9"], [87, "14, 15"], [93, "3"], [93, "4"], [93, "5"], [99, "7"], [103, "1, 2"]
+  ];
+
+  function resolveDailyVerseByPair(pair) {
+    if (!pair || !SURAHS.length) return null;
+    const [sid, vNum] = pair;
+    const surah = SURAHS.find((s) => s.id === sid);
+    if (!surah || !Array.isArray(surah.verses)) return null;
+    const idx = surah.verses.findIndex((v) => String(v.verseNumber) === String(vNum));
+    if (idx < 0) return null;
+    return { surah, verse: surah.verses[idx], verseIdx: idx };
+  }
+
+  function getTodayDailyVerse() {
+    const now = new Date();
+    const daySerial = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    const poolIdx = ((daySerial % DAILY_VERSE_POOL.length) + DAILY_VERSE_POOL.length) % DAILY_VERSE_POOL.length;
+    return resolveDailyVerseByPair(DAILY_VERSE_POOL[poolIdx]) || resolveDailyVerseByPair(DAILY_VERSE_POOL[0]);
+  }
+
+  window.__DAILY_VERSE_POOL = DAILY_VERSE_POOL;
+  window.__resolveDailyVerse = resolveDailyVerseByPair;
+
+  let activeDailyVerse = null;
+
+  function renderDailyVerseHero() {
+    const dv = getTodayDailyVerse();
+    activeDailyVerse = dv;
+    if (!dv) return;
+    if (homeDailyVerseText) {
+      homeDailyVerseText.textContent = `“${dv.verse.text}”`;
+    }
+    if (homeDailyVerseRef) {
+      homeDailyVerseRef.textContent = `${dv.surah.name} Sûresi, ${dv.verse.verseNumber}. Âyet`;
+    }
+  }
+
   // ==================== HOME VIEW ====================
   function renderHomeStats() {
     if (!SURAHS.length) {
@@ -802,6 +871,7 @@
       menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis • ${Object.keys(state.savedNotes).length} Not`;
       return;
     }
+    renderDailyVerseHero();
     const readCount = Object.keys(state.readSurahs).filter((k) => state.readSurahs[k]).length;
     const pct = Math.round((readCount / 114) * 100);
     homeProgressText.textContent = `Okunan: ${readCount} / 114 Sûre`;
@@ -856,7 +926,7 @@
         const span = heroResumeCta.querySelector("span");
         if (span) span.textContent = "Devam Et";
       }
-      if (btnHeroResume) btnHeroResume.onclick = () => openSurahReader(resumeSurah.id);
+      if (heroResumeRowEl) heroResumeRowEl.onclick = () => openSurahReader(resumeSurah.id);
     } else {
       const firstSurah = SURAHS[0];
       if (heroResumeLabel) heroResumeLabel.textContent = "Kur'an Okumaya Başla";
@@ -869,7 +939,7 @@
         const span = heroResumeCta.querySelector("span");
         if (span) span.textContent = "Başla";
       }
-      if (btnHeroResume) btnHeroResume.onclick = () => openSurahReader(firstSurah ? firstSurah.id : 1);
+      if (heroResumeRowEl) heroResumeRowEl.onclick = () => openSurahReader(firstSurah ? firstSurah.id : 1);
     }
 
     menuKuranCount.textContent = `${readCount}/114 Sûre Okundu`;
@@ -2632,6 +2702,63 @@
 
     btnThemeLight.addEventListener("click", () => applyTheme("light"));
     btnThemeDark.addEventListener("click", () => applyTheme("dark"));
+    if (btnThemeSepia) btnThemeSepia.addEventListener("click", () => applyTheme("sepia"));
+
+    if (btnDailyVerseOpen) {
+      btnDailyVerseOpen.addEventListener("click", () => {
+        if (!activeDailyVerse) renderDailyVerseHero();
+        if (activeDailyVerse) {
+          openSurahReader(activeDailyVerse.surah.id, activeDailyVerse.verseIdx);
+        }
+      });
+    }
+    if (btnDailyVerseShare) {
+      btnDailyVerseShare.addEventListener("click", () => {
+        if (!activeDailyVerse) renderDailyVerseHero();
+        if (activeDailyVerse) {
+          openShareModal(activeDailyVerse.surah, activeDailyVerse.verse);
+        }
+      });
+    }
+
+    if (hadisTopicSelect) {
+      hadisTopicSelect.addEventListener("change", () => {
+        activeHadisTopic = hadisTopicSelect.value || "all";
+        renderHadisView();
+      });
+    }
+    if (btnHadisJump) {
+      btnHadisJump.addEventListener("click", () => openHadisJumpModal());
+    }
+    if (btnCloseHadisJumpModal) {
+      btnCloseHadisJumpModal.addEventListener("click", () => closeHadisJumpModal());
+    }
+    if (hadisJumpModal) {
+      hadisJumpModal.addEventListener("click", (e) => {
+        if (e.target === hadisJumpModal) closeHadisJumpModal();
+      });
+    }
+    if (hadisJumpForm) {
+      hadisJumpForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = parseInt(hadisJumpInput ? hadisJumpInput.value : "", 10);
+        if (!isNaN(val) && val >= 1 && val <= HADISLER.length) {
+          closeHadisJumpModal();
+          jumpToHadisNumber(val);
+        } else {
+          showToast(`Lütfen 1 ile ${HADISLER.length} arasında bir sayı girin`);
+        }
+      });
+    }
+    hadisJumpChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const n = parseInt(chip.dataset.hadisNum, 10);
+        if (!isNaN(n)) {
+          closeHadisJumpModal();
+          jumpToHadisNumber(n);
+        }
+      });
+    });
 
     fontFamilyBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -4464,7 +4591,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "78",
+      appVersion: window.APP_BUILD_VERSION || "79",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -4544,7 +4671,7 @@
         return;
       }
 
-      if (st.theme === "dark" || st.theme === "light") state.theme = st.theme;
+      if (st.theme === "dark" || st.theme === "light" || st.theme === "sepia") state.theme = st.theme;
       if (typeof st.fontSize === "number" && st.fontSize >= 16 && st.fontSize <= 32) state.fontSize = st.fontSize;
       if (st.fontFamily && FONT_MAP[st.fontFamily]) state.fontFamily = st.fontFamily;
       if (st.readingMode === "card" || st.readingMode === "list") state.readingMode = st.readingMode;
@@ -4735,7 +4862,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "78",
+      appVersion: window.APP_BUILD_VERSION || "79",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -4867,7 +4994,7 @@
 
   function applyMergedStateToApp(merged) {
     if (!isPlainObject(merged)) return;
-    if (merged.theme === "dark" || merged.theme === "light") state.theme = merged.theme;
+    if (merged.theme === "dark" || merged.theme === "light" || merged.theme === "sepia") state.theme = merged.theme;
     if (typeof merged.fontSize === "number" && merged.fontSize >= 16 && merged.fontSize <= 32) state.fontSize = merged.fontSize;
     if (merged.fontFamily && FONT_MAP[merged.fontFamily]) state.fontFamily = merged.fontFamily;
     if (merged.readingMode === "card" || merged.readingMode === "list") state.readingMode = merged.readingMode;
@@ -5236,7 +5363,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "78"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "79"))
           .then((reg) => {
             try {
               reg.update();
@@ -5406,7 +5533,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "78"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "79"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -5670,10 +5797,10 @@
         ${getHadisCornerSVG("br")}
 
         <div class="hadis-card-top">
-          <div class="hadis-num-pill">
+          <button type="button" class="hadis-num-pill" title="Hadis numarasına git (1–1372)">
             <span class="hadis-num-title"></span>
             <span class="hadis-num-counter">${idx + 1} / ${total}</span>
-          </div>
+          </button>
           <div class="hadis-topics-row">
             <span class="hadis-topic-chip">Ana Konu: <strong class="hadis-main-topic"></strong></span>
             <span class="hadis-topic-chip sub">Alt Konu: <strong class="hadis-sub-topic"></strong></span>
@@ -5724,6 +5851,7 @@
       `;
 
     card.querySelector(".hadis-num-title").textContent = h.title;
+    card.querySelector(".hadis-num-pill").addEventListener("click", () => openHadisJumpModal());
     card.querySelector(".hadis-main-topic").textContent = h.mainTopic;
     card.querySelector(".hadis-sub-topic").textContent = h.subTopic;
 
@@ -5805,14 +5933,77 @@
     return slide;
   }
 
+  let activeHadisTopic = "all";
+  let activeHadisList = [];
+  let hadisTopicSelectPopulated = false;
+
+  function populateHadisTopicSelect() {
+    if (!hadisTopicSelect || hadisTopicSelectPopulated || !HADISLER.length) return;
+    const counts = {};
+    HADISLER.forEach((h) => {
+      const t = (h.mainTopic || "Diğer").trim();
+      counts[t] = (counts[t] || 0) + 1;
+    });
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    hadisTopicSelect.innerHTML = "";
+    const allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = `Tümü (${HADISLER.length.toLocaleString("tr-TR")} Hadis)`;
+    hadisTopicSelect.appendChild(allOpt);
+    sorted.forEach(([topic, cnt]) => {
+      const opt = document.createElement("option");
+      opt.value = topic;
+      opt.textContent = `${topic} (${cnt})`;
+      hadisTopicSelect.appendChild(opt);
+    });
+    hadisTopicSelect.value = activeHadisTopic;
+    hadisTopicSelectPopulated = true;
+  }
+
+  function openHadisJumpModal() {
+    if (!hadisJumpModal) return;
+    const wasHidden = hadisJumpModal.classList.contains("hidden");
+    if (hadisJumpInput) {
+      hadisJumpInput.max = String(HADISLER.length || 1372);
+      hadisJumpInput.value = "";
+    }
+    hadisJumpModal.classList.remove("hidden");
+    if (wasHidden) pushUiHistoryStep({ modal: "hadis-jump" });
+    activateModalFocus(hadisJumpModal, hadisJumpInput || btnCloseHadisJumpModal);
+  }
+
+  function closeHadisJumpModal(options = {}) {
+    if (!hadisJumpModal) return;
+    const wasOpen = !hadisJumpModal.classList.contains("hidden");
+    hadisJumpModal.classList.add("hidden");
+    if (wasOpen) releaseModalFocus(hadisJumpModal);
+    if (wasOpen && !options.fromPopState) popUiHistoryStep();
+  }
+
+  function jumpToHadisNumber(hadisNum) {
+    const targetIdx = HADISLER.findIndex((h) => h.id === hadisNum);
+    const idx = targetIdx >= 0 ? targetIdx : Math.max(0, Math.min(HADISLER.length - 1, hadisNum - 1));
+    if (activeHadisTopic !== "all") {
+      const targetHadis = HADISLER[idx];
+      if (!targetHadis || (targetHadis.mainTopic || "").trim() !== activeHadisTopic) {
+        activeHadisTopic = "all";
+        if (hadisTopicSelect) hadisTopicSelect.value = "all";
+      }
+    }
+    pendingHadisJumpId = HADISLER[idx] ? HADISLER[idx].id : null;
+    renderHadisView();
+    showToast(`${hadisNum}. Hadis-i Şerif açıldı`);
+  }
+
   function appendHadisBatch(upToIndex) {
     if (!hadisFeed) return;
-    const total = HADISLER.length;
+    const list = activeHadisList.length ? activeHadisList : HADISLER;
+    const total = list.length;
     const target = Math.min(total, upToIndex);
     if (hadisRenderedCount >= target) return;
     const fragment = document.createDocumentFragment();
     for (let i = hadisRenderedCount; i < target; i++) {
-      fragment.appendChild(createHadisSlideElement(HADISLER[i], i, total));
+      fragment.appendChild(createHadisSlideElement(list[i], i, total));
     }
     hadisFeed.appendChild(fragment);
     hadisRenderedCount = target;
@@ -5822,16 +6013,30 @@
 
   function renderHadisView() {
     if (!hadisFeed) return;
-    const total = HADISLER.length;
+    populateHadisTopicSelect();
+    if (hadisTopicSelect) hadisTopicSelect.value = activeHadisTopic;
+
+    const isFiltered = activeHadisTopic !== "all";
+    activeHadisList = isFiltered
+      ? HADISLER.filter((h) => (h.mainTopic || "").trim() === activeHadisTopic)
+      : HADISLER;
+
+    const total = activeHadisList.length;
+    if (headerSubtitle && currentView === "hadis") {
+      headerSubtitle.textContent = isFiltered
+        ? `${activeHadisTopic} • ${total} Hadis`
+        : `${HADISLER.length.toLocaleString("tr-TR")} Hadis-i Şerif`;
+    }
+
     const jumpIdx = pendingHadisJumpId != null
-      ? HADISLER.findIndex((x) => x.id === pendingHadisJumpId)
+      ? activeHadisList.findIndex((x) => x.id === pendingHadisJumpId)
       : -1;
     pendingHadisJumpId = null;
 
-    const savedIdx = Math.max(0, Math.min(total - 1, state.lastHadisIndex || 0));
+    const savedIdx = isFiltered ? 0 : Math.max(0, Math.min(total - 1, state.lastHadisIndex || 0));
     const startIdx = jumpIdx >= 0 ? jumpIdx : savedIdx;
 
-    if (jumpIdx >= 0) {
+    if (!isFiltered && jumpIdx >= 0) {
       state.lastHadisIndex = jumpIdx;
       saveState();
       renderHomeStats();
@@ -5873,7 +6078,7 @@
       ) {
         appendHadisBatch(hadisRenderedCount + HADIS_BATCH_SIZE);
       }
-      if (hadisFeed.clientHeight > 0) {
+      if (!isFiltered && hadisFeed.clientHeight > 0) {
         clearTimeout(hadisScrollSaveTimer);
         hadisScrollSaveTimer = setTimeout(() => {
           const curIdx = Math.max(
