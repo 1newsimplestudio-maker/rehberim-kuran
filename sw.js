@@ -51,6 +51,15 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
+  // Never intercept audio media or HTTP Range requests (preserve native 206 Partial Content seeking)
+  if (
+    req.headers.has("range") ||
+    url.origin === "https://cdn.jsdelivr.net" ||
+    /\.(mp3|wav|ogg|m4a|aac)$/i.test(url.pathname)
+  ) {
+    return;
+  }
+
   // API endpoints & Google OAuth/Drive APIs: never cache, pass through gracefully
   if (
     url.pathname.startsWith("/api/") ||
