@@ -5479,6 +5479,27 @@ button,
   color: var(--text-muted);
 }
 
+.settings-privacy-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 4px 2px;
+  text-decoration: none;
+  color: var(--accent-emerald);
+  font-size: 13px;
+  font-weight: 600;
+  transition: opacity 0.18s ease;
+}
+
+.settings-privacy-link:hover {
+  opacity: 0.82;
+}
+
+[data-theme="dark"] .settings-privacy-link {
+  color: #5ED0A5;
+}
+
 @media (max-width: 380px) {
   .daily-goal-pills {
     gap: 5px;

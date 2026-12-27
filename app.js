@@ -4127,8 +4127,23 @@
   }
 
   // ==================== PWA INSTALL & SERVICE WORKER ====================
+  function isNativeWrappedApp() {
+    try {
+      if (window.Capacitor) {
+        if (typeof window.Capacitor.isNativePlatform === "function") {
+          return window.Capacitor.isNativePlatform();
+        }
+        return true;
+      }
+      if (window.cordova || window.ReactNativeWebView) return true;
+      if (document.referrer && document.referrer.startsWith("android-app://")) return true;
+    } catch (e) {}
+    return false;
+  }
+
   function isRunningStandalone() {
     return (
+      isNativeWrappedApp() ||
       (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
       window.navigator.standalone === true
     );
@@ -4427,7 +4442,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "74",
+      appVersion: window.APP_BUILD_VERSION || "75",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -4665,7 +4680,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "74"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "75"))
           .then((reg) => {
             try {
               reg.update();
@@ -4835,7 +4850,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "74"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "75"));
       }
       reg = await navigator.serviceWorker.ready;
 

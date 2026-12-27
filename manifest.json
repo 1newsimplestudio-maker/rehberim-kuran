@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Rehber Kur'an",
   "short_name": "Rehber Kur'an",
-  "description": "114 sûre ve tüm âyetleri ayet ayet kaydırarak internetsiz, reklamsız ve huzurlu bir şekilde okuyabileceğiniz Türkçe Kur'an-ı Kerim meali uygulaması.",
+  "description": "114 sûre ve tüm âyetleri âyet âyet kaydırarak internetsiz, reklamsız ve huzurlu bir şekilde okuyabileceğiniz Türkçe Kur'an-ı Kerim meâli ve hadis uygulaması.",
   "lang": "tr",
   "dir": "ltr",
   "start_url": "./index.html",
@@ -52,7 +52,7 @@
       "sizes": "540x960",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Ayet ayet dikey kaydırmalı huzurlu okuma ekranı"
+      "label": "Âyet âyet dikey kaydırmalı huzurlu okuma ekranı"
     },
     {
       "src": "screenshots/mobile-dark.png",

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B1512" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#FAF6EE" media="(prefers-color-scheme: light)" />
+  <title>Gizlilik Politikası — Rehber Kur'an</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=39" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
+  <style>
+    :root {
+      --bg: #FAF6EE;
+      --surface: #FFFDF9;
+      --surface-soft: #F3ECE0;
+      --text: #1B2621;
+      --text-secondary: #4E5E56;
+      --accent: #14533E;
+      --accent-soft: rgba(20, 83, 62, 0.1);
+      --gold: #B8893D;
+      --border: rgba(20, 83, 62, 0.14);
+      --shadow: 0 8px 28px rgba(14, 46, 35, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0B1512;
+        --surface: #11201B;
+        --surface-soft: #162922;
+        --text: #F4EFE6;
+        --text-secondary: #A9BDB4;
+        --accent: #38A37F;
+        --accent-soft: rgba(56, 163, 127, 0.14);
+        --gold: #D8AE64;
+        --border: rgba(216, 174, 100, 0.18);
+        --shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
+      }
+    }
+
+    html[data-theme="light"] {
+      --bg: #FAF6EE;
+      --surface: #FFFDF9;
+      --surface-soft: #F3ECE0;
+      --text: #1B2621;
+      --text-secondary: #4E5E56;
+      --accent: #14533E;
+      --accent-soft: rgba(20, 83, 62, 0.1);
+      --gold: #B8893D;
+      --border: rgba(20, 83, 62, 0.14);
+      --shadow: 0 8px 28px rgba(14, 46, 35, 0.08);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0B1512;
+      --surface: #11201B;
+      --surface-soft: #162922;
+      --text: #F4EFE6;
+      --text-secondary: #A9BDB4;
+      --accent: #38A37F;
+      --accent-soft: rgba(56, 163, 127, 0.14);
+      --gold: #D8AE64;
+      --border: rgba(216, 174, 100, 0.18);
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .brand-name {
+      font-size: 17px;
+      font-weight: 700;
+      display: block;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: var(--accent-soft);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 24px;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .updated {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    .summary-box {
+      background: var(--surface-soft);
+      border-left: 3.5px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 24px;
+      font-size: 14.5px;
+    }
+
+    section {
+      margin-bottom: 22px;
+    }
+
+    section:last-of-type {
+      margin-bottom: 0;
+    }
+
+    h2 {
+      font-size: 16.5px;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    p {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    ul {
+      padding-left: 20px;
+      margin-top: 6px;
+      margin-bottom: 8px;
+    }
+
+    li {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    strong {
+      color: var(--text);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        padding: 20px 16px;
+        border-radius: 16px;
+      }
+      h1 {
+        font-size: 21px;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("huzur_kuran_app_state_v1");
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && (parsed.theme === "light" || parsed.theme === "dark")) {
+            document.documentElement.setAttribute("data-theme", parsed.theme);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a href="./" class="brand">
+        <img src="icon-192.png?v=39" alt="Rehber Kur'an" />
+        <span>
+          <span class="brand-name">Rehber Kur'an</span>
+          <span class="brand-sub">Türkçe Kur'an-ı Kerim Meâli &amp; Hadis</span>
+        </span>
+      </a>
+      <a href="./" class="back-link">← Uygulamaya Dön</a>
+    </header>
+
+    <main class="card">
+      <span class="badge">Gizlilik &amp; Şeffaflık</span>
+      <h1>Gizlilik Politikası</h1>
+      <p class="updated">Son güncelleme: Aralık 2026</p>
+
+      <div class="summary-box">
+        <strong>Kısa Özet:</strong> <strong>Rehber Kur'an</strong> uygulaması hiçbir kişisel verinizi toplamaz, saklamaz, satmaz veya üçüncü taraflarla paylaşmaz. Üyelik veya giriş gerektirmez; reklam ve takipçi (tracker) barındırmaz.
+      </div>
+
+      <section>
+        <h2>1. Toplanmayan Kişisel Veriler</h2>
+        <p>
+          <strong>Rehber Kur'an</strong>, kullanıcılarından ad, soyad, e-posta adresi, telefon numarası, konum bilgisi, cihaz kimliği veya kullanım analitiği gibi hiçbir kişisel veri toplamaz.
+        </p>
+        <ul>
+          <li>Uygulamada hesap oluşturma veya oturum açma sistemi yoktur.</li>
+          <li>Üçüncü taraf reklam ağları (AdMob vb.) kullanılmaz.</li>
+          <li>Kullanıcı davranışlarını izleyen analitik veya takipçi (tracker) kodları bulunmaz.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>2. Cihaz İçi Yerel Depolama (Local Storage)</h2>
+        <p>
+          Okuma deneyiminizi kişiselleştirmek için yalnızca sizin cihazınızda saklanan yerel tercihler kullanılır. Bu veriler hiçbir haricî sunucuya gönderilmez:
+        </p>
+        <ul>
+          <li>Okunan sûreler, kaldığınız âyet/hadis konumu ve günlük okuma hedefi.</li>
+          <li>Kaydettiğiniz âyetler, hadisler ve kişisel tefekkür notlarınız.</li>
+          <li>Tema (Aydınlık/Karanlık), yazı tipi, metin boyutu ve okuma modu (Kart/Liste) tercihleri.</li>
+        </ul>
+        <p>
+          Bu verilerin tamamı yalnızca kendi cihazınızda tutulur; uygulamayı kaldırdığınızda veya tarayıcı verilerini temizlediğinizde cihazınızdan silinir.
+        </p>
+      </section>
+
+      <section>
+        <h2>3. JSON Yedekleme ve Geri Yükleme</h2>
+        <p>
+          Ayarlar bölümündeki <strong>Yedeği İndir (.json)</strong> ve <strong>Yedekten Geri Yükle</strong> özellikleri tamamen cihazınız üzerinde (çevrimdışı) çalışır. İndirdiğiniz yedek dosyası hiçbir bulut sunucusuna yüklenmez; dosyanın saklanması ve kontrolü tamamen size aittir.
+        </p>
+      </section>
+
+      <section>
+        <h2>4. İsteğe Bağlı Günlük Bildirim İzni</h2>
+        <p>
+          Uygulama, yalnızca kullanıcının açık onayıyla sabah 09:00 ve akşam 21:00 saatlerinde günlük âyet hatırlatması göndermek için bildirim izni isteyebilir.
+        </p>
+        <ul>
+          <li>Bildirim izni tamamen isteğe bağlıdır ve uygulama bildirim izni olmadan da eksiksiz çalışır.</li>
+          <li>İzin verildiğinde yalnızca tarayıcının anonim bildirim aboneliği (Web Push endpoint) kullanılır; kişisel kimlik bilgisi eşleştirilmez.</li>
+          <li>Kullanıcı dilediği zaman Ayarlar ekranından veya cihaz ayarlarından bildirimleri tek dokunuşla kapatabilir.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>5. Çevrimdışı Çalışma ve Haricî Kaynaklar</h2>
+        <p>
+          Kur'an-ı Kerim meâli ve Hadis-i Şerif içerikleri uygulamanın yerel dosyalarından ve çevrimdışı önbelleğinden (Service Worker) sunulur. Sesli dinleme özelliği kullanıldığında ses dosyaları yalnızca ilgili sûre/âyet oynatılırken indirilir ve kişisel bilgi aktarılmaz.
+        </p>
+      </section>
+
+      <section>
+        <h2>6. Çocukların Gizliliği</h2>
+        <p>
+          Rehber Kur'an, her yaştan kullanıcı için güvenli, reklamsız ve eğitim/okuma odaklı bir içerik sunar. Uygulama hiçbir kullanıcıdan — 13 yaş altı çocuklar dâhil — kişisel bilgi toplamaz.
+        </p>
+      </section>
+
+      <section>
+        <h2>7. Politika Güncellemeleri ve İletişim</h2>
+        <p>
+          Bu gizlilik politikasında yapılacak olası güncellemeler bu sayfa üzerinden yayımlanır. Gizlilik politikası, içerik kaynakları veya uygulama hakkında her türlü soru ve geri bildiriminiz için uygulamanın yayımlandığı Google Play Store mağaza sayfasındaki geliştirici iletişim kanalından veya <a href="https://rehberkuran.pages.dev/" style="color: var(--accent);">rehberkuran.pages.dev</a> üzerinden ulaşabilirsiniz.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      Rehber Kur'an — Türkçe Kur'an-ı Kerim Meâli &amp; Hadis-i Şerif
+    </footer>
+  </div>
+</body>
+</html>
