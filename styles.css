@@ -2464,21 +2464,26 @@ html, body {
   border-color: var(--accent-gold);
 }
 
-/* Toast */
+/* Toast (positioned safely below top-bar so it never covers bottom action buttons) */
 .toast {
   position: absolute;
-  bottom: 24px;
+  top: calc(70px + env(safe-area-inset-top));
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   z-index: 80;
   background: var(--text-primary);
   color: var(--bg-app);
-  padding: 10px 18px;
+  padding: 9px 16px;
   border-radius: 99px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   white-space: nowrap;
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
 }
 
 /* ==================== SPLASH INTRO & SITE REVEAL ==================== */
@@ -5498,6 +5503,61 @@ button,
 
 [data-theme="dark"] .settings-privacy-link {
   color: #5ED0A5;
+}
+
+/* ==================== MOBILE READER TOP-BAR POLISH (v76) ==================== */
+@media (max-width: 480px) {
+  .top-bar.is-reader-view {
+    padding: env(safe-area-inset-top) 8px 0;
+    gap: 6px;
+  }
+
+  .top-bar.is-reader-view .brand-logo {
+    display: none;
+  }
+
+  .top-bar.is-reader-view .top-bar-left {
+    gap: 6px;
+  }
+
+  .top-bar.is-reader-view .brand-title {
+    gap: 0;
+  }
+
+  .top-bar.is-reader-view .app-title {
+    font-size: 14.5px;
+    line-height: 1.2;
+  }
+
+  .top-bar.is-reader-view .app-subtitle {
+    font-size: 10.5px;
+    line-height: 1.2;
+  }
+
+  .top-bar.is-reader-view .top-bar-right {
+    gap: 4px;
+  }
+
+  .top-bar.is-reader-view .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  .top-bar.is-reader-view .icon-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .top-bar.is-reader-view .reader-mode-toggle {
+    padding: 2px;
+    gap: 1px;
+  }
+
+  .top-bar.is-reader-view .reader-mode-btn {
+    padding: 4px 7px;
+    font-size: 10.5px;
+  }
 }
 
 @media (max-width: 380px) {

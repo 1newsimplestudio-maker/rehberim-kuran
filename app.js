@@ -317,8 +317,7 @@
   }
 
   function formatLowerRef(surahName, verseNumber) {
-    const lowerName = surahName.toLocaleLowerCase("tr-TR");
-    return `(${lowerName} sûresi, ${verseNumber}. âyet)`;
+    return `(${surahName} Sûresi, ${verseNumber}. Âyet)`;
   }
 
   // Find the next unread surah in order 1..114
@@ -510,6 +509,8 @@
     });
 
     btnBack.classList.toggle("hidden", viewName === "home");
+    const topBarEl = document.getElementById("top-bar");
+    if (topBarEl) topBarEl.classList.toggle("is-reader-view", viewName === "reader");
     btnJumpVerse.classList.add("hidden");
     if (readerModeToggle) readerModeToggle.classList.toggle("hidden", viewName !== "reader");
     if (btnOpenSearch) btnOpenSearch.classList.toggle("hidden", viewName === "search");
@@ -4442,7 +4443,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "75",
+      appVersion: window.APP_BUILD_VERSION || "76",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -4680,7 +4681,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "75"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "76"))
           .then((reg) => {
             try {
               reg.update();
@@ -4850,7 +4851,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "75"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "76"));
       }
       reg = await navigator.serviceWorker.ready;
 
