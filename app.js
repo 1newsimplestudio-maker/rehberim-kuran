@@ -1379,16 +1379,10 @@
           main.appendChild(n);
         }
 
-        const right = document.createElement("span");
-        right.className = "zikir-list-item-right";
-        const prog = document.createElement("span");
-        prog.className = "zikir-list-item-progress";
-        prog.textContent = itemEntry.count > 0
-          ? `${itemEntry.count.toLocaleString("tr-TR")} / ${itemEntry.target.toLocaleString("tr-TR")} • %${itemPct}`
-          : `Hedef: ${itemEntry.target.toLocaleString("tr-TR")}`;
-        right.appendChild(prog);
-
+        row.appendChild(main);
         if (item.isCustom) {
+          const right = document.createElement("span");
+          right.className = "zikir-list-item-right";
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "zikir-delete-btn";
@@ -1400,10 +1394,8 @@
             deleteCustomZikir(item.id);
           });
           right.appendChild(delBtn);
+          row.appendChild(right);
         }
-
-        row.appendChild(main);
-        row.appendChild(right);
 
         const selectThis = () => {
           const zState = ensureZikirState();
@@ -5797,7 +5789,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "89",
+      appVersion: window.APP_BUILD_VERSION || "90",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -6072,7 +6064,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "89",
+      appVersion: window.APP_BUILD_VERSION || "90",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -6633,7 +6625,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "89"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "90"))
           .then((reg) => {
             try {
               reg.update();
@@ -6803,7 +6795,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "89"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "90"));
       }
       reg = await navigator.serviceWorker.ready;
 
