@@ -5797,7 +5797,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "88",
+      appVersion: window.APP_BUILD_VERSION || "89",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -6072,7 +6072,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "88",
+      appVersion: window.APP_BUILD_VERSION || "89",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -6633,7 +6633,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "88"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "89"))
           .then((reg) => {
             try {
               reg.update();
@@ -6803,7 +6803,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "88"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "89"));
       }
       reg = await navigator.serviceWorker.ready;
 
