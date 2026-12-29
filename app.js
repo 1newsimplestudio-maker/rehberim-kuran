@@ -1226,6 +1226,37 @@
     }
   }
 
+  let zikirCompleteResetTimer = null;
+  let zikirPendingResetId = null;
+
+  function flushPendingZikirReset(skipRender = false) {
+    if (zikirCompleteResetTimer) {
+      clearTimeout(zikirCompleteResetTimer);
+      zikirCompleteResetTimer = null;
+    }
+    const zs = ensureZikirState();
+    let changed = false;
+    if (zikirPendingResetId === "__tesbihat__") {
+      zs.tesbihat = { step: 0, counts: [0, 0, 0], completed: false };
+      changed = true;
+    } else if (zikirPendingResetId) {
+      const entry = zs.items[zikirPendingResetId];
+      if (entry && entry.target > 0 && entry.count >= entry.target) {
+        entry.count = 0;
+        entry.target = 0;
+        entry.updatedAt = Date.now();
+        changed = true;
+      }
+    }
+    zikirPendingResetId = null;
+    if (changed) {
+      zs.updatedAt = Date.now();
+      saveState();
+      updateHomeZikirSubtitle();
+      if (!skipRender && currentView === "zikirmatik") renderZikirmatikView();
+    }
+  }
+
   function renderZikirmatikView() {
     const zs = ensureZikirState();
     const isTesbihat = zs.mode === "tesbihat";
@@ -1326,7 +1357,8 @@
     // Free Dhikr Mode
     const zObj = getActiveZikirObj();
     const entry = getZikirEntry(zObj.id);
-    if (entry.target > 0 && entry.count >= entry.target) {
+    const isShowingJustCompleted = zikirPendingResetId === zObj.id && entry.target > 0 && entry.count >= entry.target;
+    if (!isShowingJustCompleted && entry.target > 0 && entry.count >= entry.target) {
       entry.count = 0;
       entry.target = 0;
     }
@@ -1335,7 +1367,10 @@
 
     if (activeBadgeEl) activeBadgeEl.textContent = zObj.isCustom ? "Özel Zikir" : "Aktif Zikir";
     if (roundPillEl) roundPillEl.classList.add("hidden");
-    if (completePill) completePill.classList.add("hidden");
+    if (completePill) {
+      completePill.textContent = "Tamamlandı ✓";
+      completePill.classList.toggle("hidden", !isShowingJustCompleted);
+    }
     if (titleEl) titleEl.textContent = zObj.text;
     if (noteEl) {
       noteEl.textContent = zObj.note || "";
@@ -1351,13 +1386,15 @@
     if (fillEl) fillEl.style.width = `${pct}%`;
     if (tapCountEl) tapCountEl.textContent = hasTarget ? entry.count.toLocaleString("tr-TR") : "Hedef Seç";
     if (tapBtnEl) {
-      tapBtnEl.classList.remove("is-complete");
+      tapBtnEl.classList.toggle("is-complete", isShowingJustCompleted);
       tapBtnEl.classList.toggle("needs-target", !hasTarget);
     }
     if (tapHintEl) {
       tapHintEl.textContent = !hasTarget
         ? "Başlamak için aşağıdan hedef seçin"
-        : "+1 Dokun";
+        : isShowingJustCompleted
+          ? "Tamamlandı ✓"
+          : "+1 Dokun";
     }
     if (targetBtnLabel) {
       targetBtnLabel.textContent = hasTarget ? `Hedef: ${entry.target.toLocaleString("tr-TR")}` : "Hedef Seç";
@@ -1429,6 +1466,7 @@
         }
 
         const selectThis = () => {
+          flushPendingZikirReset(true);
           const zState = ensureZikirState();
           zState.selectedId = item.id;
           zState.updatedAt = Date.now();
@@ -1551,9 +1589,12 @@
           tb.step = stepIdx + 1;
           toastMsg = `33 ${TESBIHAT_STEPS[stepIdx].text} tamamlandı → ${TESBIHAT_STEPS[tb.step].text}`;
         } else {
+          tb.completed = true;
           zs.completedRounds += 1;
-          zs.tesbihat = { step: 0, counts: [0, 0, 0], completed: false };
           toastMsg = "Namaz tesbihatı (99/99) tamamlandı! Başarılar'a kaydedildi, Allah kabul etsin.";
+          if (zikirCompleteResetTimer) clearTimeout(zikirCompleteResetTimer);
+          zikirPendingResetId = "__tesbihat__";
+          zikirCompleteResetTimer = setTimeout(() => flushPendingZikirReset(false), 3000);
         }
       }
       triggerZikirFeedback(milestone);
@@ -1576,12 +1617,14 @@
       return;
     }
     if (entry.count >= entry.target) {
+      if (zikirPendingResetId === zObj.id) return;
       showToast(`Hedefe (${entry.target.toLocaleString("tr-TR")}) ulaştınız! Devam etmek için hedefi artırın veya sıfırlayın.`);
       return;
     }
     const prevCount = entry.count;
     const activeTarget = entry.target;
     const nextCount = Math.min(activeTarget, prevCount + 1);
+    entry.count = nextCount;
     entry.totalCount = (entry.totalCount || 0) + 1;
     entry.updatedAt = now;
     zs.lifetimeTotal += 1;
@@ -1592,11 +1635,10 @@
     if (justCompleted) {
       entry.rounds = (entry.rounds || 0) + 1;
       zs.completedRounds += 1;
-      // Immediately reset active screen after completion; history lives in Başarılar
-      entry.count = 0;
-      entry.target = 0;
-    } else {
-      entry.count = nextCount;
+      // Show completed state for 3 seconds, then automatically reset active screen
+      if (zikirCompleteResetTimer) clearTimeout(zikirCompleteResetTimer);
+      zikirPendingResetId = zObj.id;
+      zikirCompleteResetTimer = setTimeout(() => flushPendingZikirReset(false), 3000);
     }
 
     triggerZikirFeedback(justCompleted);
@@ -5840,7 +5882,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "92",
+      appVersion: window.APP_BUILD_VERSION || "93",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -6115,7 +6157,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "92",
+      appVersion: window.APP_BUILD_VERSION || "93",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -6677,7 +6719,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "92"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "93"))
           .then((reg) => {
             try {
               reg.update();
@@ -6847,7 +6889,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "92"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "93"));
       }
       reg = await navigator.serviceWorker.ready;
 
