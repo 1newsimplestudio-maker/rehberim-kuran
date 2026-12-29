@@ -1140,9 +1140,16 @@
         const count = Math.max(0, Math.floor(Number(entry.count) || 0));
         const rawTarget = Math.floor(Number(entry.target) || 0);
         const target = rawTarget > 0 ? Math.min(1000000, rawTarget) : 0;
-        const rounds = Math.max(0, Math.floor(Number(entry.rounds) || 0));
+        let rounds = Math.max(0, Math.floor(Number(entry.rounds) || 0));
+        let totalCount = Math.max(count, Math.floor(Number(entry.totalCount) || 0));
         const updatedAt = typeof entry.updatedAt === "number" && entry.updatedAt > 0 ? entry.updatedAt : 0;
-        out.items[id] = { count, target, rounds, updatedAt };
+        // Auto-clear any previously completed dhikr so Zikirmatik stays fresh; history remains in Başarılar
+        if (target > 0 && count >= target) {
+          if (rounds === 0) rounds = 1;
+          out.items[id] = { count: 0, target: 0, rounds, totalCount, updatedAt };
+        } else {
+          out.items[id] = { count, target, rounds, totalCount, updatedAt };
+        }
       });
     }
     const allIds = new Set([...ZIKIR_LIST.map((z) => z.id), ...out.customDhikrs.map((c) => c.id)]);
@@ -1150,8 +1157,10 @@
       out.selectedId = raw.selectedId;
     }
     // Migrate pre-v88 counts into lifetimeTotal if lifetimeTotal is 0
-    const sumCurrent = Object.values(out.items).reduce((acc, it) => acc + (it.count || 0), 0);
+    const sumCurrent = Object.values(out.items).reduce((acc, it) => acc + Math.max(it.count || 0, it.totalCount || 0), 0);
     if (out.lifetimeTotal < sumCurrent) out.lifetimeTotal = sumCurrent;
+    const sumRounds = Object.values(out.items).reduce((acc, it) => acc + (it.rounds || 0), 0);
+    if (out.completedRounds < sumRounds) out.completedRounds = sumRounds;
     return out;
   }
 
@@ -1179,9 +1188,10 @@
   function getZikirEntry(id) {
     const zs = ensureZikirState();
     if (!zs.items[id]) {
-      zs.items[id] = { count: 0, target: 0, rounds: 0, updatedAt: 0 };
+      zs.items[id] = { count: 0, target: 0, rounds: 0, totalCount: 0, updatedAt: 0 };
     }
     if (typeof zs.items[id].rounds !== "number") zs.items[id].rounds = 0;
+    if (typeof zs.items[id].totalCount !== "number") zs.items[id].totalCount = zs.items[id].count || 0;
     if (typeof zs.items[id].target !== "number" || zs.items[id].target < 0) zs.items[id].target = 0;
     return zs.items[id];
   }
@@ -1316,19 +1326,16 @@
     // Free Dhikr Mode
     const zObj = getActiveZikirObj();
     const entry = getZikirEntry(zObj.id);
+    if (entry.target > 0 && entry.count >= entry.target) {
+      entry.count = 0;
+      entry.target = 0;
+    }
     const hasTarget = entry.target > 0;
     const pct = hasTarget ? Math.min(100, Math.round((entry.count / entry.target) * 100)) : 0;
-    const isCompleted = hasTarget && entry.count >= entry.target;
 
     if (activeBadgeEl) activeBadgeEl.textContent = zObj.isCustom ? "Özel Zikir" : "Aktif Zikir";
-    if (roundPillEl) {
-      roundPillEl.textContent = `${entry.rounds || 0} Tur`;
-      roundPillEl.classList.toggle("hidden", !(entry.rounds > 0));
-    }
-    if (completePill) {
-      completePill.textContent = "Hedef Tamamlandı ✓";
-      completePill.classList.toggle("hidden", !isCompleted);
-    }
+    if (roundPillEl) roundPillEl.classList.add("hidden");
+    if (completePill) completePill.classList.add("hidden");
     if (titleEl) titleEl.textContent = zObj.text;
     if (noteEl) {
       noteEl.textContent = zObj.note || "";
@@ -1344,15 +1351,13 @@
     if (fillEl) fillEl.style.width = `${pct}%`;
     if (tapCountEl) tapCountEl.textContent = hasTarget ? entry.count.toLocaleString("tr-TR") : "Hedef Seç";
     if (tapBtnEl) {
-      tapBtnEl.classList.toggle("is-complete", isCompleted);
+      tapBtnEl.classList.remove("is-complete");
       tapBtnEl.classList.toggle("needs-target", !hasTarget);
     }
     if (tapHintEl) {
       tapHintEl.textContent = !hasTarget
         ? "Başlamak için aşağıdan hedef seçin"
-        : isCompleted
-          ? "Hedef Tamamlandı ✓"
-          : "+1 Dokun";
+        : "+1 Dokun";
     }
     if (targetBtnLabel) {
       targetBtnLabel.textContent = hasTarget ? `Hedef: ${entry.target.toLocaleString("tr-TR")}` : "Hedef Seç";
@@ -1380,10 +1385,8 @@
       listContainer.innerHTML = "";
       const frag = document.createDocumentFragment();
       allItems.forEach((item) => {
-        const itemEntry = getZikirEntry(item.id);
-        const itemDone = itemEntry.target > 0 && itemEntry.count >= itemEntry.target;
         const row = document.createElement("div");
-        row.className = `zikir-list-item${item.id === zObj.id ? " active" : ""}${itemDone ? " completed" : ""}`;
+        row.className = `zikir-list-item${item.id === zObj.id ? " active" : ""}`;
         row.dataset.zikirId = item.id;
         row.setAttribute("role", "button");
         row.setAttribute("tabindex", "0");
@@ -1548,9 +1551,9 @@
           tb.step = stepIdx + 1;
           toastMsg = `33 ${TESBIHAT_STEPS[stepIdx].text} tamamlandı → ${TESBIHAT_STEPS[tb.step].text}`;
         } else {
-          tb.completed = true;
           zs.completedRounds += 1;
-          toastMsg = "Namaz tesbihatı (99/99) tamamlandı! Allah kabul etsin.";
+          zs.tesbihat = { step: 0, counts: [0, 0, 0], completed: false };
+          toastMsg = "Namaz tesbihatı (99/99) tamamlandı! Başarılar'a kaydedildi, Allah kabul etsin.";
         }
       }
       triggerZikirFeedback(milestone);
@@ -1577,16 +1580,23 @@
       return;
     }
     const prevCount = entry.count;
-    entry.count = Math.min(entry.target, prevCount + 1);
+    const activeTarget = entry.target;
+    const nextCount = Math.min(activeTarget, prevCount + 1);
+    entry.totalCount = (entry.totalCount || 0) + 1;
     entry.updatedAt = now;
     zs.lifetimeTotal += 1;
     zs.todayTotal += 1;
     zs.updatedAt = now;
 
-    const justCompleted = prevCount < entry.target && entry.count === entry.target;
+    const justCompleted = nextCount >= activeTarget;
     if (justCompleted) {
       entry.rounds = (entry.rounds || 0) + 1;
       zs.completedRounds += 1;
+      // Immediately reset active screen after completion; history lives in Başarılar
+      entry.count = 0;
+      entry.target = 0;
+    } else {
+      entry.count = nextCount;
     }
 
     triggerZikirFeedback(justCompleted);
@@ -1595,7 +1605,7 @@
     updateHomeZikirSubtitle();
 
     if (justCompleted) {
-      showToast(`Hedefe (${entry.target.toLocaleString("tr-TR")}) ulaştınız! Allah kabul etsin.`);
+      showToast(`${zObj.text} (${activeTarget.toLocaleString("tr-TR")}) tamamlandı! Başarılar'a kaydedildi, Allah kabul etsin.`);
     }
   }
 
@@ -1890,9 +1900,10 @@
     allDhikrs.forEach((z) => {
       const entry = zs.items[z.id];
       if (!entry || (entry.count <= 0 && !(entry.rounds > 0))) return;
-      const done = entry.target > 0 && entry.count >= entry.target;
-      const pct = entry.target > 0 ? Math.min(100, Math.round((entry.count / entry.target) * 100)) : 0;
-      activeEntries.push({ z, entry, done, pct });
+      const inProgress = entry.count > 0 && entry.target > 0;
+      const done = !inProgress && entry.rounds > 0;
+      const pct = inProgress ? Math.min(100, Math.round((entry.count / entry.target) * 100)) : 100;
+      activeEntries.push({ z, entry, done, inProgress, pct });
     });
 
     const zikirListEl = document.getElementById("ach-zikir-list");
@@ -1905,7 +1916,7 @@
         zikirListEl.appendChild(empty);
       } else {
         const frag = document.createDocumentFragment();
-        activeEntries.forEach(({ z, entry, done, pct }) => {
+        activeEntries.forEach(({ z, entry, done, inProgress, pct }) => {
           const row = document.createElement("div");
           row.className = `ach-zikir-row${done ? " completed" : ""}`;
           row.innerHTML = `
@@ -1919,9 +1930,10 @@
           `;
           row.querySelector(".ach-zikir-row-title").textContent = z.text;
           const roundSuffix = entry.rounds > 0 ? ` • ${entry.rounds} tur` : "";
-          row.querySelector(".ach-zikir-row-count").textContent = done
-            ? `${entry.count.toLocaleString("tr-TR")} / ${entry.target.toLocaleString("tr-TR")} ✓${roundSuffix}`
-            : `${entry.count.toLocaleString("tr-TR")} / ${entry.target.toLocaleString("tr-TR")} (%${pct})${roundSuffix}`;
+          const totalLabel = entry.totalCount > 0 ? ` (${entry.totalCount.toLocaleString("tr-TR")} zikir)` : "";
+          row.querySelector(".ach-zikir-row-count").textContent = inProgress
+            ? `${entry.count.toLocaleString("tr-TR")} / ${entry.target.toLocaleString("tr-TR")} (%${pct})${roundSuffix}`
+            : `Tamamlandı ✓ • ${entry.rounds} tur${totalLabel}`;
           frag.appendChild(row);
         });
         zikirListEl.appendChild(frag);
@@ -5828,7 +5840,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "91",
+      appVersion: window.APP_BUILD_VERSION || "92",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -6103,7 +6115,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "91",
+      appVersion: window.APP_BUILD_VERSION || "92",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -6220,7 +6232,8 @@
       else if (lItem && rItem) {
         const base = rItem.updatedAt > lItem.updatedAt ? rItem : lItem.updatedAt > rItem.updatedAt ? lItem : (rItem.count > lItem.count ? rItem : lItem);
         mergedZikirItems[id] = Object.assign({}, base, {
-          rounds: Math.max(lItem.rounds || 0, rItem.rounds || 0)
+          rounds: Math.max(lItem.rounds || 0, rItem.rounds || 0),
+          totalCount: Math.max(lItem.totalCount || 0, rItem.totalCount || 0)
         });
       }
     });
@@ -6664,7 +6677,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "91"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "92"))
           .then((reg) => {
             try {
               reg.update();
@@ -6834,7 +6847,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "91"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "92"));
       }
       reg = await navigator.serviceWorker.ready;
 
