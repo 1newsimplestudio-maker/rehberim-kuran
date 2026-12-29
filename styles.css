@@ -6983,3 +6983,25 @@ body.focus-reading-mode .list-reader-inner {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+
+/* ==================== v91: ZIKIR REQUIRE TARGET BEFORE START ==================== */
+.zikir-tap-btn.needs-target {
+  background: var(--bg-subtle);
+  border-color: var(--border-gold);
+  color: var(--text-primary);
+  box-shadow: none;
+}
+
+.zikir-tap-btn.needs-target .zikir-tap-count {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.zikir-tap-btn.needs-target .zikir-tap-hint {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  padding: 0 14px;
+  line-height: 1.3;
+}
