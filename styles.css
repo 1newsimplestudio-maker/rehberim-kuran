@@ -6513,3 +6513,282 @@ body.focus-reading-mode .list-reader-inner {
     font-size: 36px;
   }
 }
+
+
+/* ==================== v87: ACHIEVEMENTS (BAŞARILAR) & ZIKIR COMPLETE ==================== */
+.zikir-tap-btn.is-complete {
+  background: radial-gradient(circle at 35% 30%, #248f6c 0%, #16654b 68%, #0f4634 100%);
+  border-color: var(--accent-gold, #c9a24b);
+  box-shadow: 0 12px 28px rgba(20, 83, 62, 0.25), 0 0 0 3px rgba(201, 162, 75, 0.28);
+}
+
+.settings-achievements-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--border-gold);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.12s ease, background-color 0.16s ease;
+}
+
+.settings-achievements-btn:hover {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+}
+
+.settings-ach-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-gold);
+  color: var(--accent-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.settings-ach-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-ach-copy strong {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.settings-ach-copy span {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.settings-ach-arrow {
+  color: var(--text-muted);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.ach-view-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: max(36px, env(safe-area-inset-bottom));
+}
+
+.ach-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ach-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ach-card-title {
+  margin: 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ach-card-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.ach-streak-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border-gold);
+  color: var(--accent-primary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ach-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ach-metric-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ach-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ach-progress-track {
+  flex: 1;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.ach-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-gold, #c9a24b));
+  transition: width 0.25s ease;
+}
+
+.ach-progress-pct {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-primary);
+  white-space: nowrap;
+}
+
+.ach-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ach-muted-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ach-link-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-gold);
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ach-mini-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.ach-mini-stat {
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.ach-mini-stat strong {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.ach-mini-stat span {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.ach-zikir-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ach-zikir-row {
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ach-zikir-row.completed {
+  border-color: var(--border-gold);
+  background: var(--accent-soft);
+}
+
+.ach-zikir-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ach-zikir-row-title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.ach-zikir-row-count {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-primary);
+  white-space: nowrap;
+}
+
+.ach-empty-zikir {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 6px 2px;
+}

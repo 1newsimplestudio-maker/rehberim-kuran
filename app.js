@@ -612,6 +612,10 @@
       headerTitle.textContent = "Zikirmatik";
       headerSubtitle.textContent = "Tesbih, Hedef ve İlerleme Takibi";
       renderZikirmatikView();
+    } else if (viewName === "achievements") {
+      headerTitle.textContent = "Başarılar";
+      headerSubtitle.textContent = "Günlük Hedef, Genel ve Zikir İlerlemesi";
+      renderAchievementsView();
     } else if (viewName === "saved-verses") {
       const vCount = Object.keys(state.savedVerses).length;
       const hCount = Object.keys(state.savedHadiths).length;
@@ -629,6 +633,7 @@
       syncDrawerVerseState();
       applyKeepAwakeUI();
       applyDailyGoalUI();
+      updateSettingsAchievementsSummary();
       renderCloudAuthUI();
       syncDailyPushState();
     }
@@ -919,9 +924,9 @@
   // ==================== HOME VIEW ====================
   function renderHomeStats() {
     if (!SURAHS.length) {
-      homeProgressText.textContent = "Âyetler doğrulama aşamasındadır";
-      homeProgressPercent.textContent = "";
-      homeProgressFill.style.width = "0%";
+      if (homeProgressText) homeProgressText.textContent = "Âyetler doğrulama aşamasındadır";
+      if (homeProgressPercent) homeProgressPercent.textContent = "";
+      if (homeProgressFill) homeProgressFill.style.width = "0%";
       menuKuranCount.textContent = "Doğrulama aşamasında";
       menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis • ${Object.keys(state.savedNotes).length} Not`;
       return;
@@ -929,9 +934,9 @@
     renderDailyVerseHero();
     const readCount = Object.keys(state.readSurahs).filter((k) => state.readSurahs[k]).length;
     const pct = Math.round((readCount / 114) * 100);
-    homeProgressText.textContent = `Okunan: ${readCount} / 114 Sûre`;
-    homeProgressPercent.textContent = `%${pct}`;
-    homeProgressFill.style.width = `${pct}%`;
+    if (homeProgressText) homeProgressText.textContent = `Okunan: ${readCount} / 114 Sûre`;
+    if (homeProgressPercent) homeProgressPercent.textContent = `%${pct}`;
+    if (homeProgressFill) homeProgressFill.style.width = `${pct}%`;
 
     ensureTodayDailyStats();
     const todayCount = state.dailyStats.readVerseKeys.length;
@@ -1128,6 +1133,10 @@
     if (barEl) barEl.setAttribute("aria-valuenow", String(pct));
     if (fillEl) fillEl.style.width = `${pct}%`;
     if (tapCountEl) tapCountEl.textContent = entry.count.toLocaleString("tr-TR");
+    const tapBtnEl = document.getElementById("btn-zikir-tap");
+    const tapHintEl = tapBtnEl ? tapBtnEl.querySelector(".zikir-tap-hint") : null;
+    if (tapBtnEl) tapBtnEl.classList.toggle("is-complete", isCompleted);
+    if (tapHintEl) tapHintEl.textContent = isCompleted ? "Hedef Tamamlandı ✓" : "+1 Dokun";
     if (targetBtnLabel) targetBtnLabel.textContent = `Hedef: ${entry.target.toLocaleString("tr-TR")}`;
     if (vibrateBtn) {
       vibrateBtn.classList.toggle("active", !!zs.vibrate);
@@ -1215,9 +1224,13 @@
     const zs = ensureZikirState();
     const zObj = getActiveZikirObj();
     const entry = getZikirEntry(zObj.id);
+    if (entry.count >= entry.target) {
+      showToast(`Hedefe (${entry.target.toLocaleString("tr-TR")}) ulaştınız! Devam etmek için hedefi artırın veya sıfırlayın.`);
+      return;
+    }
     const prevCount = entry.count;
     const now = Date.now();
-    entry.count = prevCount + 1;
+    entry.count = Math.min(entry.target, prevCount + 1);
     entry.updatedAt = now;
     zs.updatedAt = now;
 
@@ -1332,6 +1345,148 @@
         updateHomeZikirSubtitle();
         showToast("Zikir sayacı sıfırlandı");
       });
+    }
+
+    const btnOpenAch = document.getElementById("btn-open-achievements");
+    if (btnOpenAch) {
+      btnOpenAch.addEventListener("click", () => navigateTo("achievements"));
+    }
+    const btnAchEditGoal = document.getElementById("btn-ach-edit-goal");
+    if (btnAchEditGoal) {
+      btnAchEditGoal.addEventListener("click", () => {
+        navigateTo("settings");
+        setTimeout(() => {
+          const goalEl = document.getElementById("settings-daily-goal-section") || document.querySelector(".daily-goal-pills");
+          if (goalEl) goalEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 120);
+      });
+    }
+    const btnAchGoZikir = document.getElementById("btn-ach-go-zikir");
+    if (btnAchGoZikir) {
+      btnAchGoZikir.addEventListener("click", () => navigateTo("zikirmatik"));
+    }
+  }
+
+  // ==================== v87: ACHIEVEMENTS (BAŞARILAR) VIEW ====================
+  function updateSettingsAchievementsSummary() {
+    const el = document.getElementById("settings-ach-summary");
+    if (!el) return;
+    ensureTodayDailyStats();
+    const readSurahCount = Object.keys(state.readSurahs || {}).filter((k) => state.readSurahs[k]).length;
+    const todayCount = state.dailyStats.readVerseKeys.length;
+    const zs = ensureZikirState();
+    const totalZikir = Object.values(zs.items || {}).reduce((acc, it) => acc + (Number(it.count) || 0), 0);
+    el.textContent = `Bugün ${todayCount} âyet • ${readSurahCount}/114 Sûre • ${totalZikir.toLocaleString("tr-TR")} zikir`;
+  }
+
+  function renderAchievementsView() {
+    ensureTodayDailyStats();
+    const todayCount = state.dailyStats.readVerseKeys.length;
+    const streak = getReadingStreak();
+    const goal = [0, 5, 10, 20, 30].includes(state.dailyGoal) ? state.dailyGoal : 10;
+    const goalReached = goal > 0 && todayCount >= goal;
+    const dailyPct = goal > 0 ? Math.min(100, Math.round((todayCount / goal) * 100)) : (todayCount > 0 ? 100 : 0);
+
+    const dailyStatusEl = document.getElementById("ach-daily-status-text");
+    const streakEl = document.getElementById("ach-streak-badge");
+    const dailyFillEl = document.getElementById("ach-daily-fill");
+    const dailyPctEl = document.getElementById("ach-daily-pct");
+    if (dailyStatusEl) {
+      if (goal > 0) {
+        dailyStatusEl.textContent = goalReached
+          ? `Bugün ${todayCount} / ${goal} âyet • Bugünkü hedefine ulaştın ✓`
+          : `Bugün ${todayCount} / ${goal} âyet okundu`;
+      } else {
+        dailyStatusEl.textContent = todayCount > 0
+          ? `Bugün ${todayCount} âyet okudun (Günlük hedef gizli)`
+          : "Bugün henüz âyet okunmadı";
+      }
+    }
+    if (streakEl) {
+      if (streak >= 2) streakEl.textContent = `✦ ${streak} gün üst üste`;
+      else if (goalReached) streakEl.textContent = "Tebrikler ✦";
+      else if (todayCount > 0) streakEl.textContent = "Devam et";
+      else streakEl.textContent = "Huzurlu bir başlangıç";
+    }
+    if (dailyFillEl) dailyFillEl.style.width = `${dailyPct}%`;
+    if (dailyPctEl) dailyPctEl.textContent = `%${dailyPct}`;
+
+    // Overall Quran Progress
+    const readSurahCount = Object.keys(state.readSurahs || {}).filter((k) => state.readSurahs[k]).length;
+    const surahPct = Math.round((readSurahCount / 114) * 100);
+    const readJuzCount = Object.keys(state.readJuzs || {}).filter((k) => state.readJuzs[k]).length;
+    const juzPct = Math.round((readJuzCount / 30) * 100);
+
+    const surahTextEl = document.getElementById("ach-surah-text");
+    const surahPctEl = document.getElementById("ach-surah-pct");
+    const surahFillEl = document.getElementById("ach-surah-fill");
+    if (surahTextEl) surahTextEl.textContent = `Okunan Sûre: ${readSurahCount} / 114`;
+    if (surahPctEl) surahPctEl.textContent = `%${surahPct}`;
+    if (surahFillEl) surahFillEl.style.width = `${surahPct}%`;
+
+    const juzTextEl = document.getElementById("ach-juz-text");
+    const juzPctEl = document.getElementById("ach-juz-pct");
+    const juzFillEl = document.getElementById("ach-juz-fill");
+    if (juzTextEl) juzTextEl.textContent = `Okunan Cüz: ${readJuzCount} / 30`;
+    if (juzPctEl) juzPctEl.textContent = `%${juzPct}`;
+    if (juzFillEl) juzFillEl.style.width = `${juzPct}%`;
+
+    const svEl = document.getElementById("ach-saved-verses-count");
+    const shEl = document.getElementById("ach-saved-hadiths-count");
+    const snEl = document.getElementById("ach-saved-notes-count");
+    if (svEl) svEl.textContent = String(Object.keys(state.savedVerses || {}).length);
+    if (shEl) shEl.textContent = String(Object.keys(state.savedHadiths || {}).length);
+    if (snEl) snEl.textContent = String(Object.keys(state.savedNotes || {}).length);
+
+    // Zikir Progress
+    const zs = ensureZikirState();
+    let totalZikir = 0;
+    let completedTargets = 0;
+    const activeEntries = [];
+    ZIKIR_LIST.forEach((z) => {
+      const entry = zs.items[z.id];
+      if (!entry || entry.count <= 0) return;
+      totalZikir += entry.count;
+      const done = entry.count >= entry.target;
+      if (done) completedTargets += 1;
+      activeEntries.push({ z, entry, done, pct: Math.min(100, Math.round((entry.count / entry.target) * 100)) });
+    });
+
+    const zikirSummaryEl = document.getElementById("ach-zikir-summary-text");
+    if (zikirSummaryEl) {
+      zikirSummaryEl.textContent = `Toplam ${totalZikir.toLocaleString("tr-TR")} zikir • ${completedTargets} / ${ZIKIR_LIST.length} hedef tamamlandı`;
+    }
+
+    const zikirListEl = document.getElementById("ach-zikir-list");
+    if (zikirListEl) {
+      zikirListEl.innerHTML = "";
+      if (activeEntries.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "ach-empty-zikir";
+        empty.textContent = "Henüz başlanmış bir zikir bulunmuyor. Zikirmatik'ten bir zikir seçerek başlayabilirsiniz.";
+        zikirListEl.appendChild(empty);
+      } else {
+        const frag = document.createDocumentFragment();
+        activeEntries.forEach(({ z, entry, done, pct }) => {
+          const row = document.createElement("div");
+          row.className = `ach-zikir-row${done ? " completed" : ""}`;
+          row.innerHTML = `
+            <div class="ach-zikir-row-top">
+              <span class="ach-zikir-row-title"></span>
+              <span class="ach-zikir-row-count"></span>
+            </div>
+            <div class="ach-progress-track">
+              <div class="ach-progress-fill" style="width: ${pct}%"></div>
+            </div>
+          `;
+          row.querySelector(".ach-zikir-row-title").textContent = z.text;
+          row.querySelector(".ach-zikir-row-count").textContent = done
+            ? `${entry.count.toLocaleString("tr-TR")} / ${entry.target.toLocaleString("tr-TR")} • Tamamlandı ✓`
+            : `${entry.count.toLocaleString("tr-TR")} / ${entry.target.toLocaleString("tr-TR")} (%${pct})`;
+          frag.appendChild(row);
+        });
+        zikirListEl.appendChild(frag);
+      }
     }
   }
 
@@ -5234,7 +5389,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "86",
+      appVersion: window.APP_BUILD_VERSION || "87",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -5509,7 +5664,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "86",
+      appVersion: window.APP_BUILD_VERSION || "87",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -5710,6 +5865,8 @@
     if (currentView === "saved-verses") renderSavedVerses();
     if (currentView === "surahs") renderSurahList(false);
     if (currentView === "zikirmatik") renderZikirmatikView();
+    if (currentView === "achievements") renderAchievementsView();
+    if (currentView === "settings") updateSettingsAchievementsSummary();
   }
 
   async function fetchGoogleUserProfile(accessToken) {
@@ -6048,7 +6205,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "86"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "87"))
           .then((reg) => {
             try {
               reg.update();
@@ -6218,7 +6375,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "86"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "87"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -6288,6 +6445,7 @@
           "saved-verses": "saved-verses",
           topics: "topics",
           zikirmatik: "zikirmatik",
+          achievements: "achievements",
           search: "search",
           settings: "settings"
         };
