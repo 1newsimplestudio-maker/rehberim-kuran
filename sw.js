@@ -1,13 +1,13 @@
-const CACHE_NAME = "rehberim-kuran-v84";
+const CACHE_NAME = "rehberim-kuran-v85";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./privacy.html",
-  "./styles.css?v=84",
-  "./app.js?v=84",
-  "./quran_data.js?v=84",
-  "./hadis_data.js?v=84",
-  "./manifest.json?v=84",
+  "./styles.css?v=85",
+  "./app.js?v=85",
+  "./quran_data.js?v=85",
+  "./hadis_data.js?v=85",
+  "./manifest.json?v=85",
   "./favicon.png?v=39",
   "./favicon.ico?v=39",
   "./apple-touch-icon.png?v=39",

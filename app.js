@@ -1484,42 +1484,42 @@
       item.innerHTML = `
         <div class="list-verse-head">
           <button type="button" class="list-verse-badge" title="Âyete Git">${verse.verseNumber}. Âyet</button>
-          <div class="list-verse-actions" role="group" aria-label="${verse.verseNumber}. Âyet İşlemleri">
-            ${surahHasAudio ? `
-            <button type="button" class="list-action-btn btn-list-listen" data-audio-key="${vKey}" title="Dinle">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              </svg>
-              <span class="list-action-label">Dinle</span>
-            </button>` : ""}
-            <button type="button" class="list-action-btn btn-list-save ${isSaved ? "active" : ""}" data-save-key="${vKey}" title="Kaydet">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-              </svg>
-              <span class="list-action-label card-action-label">${isSaved ? "Kaydedildi" : "Kaydet"}</span>
-            </button>
-            <button type="button" class="list-action-btn btn-list-note ${existingNote ? "active" : ""}" data-note-key="${vKey}" title="Not Al">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 20h9"></path>
-                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-              </svg>
-              <span class="list-action-label card-action-label">${existingNote ? "Not Var" : "Not Al"}</span>
-            </button>
-            <button type="button" class="list-action-btn btn-list-share" title="Paylaş">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="18" cy="5" r="3"></circle>
-                <circle cx="6" cy="12" r="3"></circle>
-                <circle cx="18" cy="19" r="3"></circle>
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-              </svg>
-              <span class="list-action-label">Paylaş</span>
-            </button>
-          </div>
         </div>
         <p class="list-verse-text"></p>
         <div class="list-verse-note-preview ${existingNote ? "" : "hidden"}" data-note-preview="${vKey}"></div>
+        <div class="list-verse-actions" role="group" aria-label="${verse.verseNumber}. Âyet İşlemleri">
+          ${surahHasAudio ? `
+          <button type="button" class="list-action-btn btn-list-listen" data-audio-key="${vKey}" title="Dinle">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <span class="list-action-label">Dinle</span>
+          </button>` : ""}
+          <button type="button" class="list-action-btn btn-list-save ${isSaved ? "active" : ""}" data-save-key="${vKey}" title="Kaydet">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="${isSaved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span class="list-action-label card-action-label">${isSaved ? "Kaydedildi" : "Kaydet"}</span>
+          </button>
+          <button type="button" class="list-action-btn btn-list-note ${existingNote ? "active" : ""}" data-note-key="${vKey}" title="Not Al">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span class="list-action-label card-action-label">${existingNote ? "Not Var" : "Not Al"}</span>
+          </button>
+          <button type="button" class="list-action-btn btn-list-share" title="Paylaş">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+            </svg>
+            <span class="list-action-label">Paylaş</span>
+          </button>
+        </div>
       `;
 
       item.querySelector(".list-verse-text").textContent = verse.text;
@@ -4894,7 +4894,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "84",
+      appVersion: window.APP_BUILD_VERSION || "85",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -5167,7 +5167,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "84",
+      appVersion: window.APP_BUILD_VERSION || "85",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -5679,7 +5679,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "84"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "85"))
           .then((reg) => {
             try {
               reg.update();
@@ -5849,7 +5849,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "84"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "85"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -6728,8 +6728,9 @@
   function runSplashIntro() {
     const splashEl = document.getElementById("splash-screen");
     const appShellEl = document.getElementById("app-shell");
-    if (!splashEl) {
+    if (!splashEl || isRunningAsInstalledApp() || document.documentElement.classList.contains("is-installed-app")) {
       document.documentElement.classList.remove("splash-pending");
+      if (splashEl) splashEl.classList.add("is-done");
       return;
     }
 
