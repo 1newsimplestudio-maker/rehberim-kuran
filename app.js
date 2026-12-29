@@ -30,6 +30,12 @@
       readVerseKeys: [],
       historyDays: {}
     },
+    zikirmatik: {         // Synced dhikr counter & target tracker (v86)
+      selectedId: "estagfirullah",
+      vibrate: true,
+      items: {},          // { [id]: { count, target, updatedAt } }
+      updatedAt: 0
+    },
     updatedAt: 0
   };
 
@@ -77,6 +83,9 @@
               ? parsed.dailyStats.historyDays
               : {}
           };
+        }
+        if (parsed.zikirmatik && typeof parsed.zikirmatik === "object") {
+          state.zikirmatik = normalizeZikirState(parsed.zikirmatik);
         }
         if (typeof parsed.updatedAt === "number" && parsed.updatedAt > 0) {
           state.updatedAt = parsed.updatedAt;
@@ -599,6 +608,10 @@
         headerSubtitle.textContent = topicObj.subtitle;
       }
       renderTopicDetailView();
+    } else if (viewName === "zikirmatik") {
+      headerTitle.textContent = "Zikirmatik";
+      headerSubtitle.textContent = "Tesbih, Hedef ve İlerleme Takibi";
+      renderZikirmatikView();
     } else if (viewName === "saved-verses") {
       const vCount = Object.keys(state.savedVerses).length;
       const hCount = Object.keys(state.savedHadiths).length;
@@ -994,6 +1007,332 @@
       }
     }
     menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis • ${Object.keys(state.savedNotes).length} Not`;
+    updateHomeZikirSubtitle();
+  }
+
+  // ==================== v86: ZIKIRMATIK (DHIKR COUNTER & SYNC) ====================
+  const ZIKIR_LIST = [
+    { id: "estagfirullah", text: "Estağfirullah", note: "" },
+    { id: "la-ilahe-illallah", text: "Lâ ilâhe illallah", note: "" },
+    { id: "allahu-ekber", text: "Allahu Ekber", note: "" },
+    { id: "estagfirullah-el-azim", text: "Estağfirullah el-azîm ve etûbü ileyh", note: "" },
+    { id: "subhanallahi-ve-bihamdihi", text: "Sübhanallahi ve bihamdihi", note: "" },
+    { id: "subhanallahi-el-azim", text: "Sübhanallahi ve bihamdihi sübhanallahi’l-azîm", note: "" },
+    { id: "allahumme-salli-seyyidina", text: "Allahümme salli alâ seyyidinâ Muhammedin ve alâ âli seyyidinâ Muhammed", note: "" },
+    { id: "la-havle", text: "Lâ havle ve lâ kuvvete illâ billâh", note: "" },
+    { id: "hasbunallahu", text: "Hasbünallahu ve ni’mel-vekîl", note: "" },
+    { id: "la-ilahe-illa-ente", text: "Lâ ilâhe illâ ente sübhâneke innî küntü minez-zâlimîn", note: "" },
+    { id: "ya-latif", text: "Yâ Latîf", note: "İncelik, lütuf ve kolaylık dilemek için." },
+    { id: "ya-rezzak", text: "Yâ Rezzâk", note: "Helal rızık ve bereket niyetiyle." },
+    { id: "ya-safi", text: "Yâ Şâfî", note: "Maddi ve manevi şifa istemek için." },
+    { id: "ya-vedud", text: "Yâ Vedûd", note: "Sevgi, muhabbet ve kalp yumuşaklığı için." },
+    { id: "ya-fettah", text: "Yâ Fettâh", note: "Kapalı kapıların ve hayırlı işlerin açılması niyetiyle." },
+    { id: "ya-hayy-ya-kayyum", text: "Yâ Hayy yâ Kayyûm", note: "Diri ve her şeyi ayakta tutan Allah’a sığınmak için." },
+    { id: "sallallahu-ala-muhammed", text: "Sallallâhü alâ Muhammed", note: "" },
+    { id: "allahumme-salli-ala-muhammed", text: "Allahümme salli alâ Muhammed", note: "" },
+    { id: "la-ilahe-illallahu-halimul-kerim", text: "La ilahe illallahü halimül kerim la ilahe illallahül aliyyül azim", note: "" }
+  ];
+
+  function normalizeZikirState(raw) {
+    const out = {
+      selectedId: ZIKIR_LIST[0].id,
+      vibrate: true,
+      items: {},
+      updatedAt: 0
+    };
+    if (!raw || typeof raw !== "object") return out;
+    if (typeof raw.selectedId === "string" && ZIKIR_LIST.some((z) => z.id === raw.selectedId)) {
+      out.selectedId = raw.selectedId;
+    }
+    if (typeof raw.vibrate === "boolean") out.vibrate = raw.vibrate;
+    if (typeof raw.updatedAt === "number" && raw.updatedAt > 0) out.updatedAt = raw.updatedAt;
+    if (raw.items && typeof raw.items === "object" && !Array.isArray(raw.items)) {
+      Object.keys(raw.items).forEach((id) => {
+        const entry = raw.items[id];
+        if (!entry || typeof entry !== "object") return;
+        const count = Math.max(0, Math.floor(Number(entry.count) || 0));
+        const target = Math.min(1000000, Math.max(1, Math.floor(Number(entry.target) || 33)));
+        const updatedAt = typeof entry.updatedAt === "number" && entry.updatedAt > 0 ? entry.updatedAt : 0;
+        out.items[id] = { count, target, updatedAt };
+      });
+    }
+    return out;
+  }
+
+  function ensureZikirState() {
+    if (!state.zikirmatik || typeof state.zikirmatik !== "object") {
+      state.zikirmatik = normalizeZikirState(null);
+    }
+    if (!state.zikirmatik.items || typeof state.zikirmatik.items !== "object") {
+      state.zikirmatik.items = {};
+    }
+    return state.zikirmatik;
+  }
+
+  function getZikirEntry(id) {
+    const zs = ensureZikirState();
+    if (!zs.items[id]) {
+      zs.items[id] = { count: 0, target: 33, updatedAt: 0 };
+    }
+    return zs.items[id];
+  }
+
+  function getActiveZikirObj() {
+    const zs = ensureZikirState();
+    return ZIKIR_LIST.find((z) => z.id === zs.selectedId) || ZIKIR_LIST[0];
+  }
+
+  function updateHomeZikirSubtitle() {
+    const el = document.getElementById("menu-zikir-count");
+    if (!el) return;
+    const zObj = getActiveZikirObj();
+    const entry = getZikirEntry(zObj.id);
+    if (entry.count > 0) {
+      const pct = Math.min(100, Math.round((entry.count / entry.target) * 100));
+      const shortTitle = zObj.text.length > 26 ? zObj.text.slice(0, 25).trim() + "…" : zObj.text;
+      el.textContent = `${shortTitle} • ${entry.count.toLocaleString("tr-TR")} / ${entry.target.toLocaleString("tr-TR")} (%${pct})`;
+    } else {
+      el.textContent = "Tesbih, hedef ve ilerleme takibi";
+    }
+  }
+
+  function renderZikirmatikView() {
+    const zs = ensureZikirState();
+    const zObj = getActiveZikirObj();
+    const entry = getZikirEntry(zObj.id);
+    const pct = Math.min(100, Math.round((entry.count / entry.target) * 100));
+    const isCompleted = entry.count >= entry.target;
+
+    const titleEl = document.getElementById("zikir-active-title");
+    const noteEl = document.getElementById("zikir-active-note");
+    const completePill = document.getElementById("zikir-complete-pill");
+    const fracEl = document.getElementById("zikir-progress-fraction");
+    const pctEl = document.getElementById("zikir-progress-percent");
+    const barEl = document.getElementById("zikir-progress-bar");
+    const fillEl = document.getElementById("zikir-progress-fill");
+    const tapCountEl = document.getElementById("zikir-tap-count");
+    const targetBtnLabel = document.getElementById("zikir-target-btn-label");
+    const vibrateBtn = document.getElementById("btn-zikir-vibrate");
+    const vibrateLabel = document.getElementById("zikir-vibrate-label");
+    const listCountBadge = document.getElementById("zikir-list-count-badge");
+    const listContainer = document.getElementById("zikir-list-container");
+
+    if (titleEl) titleEl.textContent = zObj.text;
+    if (noteEl) {
+      noteEl.textContent = zObj.note || "";
+      noteEl.classList.toggle("hidden", !zObj.note);
+    }
+    if (completePill) completePill.classList.toggle("hidden", !isCompleted);
+    if (fracEl) fracEl.textContent = `${entry.count.toLocaleString("tr-TR")} / ${entry.target.toLocaleString("tr-TR")}`;
+    if (pctEl) pctEl.textContent = `%${pct}`;
+    if (barEl) barEl.setAttribute("aria-valuenow", String(pct));
+    if (fillEl) fillEl.style.width = `${pct}%`;
+    if (tapCountEl) tapCountEl.textContent = entry.count.toLocaleString("tr-TR");
+    if (targetBtnLabel) targetBtnLabel.textContent = `Hedef: ${entry.target.toLocaleString("tr-TR")}`;
+    if (vibrateBtn) {
+      vibrateBtn.classList.toggle("active", !!zs.vibrate);
+      vibrateBtn.setAttribute("aria-pressed", String(!!zs.vibrate));
+    }
+    if (vibrateLabel) vibrateLabel.textContent = zs.vibrate ? "Titreşim Açık" : "Titreşim Kapalı";
+    if (listCountBadge) listCountBadge.textContent = `${ZIKIR_LIST.length} Zikir`;
+
+    document.querySelectorAll("#zikir-target-presets .zikir-preset-btn").forEach((btn) => {
+      btn.classList.toggle("active", Number(btn.dataset.target) === entry.target);
+    });
+
+    if (listContainer) {
+      listContainer.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      ZIKIR_LIST.forEach((item) => {
+        const itemEntry = getZikirEntry(item.id);
+        const itemPct = Math.min(100, Math.round((itemEntry.count / itemEntry.target) * 100));
+        const itemDone = itemEntry.count >= itemEntry.target;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `zikir-list-item${item.id === zObj.id ? " active" : ""}${itemDone ? " completed" : ""}`;
+        btn.dataset.zikirId = item.id;
+
+        const main = document.createElement("span");
+        main.className = "zikir-list-item-main";
+        const t = document.createElement("span");
+        t.className = "zikir-list-item-title";
+        t.textContent = item.text;
+        main.appendChild(t);
+        if (item.note) {
+          const n = document.createElement("span");
+          n.className = "zikir-list-item-note";
+          n.textContent = item.note;
+          main.appendChild(n);
+        }
+
+        const prog = document.createElement("span");
+        prog.className = "zikir-list-item-progress";
+        prog.textContent = itemEntry.count > 0
+          ? `${itemEntry.count.toLocaleString("tr-TR")} / ${itemEntry.target.toLocaleString("tr-TR")} • %${itemPct}`
+          : `Hedef: ${itemEntry.target.toLocaleString("tr-TR")}`;
+
+        btn.appendChild(main);
+        btn.appendChild(prog);
+        btn.addEventListener("click", () => {
+          const zState = ensureZikirState();
+          zState.selectedId = item.id;
+          zState.updatedAt = Date.now();
+          saveState();
+          renderZikirmatikView();
+          updateHomeZikirSubtitle();
+          const scrollEl = document.querySelector("#view-zikirmatik .zikir-view-scroll");
+          if (scrollEl) scrollEl.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        frag.appendChild(btn);
+      });
+      listContainer.appendChild(frag);
+    }
+  }
+
+  function setZikirTarget(newTarget) {
+    const clean = Math.min(1000000, Math.max(1, Math.floor(Number(newTarget) || 0)));
+    if (!clean) {
+      showToast("Lütfen 1 ile 1.000.000 arasında geçerli bir hedef girin");
+      return;
+    }
+    const zObj = getActiveZikirObj();
+    const entry = getZikirEntry(zObj.id);
+    const now = Date.now();
+    entry.target = clean;
+    entry.updatedAt = now;
+    ensureZikirState().updatedAt = now;
+    saveState();
+    renderZikirmatikView();
+    updateHomeZikirSubtitle();
+    const panel = document.getElementById("zikir-target-panel");
+    const toggleBtn = document.getElementById("btn-zikir-target-toggle");
+    if (panel) panel.classList.add("hidden");
+    if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "false");
+    showToast(`Hedef ${clean.toLocaleString("tr-TR")} olarak ayarlandı`);
+  }
+
+  function incrementActiveZikir() {
+    const zs = ensureZikirState();
+    const zObj = getActiveZikirObj();
+    const entry = getZikirEntry(zObj.id);
+    const prevCount = entry.count;
+    const now = Date.now();
+    entry.count = prevCount + 1;
+    entry.updatedAt = now;
+    zs.updatedAt = now;
+
+    const tapBtn = document.getElementById("btn-zikir-tap");
+    if (tapBtn) {
+      tapBtn.classList.add("is-tapped");
+      setTimeout(() => tapBtn.classList.remove("is-tapped"), 110);
+    }
+
+    if (zs.vibrate && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      try {
+        if (entry.count === entry.target) {
+          navigator.vibrate([35, 50, 35]);
+        } else {
+          navigator.vibrate(16);
+        }
+      } catch (e) {}
+    }
+
+    saveState();
+    renderZikirmatikView();
+    updateHomeZikirSubtitle();
+
+    if (prevCount < entry.target && entry.count === entry.target) {
+      showToast(`Hedefe (${entry.target.toLocaleString("tr-TR")}) ulaştınız! Allah kabul etsin.`);
+    }
+  }
+
+  function bindZikirmatikEvents() {
+    const menuZikir = document.getElementById("menu-zikirmatik");
+    if (menuZikir) {
+      menuZikir.addEventListener("click", () => navigateTo("zikirmatik"));
+    }
+
+    const tapBtn = document.getElementById("btn-zikir-tap");
+    if (tapBtn) {
+      tapBtn.addEventListener("click", () => incrementActiveZikir());
+    }
+
+    const undoBtn = document.getElementById("btn-zikir-undo");
+    if (undoBtn) {
+      undoBtn.addEventListener("click", () => {
+        const zObj = getActiveZikirObj();
+        const entry = getZikirEntry(zObj.id);
+        if (entry.count <= 0) return;
+        const now = Date.now();
+        entry.count -= 1;
+        entry.updatedAt = now;
+        ensureZikirState().updatedAt = now;
+        saveState();
+        renderZikirmatikView();
+        updateHomeZikirSubtitle();
+      });
+    }
+
+    const targetToggle = document.getElementById("btn-zikir-target-toggle");
+    const targetPanel = document.getElementById("zikir-target-panel");
+    if (targetToggle && targetPanel) {
+      targetToggle.addEventListener("click", () => {
+        const willShow = targetPanel.classList.contains("hidden");
+        targetPanel.classList.toggle("hidden", !willShow);
+        targetToggle.setAttribute("aria-expanded", String(willShow));
+      });
+    }
+
+    document.querySelectorAll("#zikir-target-presets .zikir-preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setZikirTarget(btn.dataset.target));
+    });
+
+    const customInput = document.getElementById("zikir-custom-target-input");
+    const customApply = document.getElementById("btn-zikir-custom-target-apply");
+    if (customApply && customInput) {
+      customApply.addEventListener("click", () => {
+        setZikirTarget(customInput.value);
+        customInput.value = "";
+      });
+      customInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          setZikirTarget(customInput.value);
+          customInput.value = "";
+        }
+      });
+    }
+
+    const vibrateBtn = document.getElementById("btn-zikir-vibrate");
+    if (vibrateBtn) {
+      vibrateBtn.addEventListener("click", () => {
+        const zs = ensureZikirState();
+        zs.vibrate = !zs.vibrate;
+        zs.updatedAt = Date.now();
+        saveState();
+        renderZikirmatikView();
+      });
+    }
+
+    const resetBtn = document.getElementById("btn-zikir-reset");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        const zObj = getActiveZikirObj();
+        const entry = getZikirEntry(zObj.id);
+        if (entry.count === 0) {
+          showToast("Sayaç zaten 0");
+          return;
+        }
+        const now = Date.now();
+        entry.count = 0;
+        entry.updatedAt = now;
+        ensureZikirState().updatedAt = now;
+        saveState();
+        renderZikirmatikView();
+        updateHomeZikirSubtitle();
+        showToast("Zikir sayacı sıfırlandı");
+      });
+    }
   }
 
   // ==================== FOCUS (DISTRACTION-FREE) READING MODE (v80) ====================
@@ -3283,6 +3622,7 @@
       });
     }
     menuSavedVerses.addEventListener("click", () => navigateTo("saved-verses"));
+    bindZikirmatikEvents();
 
     // Surah List Search & Filter
     surahSearchInput.addEventListener("input", (e) => {
@@ -4894,7 +5234,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "85",
+      appVersion: window.APP_BUILD_VERSION || "86",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -4914,6 +5254,7 @@
         shareTheme: state.shareTheme || "emerald",
         shareFormat: state.shareFormat || "portrait",
         dailyStats: state.dailyStats || { date: "", readVerseKeys: [], historyDays: {} },
+        zikirmatik: ensureZikirState(),
         todayReadDate: state.todayReadDate || "",
         todayReadVerses: Array.isArray(state.todayReadVerses) ? state.todayReadVerses : [],
         streakDays: state.streakDays || 0,
@@ -4996,6 +5337,7 @@
       if (isPlainObject(st.savedVerses)) state.savedVerses = st.savedVerses;
       if (isPlainObject(st.savedHadiths)) state.savedHadiths = st.savedHadiths;
       if (isPlainObject(st.savedNotes)) state.savedNotes = st.savedNotes;
+      if (isPlainObject(st.zikirmatik)) state.zikirmatik = normalizeZikirState(st.zikirmatik);
       if (typeof st.shareTheme === "string") state.shareTheme = st.shareTheme;
       if (typeof st.shareFormat === "string") state.shareFormat = st.shareFormat;
       if (typeof st.todayReadDate === "string") state.todayReadDate = st.todayReadDate;
@@ -5167,7 +5509,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "85",
+      appVersion: window.APP_BUILD_VERSION || "86",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -5187,6 +5529,7 @@
         savedHadiths: state.savedHadiths || {},
         savedNotes: state.savedNotes || {},
         dailyStats: state.dailyStats || { date: "", readVerseKeys: [], historyDays: {} },
+        zikirmatik: ensureZikirState(),
         updatedAt: state.updatedAt || Date.now()
       }
     };
@@ -5271,6 +5614,29 @@
       mergedHistoryDays[activeDate] = Math.max(mergedHistoryDays[activeDate] || 0, mergedReadVerseKeys.length);
     }
 
+    // 5. Zikirmatik: per-dhikr newer updatedAt wins (max count on tie)
+    const locZikir = normalizeZikirState(loc.zikirmatik);
+    const remZikir = normalizeZikirState(rem.zikirmatik);
+    const mergedZikirItems = {};
+    Object.keys(Object.assign({}, remZikir.items, locZikir.items)).forEach((id) => {
+      const lItem = locZikir.items[id];
+      const rItem = remZikir.items[id];
+      if (lItem && !rItem) mergedZikirItems[id] = lItem;
+      else if (rItem && !lItem) mergedZikirItems[id] = rItem;
+      else if (lItem && rItem) {
+        if (rItem.updatedAt > lItem.updatedAt) mergedZikirItems[id] = rItem;
+        else if (lItem.updatedAt > rItem.updatedAt) mergedZikirItems[id] = lItem;
+        else mergedZikirItems[id] = rItem.count > lItem.count ? rItem : lItem;
+      }
+    });
+    const preferRemoteZikir = remZikir.updatedAt > locZikir.updatedAt;
+    const mergedZikirmatik = {
+      selectedId: preferRemoteZikir ? remZikir.selectedId : locZikir.selectedId,
+      vibrate: preferRemoteZikir ? remZikir.vibrate : locZikir.vibrate,
+      items: mergedZikirItems,
+      updatedAt: Math.max(locZikir.updatedAt, remZikir.updatedAt)
+    };
+
     const pick = (field, fallback) => {
       if (preferRemote && rem[field] !== undefined) return rem[field];
       if (loc[field] !== undefined) return loc[field];
@@ -5300,6 +5666,7 @@
         readVerseKeys: mergedReadVerseKeys,
         historyDays: mergedHistoryDays
       },
+      zikirmatik: mergedZikirmatik,
       updatedAt: Math.max(locTime, remTime, Date.now())
     };
   }
@@ -5329,6 +5696,7 @@
     if (isPlainObject(merged.savedHadiths)) state.savedHadiths = merged.savedHadiths;
     if (isPlainObject(merged.savedNotes)) state.savedNotes = merged.savedNotes;
     if (isPlainObject(merged.dailyStats)) state.dailyStats = merged.dailyStats;
+    if (isPlainObject(merged.zikirmatik)) state.zikirmatik = normalizeZikirState(merged.zikirmatik);
     state.updatedAt = typeof merged.updatedAt === "number" ? merged.updatedAt : Date.now();
 
     saveState({ skipCloudSync: true, preserveUpdatedAt: true });
@@ -5341,6 +5709,7 @@
     renderHomeStats();
     if (currentView === "saved-verses") renderSavedVerses();
     if (currentView === "surahs") renderSurahList(false);
+    if (currentView === "zikirmatik") renderZikirmatikView();
   }
 
   async function fetchGoogleUserProfile(accessToken) {
@@ -5679,7 +6048,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "85"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "86"))
           .then((reg) => {
             try {
               reg.update();
@@ -5849,7 +6218,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "85"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "86"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -5918,6 +6287,7 @@
           saved: "saved-verses",
           "saved-verses": "saved-verses",
           topics: "topics",
+          zikirmatik: "zikirmatik",
           search: "search",
           settings: "settings"
         };

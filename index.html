@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "85";
+      window.APP_BUILD_VERSION = "86";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -65,11 +65,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=85" />
+  <link rel="manifest" href="manifest.json?v=86" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=85" />
+  <link rel="stylesheet" href="styles.css?v=86" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -286,6 +286,30 @@
               </span>
             </button>
 
+            <!-- Zikirmatik -->
+            <button type="button" class="menu-card" id="menu-zikirmatik">
+              <div class="menu-card-icon zikir">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="8"></circle>
+                  <circle cx="12" cy="4" r="1.4" fill="currentColor"></circle>
+                  <circle cx="19" cy="8" r="1.4" fill="currentColor"></circle>
+                  <circle cx="19" cy="16" r="1.4" fill="currentColor"></circle>
+                  <circle cx="12" cy="20" r="1.4" fill="currentColor"></circle>
+                  <circle cx="5" cy="16" r="1.4" fill="currentColor"></circle>
+                  <circle cx="5" cy="8" r="1.4" fill="currentColor"></circle>
+                </svg>
+              </div>
+              <div class="menu-card-text">
+                <h4>Zikirmatik</h4>
+                <p id="menu-zikir-count">Tesbih, hedef ve ilerleme takibi</p>
+              </div>
+              <span class="menu-card-wide-arrow" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18l6-6-6-6"/>
+                </svg>
+              </span>
+            </button>
+
             <!-- Kaydedilenler (Âyetler, Hadisler ve Notlar) -->
             <button type="button" class="menu-card" id="menu-saved-verses">
               <div class="menu-card-icon rose">
@@ -479,6 +503,80 @@
         </div>
         <div class="list-view-scroll" id="saved-verses-container">
           <!-- Populated with saved verse, hadith or note cards -->
+        </div>
+      </section>
+
+      <!-- ==================== 6. ZIKIRMATIK VIEW ==================== -->
+      <section class="view" id="view-zikirmatik">
+        <div class="list-view-scroll zikir-view-scroll">
+          <!-- Active Dhikr Stage Card -->
+          <div class="zikir-stage-card" id="zikir-stage-card">
+            <div class="zikir-active-header">
+              <span class="zikir-active-badge">Aktif Zikir</span>
+              <span class="zikir-complete-pill hidden" id="zikir-complete-pill">Hedef Tamamlandı ✓</span>
+            </div>
+            <h3 class="zikir-active-title" id="zikir-active-title">Estağfirullah</h3>
+            <p class="zikir-active-note hidden" id="zikir-active-note"></p>
+
+            <div class="zikir-progress-meta">
+              <span class="zikir-progress-fraction" id="zikir-progress-fraction">0 / 33</span>
+              <span class="zikir-progress-percent" id="zikir-progress-percent">%0</span>
+            </div>
+            <div class="zikir-progress-track" role="progressbar" aria-label="Zikir ilerlemesi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="zikir-progress-bar">
+              <div class="zikir-progress-fill" id="zikir-progress-fill" style="width: 0%"></div>
+            </div>
+
+            <div class="zikir-tap-zone">
+              <button type="button" class="zikir-tap-btn" id="btn-zikir-tap" aria-label="Zikir sayısını bir artır">
+                <span class="zikir-tap-count" id="zikir-tap-count">0</span>
+                <span class="zikir-tap-hint">+1 Dokun</span>
+              </button>
+            </div>
+
+            <div class="zikir-controls-row">
+              <button type="button" class="zikir-ctrl-btn" id="btn-zikir-undo" title="Bir geri al">
+                <span>−1 Geri Al</span>
+              </button>
+              <button type="button" class="zikir-ctrl-btn" id="btn-zikir-target-toggle" aria-expanded="false">
+                <span id="zikir-target-btn-label">Hedef: 33</span>
+              </button>
+              <button type="button" class="zikir-ctrl-btn active" id="btn-zikir-vibrate" aria-pressed="true" title="Titreşim">
+                <span id="zikir-vibrate-label">Titreşim Açık</span>
+              </button>
+              <button type="button" class="zikir-ctrl-btn danger" id="btn-zikir-reset" title="Sayacı sıfırla">
+                <span>Sıfırla</span>
+              </button>
+            </div>
+
+            <!-- Collapsible Target Selector -->
+            <div class="zikir-target-panel hidden" id="zikir-target-panel">
+              <div class="zikir-target-panel-title">Hedef Sayısı Seçin</div>
+              <div class="zikir-target-presets" id="zikir-target-presets">
+                <button type="button" class="zikir-preset-btn" data-target="33">33</button>
+                <button type="button" class="zikir-preset-btn" data-target="99">99</button>
+                <button type="button" class="zikir-preset-btn" data-target="100">100</button>
+                <button type="button" class="zikir-preset-btn" data-target="300">300</button>
+                <button type="button" class="zikir-preset-btn" data-target="500">500</button>
+                <button type="button" class="zikir-preset-btn" data-target="1000">1.000</button>
+                <button type="button" class="zikir-preset-btn" data-target="5000">5.000</button>
+              </div>
+              <div class="zikir-custom-target-row">
+                <input type="number" id="zikir-custom-target-input" min="1" max="1000000" inputmode="numeric" placeholder="Özel hedef (ör. 1000)" aria-label="Özel zikir hedefi" />
+                <button type="button" class="zikir-custom-apply-btn" id="btn-zikir-custom-target-apply">Uygula</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dhikr Selection List -->
+          <div class="zikir-list-section">
+            <div class="zikir-list-heading">
+              <h4>Zikir Listesi</h4>
+              <span id="zikir-list-count-badge">19 Zikir</span>
+            </div>
+            <div class="zikir-list" id="zikir-list-container">
+              <!-- Dynamically populated 19 dhikrs -->
+            </div>
+          </div>
         </div>
       </section>
 
@@ -694,7 +792,7 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v85</span>
+                <span id="app-version-label" class="settings-version-pill">v86</span>
               </button>
             </div>
           </div>
@@ -1197,9 +1295,9 @@
 
   </div>
 
-  <script src="quran_data.js?v=85"></script>
-  <script src="hadis_data.js?v=85"></script>
-  <script src="app.js?v=85"></script>
+  <script src="quran_data.js?v=86"></script>
+  <script src="hadis_data.js?v=86"></script>
+  <script src="app.js?v=86"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
