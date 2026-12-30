@@ -1,5 +1,6 @@
 import { sendWebPush } from "./_webpush.js";
 import { pickVerseForSlot } from "./_verses.js";
+import { getReligiousDayNotificationForSlot } from "./_religious_days.js";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -39,18 +40,33 @@ async function handleSend({ request, env }) {
   const rawSlot = (url.searchParams.get("slot") || "morning").toLowerCase();
   const slot = rawSlot === "evening" ? "evening" : "morning";
 
-  const { title, verse } = pickVerseForSlot(slot);
-  const bodyText = `“${verse.text}” (${verse.surahName}, ${verse.verseNumber})`;
-  const targetUrl = `/?surah=${encodeURIComponent(verse.surahId)}&verse=${encodeURIComponent(verse.verseNumber)}`;
+  const religiousNotif = getReligiousDayNotificationForSlot(slot);
+  let payload;
+  let metaSummary;
 
-  const payload = {
-    title,
-    body: bodyText,
-    url: targetUrl,
-    tag: `rehberim-kuran-${slot}`,
-    surahId: verse.surahId,
-    verseNumber: verse.verseNumber
-  };
+  if (religiousNotif) {
+    payload = {
+      title: religiousNotif.title,
+      body: religiousNotif.body,
+      url: religiousNotif.url,
+      tag: religiousNotif.tag
+    };
+    metaSummary = `Dinî Gün: ${religiousNotif.eventTitle} (${religiousNotif.eventDate})`;
+  } else {
+    const { title, verse } = pickVerseForSlot(slot);
+    const bodyText = `“${verse.text}” (${verse.surahName}, ${verse.verseNumber})`;
+    const targetUrl = `/?surah=${encodeURIComponent(verse.surahId)}&verse=${encodeURIComponent(verse.verseNumber)}`;
+
+    payload = {
+      title,
+      body: bodyText,
+      url: targetUrl,
+      tag: `rehberim-kuran-${slot}`,
+      surahId: verse.surahId,
+      verseNumber: verse.verseNumber
+    };
+    metaSummary = `${verse.surahName}, ${verse.verseNumber}`;
+  }
 
   // List all subscriptions from KV (paginated)
   const keys = [];
@@ -96,11 +112,12 @@ async function handleSend({ request, env }) {
   return json({
     ok: true,
     slot,
+    type: religiousNotif ? "religious_day" : "daily_verse",
     total: keys.length,
     sent,
     removed,
     failed,
-    verse: `${verse.surahName}, ${verse.verseNumber}`
+    verse: metaSummary
   });
 }
 

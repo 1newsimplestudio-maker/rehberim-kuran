@@ -624,6 +624,7 @@
       headerTitle.textContent = "Dinî Günler & Hicrî Takvim";
       headerSubtitle.textContent = "Hicrî Tarih ve Mübarek Günler";
       renderCalendarView();
+      syncDailyPushState();
     } else if (viewName === "achievements") {
       headerTitle.textContent = "Başarılar";
       headerSubtitle.textContent = "Günlük Hedef, Genel ve Zikir İlerlemesi";
@@ -2085,6 +2086,43 @@
         renderCalendarView();
       });
     }
+    const btnToggleCalPush = document.getElementById("btn-toggle-cal-push");
+    if (btnToggleCalPush) {
+      btnToggleCalPush.addEventListener("click", () => {
+        if (isPushSubscribed) {
+          disableDailyPushNotifications();
+        } else {
+          enableDailyPushNotifications();
+        }
+      });
+    }
+  }
+
+  async function checkLocalReligiousDayNotification() {
+    try {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const next = getNextUpcomingReligiousDay();
+      if (!next || next.diff > 1) return;
+      const key = `rk_rel_notif_${next.item.date}_${next.diff}`;
+      if (localStorage.getItem(key) === "1") return;
+      const title = next.diff === 0
+        ? `${next.item.title} Mübarek Olsun`
+        : `Yarın ${next.item.title}`;
+      const body = next.diff === 0
+        ? `${next.item.desc} (${next.item.hijri})`
+        : `Yarın ${next.item.title} (${next.item.hijri}). ${next.item.desc}`;
+      const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration() : null;
+      if (reg && typeof reg.showNotification === "function") {
+        await reg.showNotification(title, {
+          body,
+          icon: "./icon-192.png",
+          badge: "./icon-192.png",
+          tag: `rehberim-kuran-rel-${next.item.date}-${next.diff}`,
+          data: { url: "/?view=calendar" }
+        });
+        localStorage.setItem(key, "1");
+      }
+    } catch (e) {}
   }
 
   // ==================== v87/v88: ACHIEVEMENTS (BAŞARILAR) VIEW ====================
@@ -6111,7 +6149,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "94",
+      appVersion: window.APP_BUILD_VERSION || "95",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -6386,7 +6424,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "94",
+      appVersion: window.APP_BUILD_VERSION || "95",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -6948,7 +6986,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "94"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "95"))
           .then((reg) => {
             try {
               reg.update();
@@ -7038,9 +7076,24 @@
       if (customDesc) {
         dailyPushDesc.textContent = customDesc;
       } else if (isPushSubscribed) {
-        dailyPushDesc.textContent = "Aktif • Her gün 09:00 ve 21:00";
+        dailyPushDesc.textContent = "Aktif • Günlük âyet (09:00 / 21:00) ve dinî günler";
       } else {
-        dailyPushDesc.textContent = "Sabah 09:00 ve akşam 21:00’de";
+        dailyPushDesc.textContent = "Sabah 09:00, akşam 21:00 ve dinî günler";
+      }
+    }
+    const calPushBtn = document.getElementById("btn-toggle-cal-push");
+    const calNotifDesc = document.getElementById("cal-notif-desc");
+    if (calPushBtn) {
+      calPushBtn.classList.toggle("is-on", isPushSubscribed);
+      calPushBtn.setAttribute("aria-checked", isPushSubscribed ? "true" : "false");
+    }
+    if (calNotifDesc) {
+      if (customDesc) {
+        calNotifDesc.textContent = customDesc;
+      } else if (isPushSubscribed) {
+        calNotifDesc.textContent = "Aktif • Kandil, Ramazan ve bayramlarda 1 gün önce akşam ve aynı gün sabah bildirim alırsınız";
+      } else {
+        calNotifDesc.textContent = "Kandil, Ramazan ve bayramlarda 1 gün önce akşam ve aynı gün sabah bildirim alın";
       }
     }
     if (pushInviteBanner) {
@@ -7118,7 +7171,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "94"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "95"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -7974,6 +8027,7 @@
     bindEvents();
     initCloudSyncSupport();
     initPwaSupport();
+    setTimeout(() => checkLocalReligiousDayNotification(), 2500);
     loadAudioManifest();
     syncAudioMiniBarUI();
     if (!SURAHS || SURAHS.length === 0) {
