@@ -620,6 +620,10 @@
       headerTitle.textContent = "Zikirmatik";
       headerSubtitle.textContent = "Tesbih, Hedef ve İlerleme Takibi";
       renderZikirmatikView();
+    } else if (viewName === "calendar") {
+      headerTitle.textContent = "Dinî Günler & Hicrî Takvim";
+      headerSubtitle.textContent = "Hicrî Tarih ve Mübarek Günler";
+      renderCalendarView();
     } else if (viewName === "achievements") {
       headerTitle.textContent = "Başarılar";
       headerSubtitle.textContent = "Günlük Hedef, Genel ve Zikir İlerlemesi";
@@ -1021,6 +1025,7 @@
     }
     menuSavedCount.textContent = `${Object.keys(state.savedVerses).length} Âyet • ${Object.keys(state.savedHadiths).length} Hadis • ${Object.keys(state.savedNotes).length} Not`;
     updateHomeZikirSubtitle();
+    updateHomeCalendarSubtitle();
   }
 
   // ==================== v88: ZIKIRMATIK PRO (CUSTOM, TESBIHAT, SOUND, ROUNDS, MEANINGS) ====================
@@ -1855,6 +1860,230 @@
     const btnAchGoZikir = document.getElementById("btn-ach-go-zikir");
     if (btnAchGoZikir) {
       btnAchGoZikir.addEventListener("click", () => navigateTo("zikirmatik"));
+    }
+
+    bindCalendarEvents();
+  }
+
+  // ==================== v94: RELIGIOUS DAYS & HIJRI CALENDAR ====================
+  const HIJRI_MONTHS_TR = [
+    "Muharrem", "Safer", "Rebîülevvel", "Rebîülâhir",
+    "Cemâziyelevvel", "Cemâziyelâhir", "Recep", "Şaban",
+    "Ramazan", "Şevval", "Zilkâde", "Zilhicce"
+  ];
+  const TR_MONTHS_SHORT = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+  const TR_MONTHS_FULL = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  const TR_WEEKDAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+
+  // Official Diyanet İşleri Başkanlığı Dinî Günler Takvimi (2026–2027)
+  const RELIGIOUS_DAYS_DATA = [
+    // 2026
+    { date: "2026-01-15", title: "Miraç Kandili", hijri: "26 Recep 1447", desc: "Peygamber Efendimizin (s.a.v.) İsrâ ve Miraç mucizesinin anıldığı mübarek gece." },
+    { date: "2026-02-02", title: "Berat Kandili", hijri: "14 Şaban 1447", desc: "Ramazan'ın müjdecisi, af ve mağfiret niyazlarının yoğunlaştığı mübarek gece." },
+    { date: "2026-02-19", title: "Ramazan Başlangıcı", hijri: "1 Ramazan 1447", desc: "On bir ayın sultanı, rahmet ve Kur'an ayı Ramazan-ı Şerif'in ilk günü." },
+    { date: "2026-03-16", title: "Kadir Gecesi", hijri: "26 Ramazan 1447", desc: "Kur'an-ı Kerim'in indirilmeye başlandığı, bin aydan daha hayırlı gece." },
+    { date: "2026-03-19", title: "Ramazan Bayramı Arefesi", hijri: "29 Ramazan 1447", desc: "Ramazan ayının son günü ve bayram hazırlık günü." },
+    { date: "2026-03-20", title: "Ramazan Bayramı (1. Gün)", hijri: "1 Şevval 1447", desc: "Bir aylık oruç ve ibadetin ardından şükür ve kardeşlik bayramı." },
+    { date: "2026-03-21", title: "Ramazan Bayramı (2. Gün)", hijri: "2 Şevval 1447", desc: "Ramazan Bayramı'nın ikinci günü." },
+    { date: "2026-03-22", title: "Ramazan Bayramı (3. Gün)", hijri: "3 Şevval 1447", desc: "Ramazan Bayramı'nın üçüncü günü." },
+    { date: "2026-05-26", title: "Kurban Bayramı Arefesi", hijri: "9 Zilhicce 1447", desc: "Hacda Arafat vakfesinin yapıldığı, dua ve tekbirlerle ihya edilen mübarek gün." },
+    { date: "2026-05-27", title: "Kurban Bayramı (1. Gün)", hijri: "10 Zilhicce 1447", desc: "Teslimiyet, paylaşma ve yardımlaşma bilincinin yaşandığı Kurban Bayramı." },
+    { date: "2026-05-28", title: "Kurban Bayramı (2. Gün)", hijri: "11 Zilhicce 1447", desc: "Kurban Bayramı'nın ikinci günü." },
+    { date: "2026-05-29", title: "Kurban Bayramı (3. Gün)", hijri: "12 Zilhicce 1447", desc: "Kurban Bayramı'nın üçüncü günü." },
+    { date: "2026-05-30", title: "Kurban Bayramı (4. Gün)", hijri: "13 Zilhicce 1447", desc: "Kurban Bayramı'nın dördüncü günü." },
+    { date: "2026-06-16", title: "Hicrî Yılbaşı", hijri: "1 Muharrem 1448", desc: "Hicrî 1448 yılının ilk günü; hicretin ve yeni bir başlangıcın hatırlanması." },
+    { date: "2026-06-25", title: "Aşûre Günü", hijri: "10 Muharrem 1448", desc: "Muharrem ayının onuncu günü; şükür, paylaşma ve tefekkür günü." },
+    { date: "2026-08-24", title: "Mevlid Kandili", hijri: "11 Rebîülevvel 1448", desc: "Âlemlere rahmet olarak gönderilen Peygamber Efendimizin (s.a.v.) dünyayı teşrifinin yıldönümü." },
+    { date: "2026-12-10", title: "Üç Aylar & Regâib Kandili", hijri: "1 Recep 1448", desc: "Recep, Şaban ve Ramazan aylarının başlangıcı ve Regâib gecesi." },
+    // 2027
+    { date: "2027-01-04", title: "Miraç Kandili", hijri: "26 Recep 1448", desc: "Peygamber Efendimizin (s.a.v.) İsrâ ve Miraç mucizesinin anıldığı mübarek gece." },
+    { date: "2027-01-22", title: "Berat Kandili", hijri: "14 Şaban 1448", desc: "Ramazan'ın müjdecisi, af ve mağfiret niyazlarının yoğunlaştığı mübarek gece." },
+    { date: "2027-02-08", title: "Ramazan Başlangıcı", hijri: "1 Ramazan 1448", desc: "On bir ayın sultanı, rahmet ve Kur'an ayı Ramazan-ı Şerif'in ilk günü." },
+    { date: "2027-03-05", title: "Kadir Gecesi", hijri: "26 Ramazan 1448", desc: "Kur'an-ı Kerim'in indirilmeye başlandığı, bin aydan daha hayırlı gece." },
+    { date: "2027-03-08", title: "Ramazan Bayramı Arefesi", hijri: "29 Ramazan 1448", desc: "Ramazan ayının son günü ve bayram hazırlık günü." },
+    { date: "2027-03-09", title: "Ramazan Bayramı (1. Gün)", hijri: "1 Şevval 1448", desc: "Bir aylık oruç ve ibadetin ardından şükür ve kardeşlik bayramı." },
+    { date: "2027-03-10", title: "Ramazan Bayramı (2. Gün)", hijri: "2 Şevval 1448", desc: "Ramazan Bayramı'nın ikinci günü." },
+    { date: "2027-03-11", title: "Ramazan Bayramı (3. Gün)", hijri: "3 Şevval 1448", desc: "Ramazan Bayramı'nın üçüncü günü." },
+    { date: "2027-05-15", title: "Kurban Bayramı Arefesi", hijri: "9 Zilhicce 1448", desc: "Hacda Arafat vakfesinin yapıldığı, dua ve tekbirlerle ihya edilen mübarek gün." },
+    { date: "2027-05-16", title: "Kurban Bayramı (1. Gün)", hijri: "10 Zilhicce 1448", desc: "Teslimiyet, paylaşma ve yardımlaşma bilincinin yaşandığı Kurban Bayramı." },
+    { date: "2027-05-17", title: "Kurban Bayramı (2. Gün)", hijri: "11 Zilhicce 1448", desc: "Kurban Bayramı'nın ikinci günü." },
+    { date: "2027-05-18", title: "Kurban Bayramı (3. Gün)", hijri: "12 Zilhicce 1448", desc: "Kurban Bayramı'nın üçüncü günü." },
+    { date: "2027-05-19", title: "Kurban Bayramı (4. Gün)", hijri: "13 Zilhicce 1448", desc: "Kurban Bayramı'nın dördüncü günü." },
+    { date: "2027-06-06", title: "Hicrî Yılbaşı", hijri: "1 Muharrem 1449", desc: "Hicrî 1449 yılının ilk günü; hicretin ve yeni bir başlangıcın hatırlanması." },
+    { date: "2027-06-15", title: "Aşûre Günü", hijri: "10 Muharrem 1449", desc: "Muharrem ayının onuncu günü; şükür, paylaşma ve tefekkür günü." },
+    { date: "2027-08-13", title: "Mevlid Kandili", hijri: "11 Rebîülevvel 1449", desc: "Âlemlere rahmet olarak gönderilen Peygamber Efendimizin (s.a.v.) dünyayı teşrifinin yıldönümü." },
+    { date: "2027-11-29", title: "Üç Ayların Başlangıcı", hijri: "1 Recep 1449", desc: "Recep, Şaban ve Ramazan aylarının başlangıcı." },
+    { date: "2027-12-02", title: "Regâib Kandili", hijri: "4 Recep 1449", desc: "Recep ayının ilk cuma gecesi; dua, tevbe ve yenilenme gecesi." },
+    { date: "2027-12-24", title: "Miraç Kandili", hijri: "26 Recep 1449", desc: "Peygamber Efendimizin (s.a.v.) İsrâ ve Miraç mucizesinin anıldığı mübarek gece." }
+  ];
+
+  let selectedCalendarYear = null;
+
+  function parseLocalIsoDate(iso) {
+    const [y, m, d] = String(iso).split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  }
+
+  function getDayDiffFromToday(isoDate) {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const targetStart = parseLocalIsoDate(isoDate);
+    return Math.round((targetStart.getTime() - todayStart.getTime()) / 86400000);
+  }
+
+  function getTodayHijriString(dateObj = new Date()) {
+    try {
+      const fmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
+        day: "numeric",
+        month: "numeric",
+        year: "numeric"
+      });
+      const parts = fmt.formatToParts(dateObj);
+      const day = Number(parts.find((p) => p.type === "day")?.value || 0);
+      const month = Number(parts.find((p) => p.type === "month")?.value || 0);
+      const year = Number(parts.find((p) => p.type === "year")?.value || 0);
+      if (day >= 1 && month >= 1 && month <= 12 && year > 1400) {
+        return `${day} ${HIJRI_MONTHS_TR[month - 1]} ${year}`;
+      }
+    } catch (e) {}
+    return "Hicrî Takvim";
+  }
+
+  function getNextUpcomingReligiousDay() {
+    for (let i = 0; i < RELIGIOUS_DAYS_DATA.length; i++) {
+      const item = RELIGIOUS_DAYS_DATA[i];
+      const diff = getDayDiffFromToday(item.date);
+      if (diff >= 0) return { item, diff };
+    }
+    return null;
+  }
+
+  function updateHomeCalendarSubtitle() {
+    const el = document.getElementById("menu-calendar-sub");
+    if (!el) return;
+    const hijri = getTodayHijriString();
+    const next = getNextUpcomingReligiousDay();
+    if (next) {
+      const label = next.diff === 0 ? `Bugün: ${next.item.title}` : `${next.item.title}: ${next.diff} gün`;
+      el.textContent = `${hijri} • ${label}`;
+    } else {
+      el.textContent = `${hijri} • Dinî günler takvimi`;
+    }
+  }
+
+  function renderCalendarView() {
+    const now = new Date();
+    const hijriStr = getTodayHijriString(now);
+    const gregStr = `${now.getDate()} ${TR_MONTHS_FULL[now.getMonth()]} ${now.getFullYear()}`;
+    const weekdayStr = TR_WEEKDAYS[now.getDay()];
+
+    const weekdayEl = document.getElementById("cal-today-weekday");
+    const hijriEl = document.getElementById("cal-hijri-date");
+    const gregEl = document.getElementById("cal-gregorian-date");
+    if (weekdayEl) weekdayEl.textContent = weekdayStr;
+    if (hijriEl) hijriEl.textContent = hijriStr;
+    if (gregEl) gregEl.textContent = gregStr;
+
+    const next = getNextUpcomingReligiousDay();
+    if (!selectedCalendarYear) {
+      selectedCalendarYear = next ? Number(next.item.date.slice(0, 4)) : (now.getFullYear() === 2026 ? 2026 : 2027);
+    }
+
+    const nextCard = document.getElementById("cal-next-card");
+    if (nextCard) {
+      if (next) {
+        nextCard.classList.remove("hidden");
+        const dt = parseLocalIsoDate(next.item.date);
+        const cdEl = document.getElementById("cal-next-countdown");
+        const titleEl = document.getElementById("cal-next-title");
+        const metaEl = document.getElementById("cal-next-meta");
+        const descEl = document.getElementById("cal-next-desc");
+        if (cdEl) cdEl.textContent = next.diff === 0 ? "Bugün ★" : next.diff === 1 ? "Yarın" : `${next.diff} gün kaldı`;
+        if (titleEl) titleEl.textContent = next.item.title;
+        if (metaEl) {
+          metaEl.textContent = `${dt.getDate()} ${TR_MONTHS_FULL[dt.getMonth()]} ${dt.getFullYear()} ${TR_WEEKDAYS[dt.getDay()]} • ${next.item.hijri}`;
+        }
+        if (descEl) descEl.textContent = next.item.desc;
+      } else {
+        nextCard.classList.add("hidden");
+      }
+    }
+
+    const tab2026 = document.getElementById("tab-cal-2026");
+    const tab2027 = document.getElementById("tab-cal-2027");
+    if (tab2026) {
+      const active26 = selectedCalendarYear === 2026;
+      tab2026.classList.toggle("active", active26);
+      tab2026.setAttribute("aria-selected", String(active26));
+    }
+    if (tab2027) {
+      const active27 = selectedCalendarYear === 2027;
+      tab2027.classList.toggle("active", active27);
+      tab2027.setAttribute("aria-selected", String(active27));
+    }
+
+    const listEl = document.getElementById("cal-events-list");
+    if (listEl) {
+      listEl.innerHTML = "";
+      const yearStr = String(selectedCalendarYear);
+      const events = RELIGIOUS_DAYS_DATA.filter((ev) => ev.date.startsWith(yearStr));
+      const frag = document.createDocumentFragment();
+      events.forEach((ev) => {
+        const dt = parseLocalIsoDate(ev.date);
+        const diff = getDayDiffFromToday(ev.date);
+        const isNext = next && next.item.date === ev.date;
+        const isPast = diff < 0;
+
+        const card = document.createElement("article");
+        card.className = `cal-event-card${isNext ? " is-next" : ""}${isPast ? " is-past" : ""}`;
+        const badgeText = diff === 0
+          ? "Bugün ★"
+          : diff === 1
+            ? "Yarın"
+            : diff > 1
+              ? `${diff} gün`
+              : "Geçti";
+
+        card.innerHTML = `
+          <div class="cal-date-box">
+            <span class="cal-date-day">${String(dt.getDate()).padStart(2, "0")}</span>
+            <span class="cal-date-month">${TR_MONTHS_SHORT[dt.getMonth()]}</span>
+          </div>
+          <div class="cal-event-body">
+            <div class="cal-event-head">
+              <span class="cal-event-title"></span>
+              <span class="cal-event-badge">${badgeText}</span>
+            </div>
+            <div class="cal-event-meta">${TR_WEEKDAYS[dt.getDay()]} • ${ev.hijri}</div>
+            <div class="cal-event-desc"></div>
+          </div>
+        `;
+        card.querySelector(".cal-event-title").textContent = ev.title;
+        card.querySelector(".cal-event-desc").textContent = ev.desc;
+        frag.appendChild(card);
+      });
+      listEl.appendChild(frag);
+    }
+  }
+
+  function bindCalendarEvents() {
+    const menuCal = document.getElementById("menu-calendar");
+    if (menuCal) {
+      menuCal.addEventListener("click", () => navigateTo("calendar"));
+    }
+    const tab2026 = document.getElementById("tab-cal-2026");
+    const tab2027 = document.getElementById("tab-cal-2027");
+    if (tab2026) {
+      tab2026.addEventListener("click", () => {
+        selectedCalendarYear = 2026;
+        renderCalendarView();
+      });
+    }
+    if (tab2027) {
+      tab2027.addEventListener("click", () => {
+        selectedCalendarYear = 2027;
+        renderCalendarView();
+      });
     }
   }
 
@@ -5882,7 +6111,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "93",
+      appVersion: window.APP_BUILD_VERSION || "94",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -6157,7 +6386,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "93",
+      appVersion: window.APP_BUILD_VERSION || "94",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -6719,7 +6948,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "93"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "94"))
           .then((reg) => {
             try {
               reg.update();
@@ -6889,7 +7118,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "93"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "94"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -6959,6 +7188,7 @@
           "saved-verses": "saved-verses",
           topics: "topics",
           zikirmatik: "zikirmatik",
+          calendar: "calendar",
           achievements: "achievements",
           search: "search",
           settings: "settings"
