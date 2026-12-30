@@ -198,7 +198,7 @@ async function runBrowserSuite(expectedVersion) {
       btn?.click();
     })()`);
     await sleep(300);
-    await cdp.eval(`document.querySelector("#surah-list-container .surah-row")?.click();`);
+    await cdp.eval(`document.querySelector("#surah-list-container .surah-row .surah-row-main")?.click();`);
     await sleep(400);
     await cdp.eval(`document.querySelector(".btn-surah-offline-audio")?.click();`);
     let offlineDownloaded = false;
