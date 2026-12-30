@@ -3,6 +3,34 @@
 
   let SURAHS = window.QURAN_DATA || [];
   let HADISLER = window.HADIS_DATA || [];
+  let hadisDataLoadPromise = null;
+  const DEFAULT_HADIS_TOTAL = 1372;
+
+  function ensureHadisDataLoaded() {
+    if (Array.isArray(window.HADIS_DATA) && window.HADIS_DATA.length > 0) {
+      HADISLER = window.HADIS_DATA;
+      return Promise.resolve(HADISLER);
+    }
+    if (hadisDataLoadPromise) return hadisDataLoadPromise;
+    hadisDataLoadPromise = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = "hadis_data.js?v=" + (window.APP_BUILD_VERSION || "96");
+      s.async = true;
+      s.onload = () => {
+        HADISLER = Array.isArray(window.HADIS_DATA) ? window.HADIS_DATA : [];
+        if (typeof cachedHadisSearchIndex !== "undefined") cachedHadisSearchIndex = null;
+        if (currentView === "home") renderHomeStats();
+        resolve(HADISLER);
+      };
+      s.onerror = () => {
+        hadisDataLoadPromise = null;
+        resolve(HADISLER);
+      };
+      document.head.appendChild(s);
+    });
+    return hadisDataLoadPromise;
+  }
+
   const STORAGE_KEY = "huzur_kuran_app_state_v1";
 
   // Default persistent state
@@ -53,12 +81,16 @@
     literata: "'Literata', Georgia, serif"
   };
 
-  // Load state from localStorage
+  // Load state from localStorage (with RK_RESILIENCE corrupt-JSON self-healing)
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
+      const parsed = window.RK_RESILIENCE
+        ? window.RK_RESILIENCE.safeGetJson(STORAGE_KEY, null)
+        : (() => {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            return raw ? JSON.parse(raw) : null;
+          })();
+      if (parsed && typeof parsed === "object") {
         if (parsed.theme === "dark" || parsed.theme === "light" || parsed.theme === "sepia") state.theme = parsed.theme;
         if (typeof parsed.fontSize === "number") state.fontSize = Math.min(32, Math.max(16, parsed.fontSize));
         if (parsed.fontFamily && FONT_MAP[parsed.fontFamily]) state.fontFamily = parsed.fontFamily;
@@ -109,7 +141,11 @@
       if (!options.preserveUpdatedAt) {
         state.updatedAt = Date.now();
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (window.RK_RESILIENCE) {
+        window.RK_RESILIENCE.safeSetJson(STORAGE_KEY, state);
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
       if (!options.skipCloudSync) {
         scheduleCloudSync();
       }
@@ -603,17 +639,32 @@
       headerSubtitle.textContent = `${activeSurah.revelationType} Dönemi • ${activeSurah.totalVerses} Âyet`;
     } else if (viewName === "hadis") {
       headerTitle.textContent = "Türkçe Hadis";
-      headerSubtitle.textContent = `${HADISLER.length} Hadis-i Şerif`;
-      renderHadisView();
+      headerSubtitle.textContent = `${(HADISLER.length || DEFAULT_HADIS_TOTAL).toLocaleString("tr-TR")} Hadis-i Şerif`;
+      if (HADISLER.length === 0) {
+        ensureHadisDataLoaded().then(() => {
+          if (currentView === "hadis") {
+            headerSubtitle.textContent = `${HADISLER.length.toLocaleString("tr-TR")} Hadis-i Şerif`;
+            renderHadisView();
+          }
+        });
+      } else {
+        renderHadisView();
+      }
     } else if (viewName === "topics") {
       headerTitle.textContent = "Konular & Tefekkür";
       headerSubtitle.textContent = "Ruh hâline ve konuya göre âyet & hadisler";
+      ensureHadisDataLoaded();
       renderTopicsView();
     } else if (viewName === "topic-detail") {
       const topicObj = CURATED_TOPICS.find((t) => t.id === activeTopicId) || CURATED_TOPICS[0];
       if (topicObj) {
         headerTitle.textContent = topicObj.title;
         headerSubtitle.textContent = topicObj.subtitle;
+      }
+      if (HADISLER.length === 0) {
+        ensureHadisDataLoaded().then(() => {
+          if (currentView === "topic-detail") renderTopicDetailView();
+        });
       }
       renderTopicDetailView();
     } else if (viewName === "zikirmatik") {
@@ -635,10 +686,16 @@
       const nCount = Object.keys(state.savedNotes).length;
       headerTitle.textContent = "Kaydedilenler";
       headerSubtitle.textContent = `${vCount} Âyet • ${hCount} Hadis • ${nCount} Not`;
+      ensureHadisDataLoaded();
       renderSavedVerses();
     } else if (viewName === "search") {
       headerTitle.textContent = "Âyet / Kelime Ara";
       headerSubtitle.textContent = "Kur’an Meâli ve Hadislerde Arama";
+      if (HADISLER.length === 0) {
+        ensureHadisDataLoaded().then(() => {
+          if (currentView === "search" && globalSearchQuery.trim()) executeGlobalSearch();
+        });
+      }
       renderSearchView();
     } else if (viewName === "settings") {
       headerTitle.textContent = "Ayarlar";
@@ -647,6 +704,7 @@
       applyKeepAwakeUI();
       applyDailyGoalUI();
       updateSettingsAchievementsSummary();
+      updateSettingsOfflineAudioUI();
       renderCloudAuthUI();
       syncDailyPushState();
     }
@@ -1017,8 +1075,9 @@
 
     menuKuranCount.textContent = `${readCount}/114 Sûre Okundu`;
     if (menuHadisCount) {
-      const totalHadisLabel = HADISLER.length.toLocaleString("tr-TR");
-      if (state.lastHadisIndex > 0 && state.lastHadisIndex < HADISLER.length) {
+      const hadisTotal = HADISLER.length || DEFAULT_HADIS_TOTAL;
+      const totalHadisLabel = hadisTotal.toLocaleString("tr-TR");
+      if (state.lastHadisIndex > 0 && state.lastHadisIndex < hadisTotal) {
         menuHadisCount.textContent = `${totalHadisLabel} Hadis • Kaldığın: ${state.lastHadisIndex + 1}. Hadis`;
       } else {
         menuHadisCount.textContent = `${totalHadisLabel} Hadis-i Şerif`;
@@ -1029,146 +1088,13 @@
     updateHomeCalendarSubtitle();
   }
 
-  // ==================== v88: ZIKIRMATIK PRO (CUSTOM, TESBIHAT, SOUND, ROUNDS, MEANINGS) ====================
-  const ZIKIR_LIST = [
-    { id: "estagfirullah", text: "Estağfirullah", note: "Allah'tan bağışlanma dilerim." },
-    { id: "la-ilahe-illallah", text: "Lâ ilâhe illallah", note: "Allah'tan başka ilâh yoktur." },
-    { id: "allahu-ekber", text: "Allahu Ekber", note: "Allah en büyüktür." },
-    { id: "estagfirullah-el-azim", text: "Estağfirullah el-azîm ve etûbü ileyh", note: "Yüce Allah'tan bağışlanma diler ve O'na tevbe ederim." },
-    { id: "subhanallahi-ve-bihamdihi", text: "Sübhanallahi ve bihamdihi", note: "Allah'ı hamdiyle birlikte tüm noksanlıklardan tenzih ederim." },
-    { id: "subhanallahi-el-azim", text: "Sübhanallahi ve bihamdihi sübhanallahi’l-azîm", note: "Allah'ı hamdiyle tenzih ederim; yüce Allah tüm noksanlıklardan uzaktır." },
-    { id: "allahumme-salli-seyyidina", text: "Allahümme salli alâ seyyidinâ Muhammedin ve alâ âli seyyidinâ Muhammed", note: "Allah'ım! Efendimiz Muhammed'e ve âline salât ve rahmet eyle." },
-    { id: "la-havle", text: "Lâ havle ve lâ kuvvete illâ billâh", note: "Güç ve kuvvet ancak Allah'ın yardımıyladır." },
-    { id: "hasbunallahu", text: "Hasbünallahu ve ni’mel-vekîl", note: "Allah bize yeter, O ne güzel vekildir." },
-    { id: "la-ilahe-illa-ente", text: "Lâ ilâhe illâ ente sübhâneke innî küntü minez-zâlimîn", note: "Senden başka ilâh yoktur; Seni tenzih ederim, gerçekten ben zalimlerden oldum." },
-    { id: "ya-latif", text: "Yâ Latîf", note: "İncelik, lütuf ve kolaylık dilemek için." },
-    { id: "ya-rezzak", text: "Yâ Rezzâk", note: "Helal rızık ve bereket niyetiyle." },
-    { id: "ya-safi", text: "Yâ Şâfî", note: "Maddi ve manevi şifa istemek için." },
-    { id: "ya-vedud", text: "Yâ Vedûd", note: "Sevgi, muhabbet ve kalp yumuşaklığı için." },
-    { id: "ya-fettah", text: "Yâ Fettâh", note: "Kapalı kapıların ve hayırlı işlerin açılması niyetiyle." },
-    { id: "ya-hayy-ya-kayyum", text: "Yâ Hayy yâ Kayyûm", note: "Diri ve her şeyi ayakta tutan Allah’a sığınmak için." },
-    { id: "sallallahu-ala-muhammed", text: "Sallallâhü alâ Muhammed", note: "Allah'ın salât ve rahmeti Muhammed'in üzerine olsun." },
-    { id: "allahumme-salli-ala-muhammed", text: "Allahümme salli alâ Muhammed", note: "Allah'ım, Muhammed'e salât ve rahmet eyle." },
-    { id: "la-ilahe-illallahu-halimul-kerim", text: "La ilahe illallahü halimül kerim la ilahe illallahül aliyyül azim", note: "Halîm ve Kerîm olan Allah'tan başka ilâh yoktur; Yüce ve Azîm olan Allah'tan başka ilâh yoktur." }
-  ];
-
-  const TESBIHAT_STEPS = [
-    { text: "Sübhânallah", note: "Allah tüm noksanlıklardan uzaktır.", target: 33 },
-    { text: "Elhamdülillâh", note: "Hamd Allah'a mahsustur.", target: 33 },
-    { text: "Allahu Ekber", note: "Allah en büyüktür.", target: 33 }
-  ];
-
-  let zikirAudioCtx = null;
-  function playZikirBeadSound(type = "tap") {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!zikirAudioCtx) zikirAudioCtx = new AudioCtx();
-      if (zikirAudioCtx.state === "suspended") zikirAudioCtx.resume();
-      const now = zikirAudioCtx.currentTime;
-      if (type === "complete") {
-        [523.25, 659.25].forEach((freq, idx) => {
-          const osc = zikirAudioCtx.createOscillator();
-          const gain = zikirAudioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-          gain.gain.setValueAtTime(0.001, now + idx * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.08 + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.08 + 0.24);
-          osc.connect(gain);
-          gain.connect(zikirAudioCtx.destination);
-          osc.start(now + idx * 0.08);
-          osc.stop(now + idx * 0.08 + 0.25);
-        });
-      } else {
-        const osc = zikirAudioCtx.createOscillator();
-        const gain = zikirAudioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(520, now);
-        osc.frequency.exponentialRampToValueAtTime(240, now + 0.026);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.exponentialRampToValueAtTime(0.09, now + 0.004);
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.03);
-        osc.connect(gain);
-        gain.connect(zikirAudioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.032);
-      }
-    } catch (e) {}
-  }
-
-  function normalizeZikirState(raw) {
-    const out = {
-      mode: "free",
-      selectedId: ZIKIR_LIST[0].id,
-      vibrate: true,
-      sound: false,
-      lifetimeTotal: 0,
-      todayDate: "",
-      todayTotal: 0,
-      completedRounds: 0,
-      customDhikrs: [],
-      tesbihat: { step: 0, counts: [0, 0, 0], completed: false },
-      items: {},
-      updatedAt: 0
-    };
-    if (!raw || typeof raw !== "object") return out;
-    if (raw.mode === "free" || raw.mode === "tesbihat") out.mode = raw.mode;
-    if (typeof raw.vibrate === "boolean") out.vibrate = raw.vibrate;
-    if (typeof raw.sound === "boolean") out.sound = raw.sound;
-    if (typeof raw.lifetimeTotal === "number" && raw.lifetimeTotal >= 0) out.lifetimeTotal = Math.floor(raw.lifetimeTotal);
-    if (typeof raw.todayDate === "string") out.todayDate = raw.todayDate;
-    if (typeof raw.todayTotal === "number" && raw.todayTotal >= 0) out.todayTotal = Math.floor(raw.todayTotal);
-    if (typeof raw.completedRounds === "number" && raw.completedRounds >= 0) out.completedRounds = Math.floor(raw.completedRounds);
-    if (typeof raw.updatedAt === "number" && raw.updatedAt > 0) out.updatedAt = raw.updatedAt;
-    if (Array.isArray(raw.customDhikrs)) {
-      const seen = new Set();
-      raw.customDhikrs.forEach((c) => {
-        if (!c || typeof c !== "object") return;
-        const id = typeof c.id === "string" && c.id.startsWith("custom-") ? c.id : "";
-        const text = typeof c.text === "string" ? c.text.trim().slice(0, 140) : "";
-        const note = typeof c.note === "string" ? c.note.trim().slice(0, 180) : "";
-        if (!id || !text || seen.has(id)) return;
-        seen.add(id);
-        out.customDhikrs.push({ id, text, note, createdAt: Number(c.createdAt) || 0, isCustom: true });
-      });
-    }
-    if (raw.tesbihat && typeof raw.tesbihat === "object") {
-      const st = Math.min(2, Math.max(0, Math.floor(Number(raw.tesbihat.step) || 0)));
-      const rawC = Array.isArray(raw.tesbihat.counts) ? raw.tesbihat.counts : [0, 0, 0];
-      const counts = [0, 1, 2].map((i) => Math.min(33, Math.max(0, Math.floor(Number(rawC[i]) || 0))));
-      out.tesbihat = { step: st, counts, completed: !!raw.tesbihat.completed };
-    }
-    if (raw.items && typeof raw.items === "object" && !Array.isArray(raw.items)) {
-      Object.keys(raw.items).forEach((id) => {
-        const entry = raw.items[id];
-        if (!entry || typeof entry !== "object") return;
-        const count = Math.max(0, Math.floor(Number(entry.count) || 0));
-        const rawTarget = Math.floor(Number(entry.target) || 0);
-        const target = rawTarget > 0 ? Math.min(1000000, rawTarget) : 0;
-        let rounds = Math.max(0, Math.floor(Number(entry.rounds) || 0));
-        let totalCount = Math.max(count, Math.floor(Number(entry.totalCount) || 0));
-        const updatedAt = typeof entry.updatedAt === "number" && entry.updatedAt > 0 ? entry.updatedAt : 0;
-        // Auto-clear any previously completed dhikr so Zikirmatik stays fresh; history remains in Başarılar
-        if (target > 0 && count >= target) {
-          if (rounds === 0) rounds = 1;
-          out.items[id] = { count: 0, target: 0, rounds, totalCount, updatedAt };
-        } else {
-          out.items[id] = { count, target, rounds, totalCount, updatedAt };
-        }
-      });
-    }
-    const allIds = new Set([...ZIKIR_LIST.map((z) => z.id), ...out.customDhikrs.map((c) => c.id)]);
-    if (typeof raw.selectedId === "string" && allIds.has(raw.selectedId)) {
-      out.selectedId = raw.selectedId;
-    }
-    // Migrate pre-v88 counts into lifetimeTotal if lifetimeTotal is 0
-    const sumCurrent = Object.values(out.items).reduce((acc, it) => acc + Math.max(it.count || 0, it.totalCount || 0), 0);
-    if (out.lifetimeTotal < sumCurrent) out.lifetimeTotal = sumCurrent;
-    const sumRounds = Object.values(out.items).reduce((acc, it) => acc + (it.rounds || 0), 0);
-    if (out.completedRounds < sumRounds) out.completedRounds = sumRounds;
-    return out;
-  }
+  // ==================== v88/v96: ZIKIRMATIK PRO (MODULAR DATA FROM js/zikir-data.js) ====================
+  const {
+    ZIKIR_LIST,
+    TESBIHAT_STEPS,
+    playZikirBeadSound,
+    normalizeZikirState
+  } = window.RK_ZIKIR_DATA;
 
   function ensureZikirState() {
     if (!state.zikirmatik || typeof state.zikirmatik !== "object") {
@@ -1866,98 +1792,19 @@
     bindCalendarEvents();
   }
 
-  // ==================== v94: RELIGIOUS DAYS & HIJRI CALENDAR ====================
-  const HIJRI_MONTHS_TR = [
-    "Muharrem", "Safer", "Rebîülevvel", "Rebîülâhir",
-    "Cemâziyelevvel", "Cemâziyelâhir", "Recep", "Şaban",
-    "Ramazan", "Şevval", "Zilkâde", "Zilhicce"
-  ];
-  const TR_MONTHS_SHORT = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-  const TR_MONTHS_FULL = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
-  const TR_WEEKDAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
-
-  // Official Diyanet İşleri Başkanlığı Dinî Günler Takvimi (2026–2027)
-  const RELIGIOUS_DAYS_DATA = [
-    // 2026
-    { date: "2026-01-15", title: "Miraç Kandili", hijri: "26 Recep 1447", desc: "Peygamber Efendimizin (s.a.v.) İsrâ ve Miraç mucizesinin anıldığı mübarek gece." },
-    { date: "2026-02-02", title: "Berat Kandili", hijri: "14 Şaban 1447", desc: "Ramazan'ın müjdecisi, af ve mağfiret niyazlarının yoğunlaştığı mübarek gece." },
-    { date: "2026-02-19", title: "Ramazan Başlangıcı", hijri: "1 Ramazan 1447", desc: "On bir ayın sultanı, rahmet ve Kur'an ayı Ramazan-ı Şerif'in ilk günü." },
-    { date: "2026-03-16", title: "Kadir Gecesi", hijri: "26 Ramazan 1447", desc: "Kur'an-ı Kerim'in indirilmeye başlandığı, bin aydan daha hayırlı gece." },
-    { date: "2026-03-19", title: "Ramazan Bayramı Arefesi", hijri: "29 Ramazan 1447", desc: "Ramazan ayının son günü ve bayram hazırlık günü." },
-    { date: "2026-03-20", title: "Ramazan Bayramı (1. Gün)", hijri: "1 Şevval 1447", desc: "Bir aylık oruç ve ibadetin ardından şükür ve kardeşlik bayramı." },
-    { date: "2026-03-21", title: "Ramazan Bayramı (2. Gün)", hijri: "2 Şevval 1447", desc: "Ramazan Bayramı'nın ikinci günü." },
-    { date: "2026-03-22", title: "Ramazan Bayramı (3. Gün)", hijri: "3 Şevval 1447", desc: "Ramazan Bayramı'nın üçüncü günü." },
-    { date: "2026-05-26", title: "Kurban Bayramı Arefesi", hijri: "9 Zilhicce 1447", desc: "Hacda Arafat vakfesinin yapıldığı, dua ve tekbirlerle ihya edilen mübarek gün." },
-    { date: "2026-05-27", title: "Kurban Bayramı (1. Gün)", hijri: "10 Zilhicce 1447", desc: "Teslimiyet, paylaşma ve yardımlaşma bilincinin yaşandığı Kurban Bayramı." },
-    { date: "2026-05-28", title: "Kurban Bayramı (2. Gün)", hijri: "11 Zilhicce 1447", desc: "Kurban Bayramı'nın ikinci günü." },
-    { date: "2026-05-29", title: "Kurban Bayramı (3. Gün)", hijri: "12 Zilhicce 1447", desc: "Kurban Bayramı'nın üçüncü günü." },
-    { date: "2026-05-30", title: "Kurban Bayramı (4. Gün)", hijri: "13 Zilhicce 1447", desc: "Kurban Bayramı'nın dördüncü günü." },
-    { date: "2026-06-16", title: "Hicrî Yılbaşı", hijri: "1 Muharrem 1448", desc: "Hicrî 1448 yılının ilk günü; hicretin ve yeni bir başlangıcın hatırlanması." },
-    { date: "2026-06-25", title: "Aşûre Günü", hijri: "10 Muharrem 1448", desc: "Muharrem ayının onuncu günü; şükür, paylaşma ve tefekkür günü." },
-    { date: "2026-08-24", title: "Mevlid Kandili", hijri: "11 Rebîülevvel 1448", desc: "Âlemlere rahmet olarak gönderilen Peygamber Efendimizin (s.a.v.) dünyayı teşrifinin yıldönümü." },
-    { date: "2026-12-10", title: "Üç Aylar & Regâib Kandili", hijri: "1 Recep 1448", desc: "Recep, Şaban ve Ramazan aylarının başlangıcı ve Regâib gecesi." },
-    // 2027
-    { date: "2027-01-04", title: "Miraç Kandili", hijri: "26 Recep 1448", desc: "Peygamber Efendimizin (s.a.v.) İsrâ ve Miraç mucizesinin anıldığı mübarek gece." },
-    { date: "2027-01-22", title: "Berat Kandili", hijri: "14 Şaban 1448", desc: "Ramazan'ın müjdecisi, af ve mağfiret niyazlarının yoğunlaştığı mübarek gece." },
-    { date: "2027-02-08", title: "Ramazan Başlangıcı", hijri: "1 Ramazan 1448", desc: "On bir ayın sultanı, rahmet ve Kur'an ayı Ramazan-ı Şerif'in ilk günü." },
-    { date: "2027-03-05", title: "Kadir Gecesi", hijri: "26 Ramazan 1448", desc: "Kur'an-ı Kerim'in indirilmeye başlandığı, bin aydan daha hayırlı gece." },
-    { date: "2027-03-08", title: "Ramazan Bayramı Arefesi", hijri: "29 Ramazan 1448", desc: "Ramazan ayının son günü ve bayram hazırlık günü." },
-    { date: "2027-03-09", title: "Ramazan Bayramı (1. Gün)", hijri: "1 Şevval 1448", desc: "Bir aylık oruç ve ibadetin ardından şükür ve kardeşlik bayramı." },
-    { date: "2027-03-10", title: "Ramazan Bayramı (2. Gün)", hijri: "2 Şevval 1448", desc: "Ramazan Bayramı'nın ikinci günü." },
-    { date: "2027-03-11", title: "Ramazan Bayramı (3. Gün)", hijri: "3 Şevval 1448", desc: "Ramazan Bayramı'nın üçüncü günü." },
-    { date: "2027-05-15", title: "Kurban Bayramı Arefesi", hijri: "9 Zilhicce 1448", desc: "Hacda Arafat vakfesinin yapıldığı, dua ve tekbirlerle ihya edilen mübarek gün." },
-    { date: "2027-05-16", title: "Kurban Bayramı (1. Gün)", hijri: "10 Zilhicce 1448", desc: "Teslimiyet, paylaşma ve yardımlaşma bilincinin yaşandığı Kurban Bayramı." },
-    { date: "2027-05-17", title: "Kurban Bayramı (2. Gün)", hijri: "11 Zilhicce 1448", desc: "Kurban Bayramı'nın ikinci günü." },
-    { date: "2027-05-18", title: "Kurban Bayramı (3. Gün)", hijri: "12 Zilhicce 1448", desc: "Kurban Bayramı'nın üçüncü günü." },
-    { date: "2027-05-19", title: "Kurban Bayramı (4. Gün)", hijri: "13 Zilhicce 1448", desc: "Kurban Bayramı'nın dördüncü günü." },
-    { date: "2027-06-06", title: "Hicrî Yılbaşı", hijri: "1 Muharrem 1449", desc: "Hicrî 1449 yılının ilk günü; hicretin ve yeni bir başlangıcın hatırlanması." },
-    { date: "2027-06-15", title: "Aşûre Günü", hijri: "10 Muharrem 1449", desc: "Muharrem ayının onuncu günü; şükür, paylaşma ve tefekkür günü." },
-    { date: "2027-08-13", title: "Mevlid Kandili", hijri: "11 Rebîülevvel 1449", desc: "Âlemlere rahmet olarak gönderilen Peygamber Efendimizin (s.a.v.) dünyayı teşrifinin yıldönümü." },
-    { date: "2027-11-29", title: "Üç Ayların Başlangıcı", hijri: "1 Recep 1449", desc: "Recep, Şaban ve Ramazan aylarının başlangıcı." },
-    { date: "2027-12-02", title: "Regâib Kandili", hijri: "4 Recep 1449", desc: "Recep ayının ilk cuma gecesi; dua, tevbe ve yenilenme gecesi." },
-    { date: "2027-12-24", title: "Miraç Kandili", hijri: "26 Recep 1449", desc: "Peygamber Efendimizin (s.a.v.) İsrâ ve Miraç mucizesinin anıldığı mübarek gece." }
-  ];
+  // ==================== v94/v96: RELIGIOUS DAYS & HIJRI CALENDAR (MODULAR DATA FROM js/calendar-data.js) ====================
+  const {
+    TR_MONTHS_SHORT,
+    TR_MONTHS_FULL,
+    TR_WEEKDAYS,
+    RELIGIOUS_DAYS_DATA,
+    parseLocalIsoDate,
+    getDayDiffFromToday,
+    getTodayHijriString,
+    getNextUpcomingReligiousDay
+  } = window.RK_CALENDAR_DATA;
 
   let selectedCalendarYear = null;
-
-  function parseLocalIsoDate(iso) {
-    const [y, m, d] = String(iso).split("-").map(Number);
-    return new Date(y, (m || 1) - 1, d || 1);
-  }
-
-  function getDayDiffFromToday(isoDate) {
-    const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const targetStart = parseLocalIsoDate(isoDate);
-    return Math.round((targetStart.getTime() - todayStart.getTime()) / 86400000);
-  }
-
-  function getTodayHijriString(dateObj = new Date()) {
-    try {
-      const fmt = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
-        day: "numeric",
-        month: "numeric",
-        year: "numeric"
-      });
-      const parts = fmt.formatToParts(dateObj);
-      const day = Number(parts.find((p) => p.type === "day")?.value || 0);
-      const month = Number(parts.find((p) => p.type === "month")?.value || 0);
-      const year = Number(parts.find((p) => p.type === "year")?.value || 0);
-      if (day >= 1 && month >= 1 && month <= 12 && year > 1400) {
-        return `${day} ${HIJRI_MONTHS_TR[month - 1]} ${year}`;
-      }
-    } catch (e) {}
-    return "Hicrî Takvim";
-  }
-
-  function getNextUpcomingReligiousDay() {
-    for (let i = 0; i < RELIGIOUS_DAYS_DATA.length; i++) {
-      const item = RELIGIOUS_DAYS_DATA[i];
-      const diff = getDayDiffFromToday(item.date);
-      if (diff >= 0) return { item, diff };
-    }
-    return null;
-  }
 
   function updateHomeCalendarSubtitle() {
     const el = document.getElementById("menu-calendar-sub");
@@ -2711,14 +2558,21 @@
       </div>
       <div class="list-surah-meta">${surah.revelationType} Dönemi • ${surah.totalVerses} Âyet</div>
       ${showBesmele ? '<p class="list-surah-besmele">Bismillâhirrahmânirrahîm</p>' : ""}
-      <button type="button" class="list-jump-pill" id="btn-list-jump-verse">
-        <span>Âyete Git (${surah.totalVerses} Âyet)</span>
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-      </button>
+      <div class="list-surah-header-actions">
+        <button type="button" class="list-jump-pill" id="btn-list-jump-verse">
+          <span>Âyete Git (${surah.totalVerses} Âyet)</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        ${buildOfflineAudioPillHTML(surah.id)}
+      </div>
     `;
     const listJumpBtn = header.querySelector("#btn-list-jump-verse");
     if (listJumpBtn) {
       listJumpBtn.addEventListener("click", () => openJumpModal());
+    }
+    const listOfflineBtn = header.querySelector(".btn-surah-offline-audio");
+    if (listOfflineBtn) {
+      listOfflineBtn.addEventListener("click", () => handleSurahOfflineAudioClick(surah));
     }
     inner.appendChild(header);
 
@@ -2974,14 +2828,17 @@
         <article class="verse-card">
           ${getCardDecorationSVG()}
 
-          <!-- Top Verse Number Badge (Clickable to Jump to Any Verse) -->
-          <button class="card-top-badge btn-card-jump" type="button" title="Âyete Git">
-            <span class="badge-verse-num">${verse.verseNumber}. Âyet</span>
-            <span class="badge-verse-total">/ ${surah.totalVerses}</span>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </button>
+          <!-- Top Verse Number Badge + Per-Surah Offline Audio Download Pill -->
+          <div class="card-top-pills-row">
+            <button class="card-top-badge btn-card-jump" type="button" title="Âyete Git">
+              <span class="badge-verse-num">${verse.verseNumber}. Âyet</span>
+              <span class="badge-verse-total">/ ${surah.totalVerses}</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            ${buildOfflineAudioPillHTML(surah.id)}
+          </div>
 
           <div class="verse-center-content">
             <div class="verse-center-inner">
@@ -3045,10 +2902,14 @@
         </article>
       `;
 
-      // Bind top verse badge (jump modal)
+      // Bind top verse badge (jump modal) & offline audio download button
       slide.querySelector(".btn-card-jump").addEventListener("click", () => {
         openJumpModal();
       });
+      const cardOfflineBtn = slide.querySelector(".btn-surah-offline-audio");
+      if (cardOfflineBtn) {
+        cardOfflineBtn.addEventListener("click", () => handleSurahOfflineAudioClick(surah));
+      }
 
       // Bind bottom action dock buttons
       const listenBtn = slide.querySelector(".btn-card-listen");
@@ -6149,7 +6010,7 @@
     return {
       app: "Rehber Kur'an",
       backupVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "95",
+      appVersion: window.APP_BUILD_VERSION || "96",
       exportedAt: new Date().toISOString(),
       state: {
         theme: state.theme,
@@ -6424,7 +6285,7 @@
     return {
       app: "Rehber Kur'an",
       syncVersion: 1,
-      appVersion: window.APP_BUILD_VERSION || "95",
+      appVersion: window.APP_BUILD_VERSION || "96",
       updatedAt: state.updatedAt || Date.now(),
       state: {
         theme: state.theme,
@@ -6986,7 +6847,7 @@
     ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
-          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "95"))
+          .register("./sw.js?v=" + (window.APP_BUILD_VERSION || "96"))
           .then((reg) => {
             try {
               reg.update();
@@ -7171,7 +7032,7 @@
 
       let reg = await navigator.serviceWorker.getRegistration();
       if (!reg) {
-        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "95"));
+        reg = await navigator.serviceWorker.register("./sw.js?v=" + (window.APP_BUILD_VERSION || "96"));
       }
       reg = await navigator.serviceWorker.ready;
 
@@ -7921,7 +7782,100 @@
     return false;
   };
 
-  function playVerseAudioAt(surah, slideIdx) {
+  // ==================== v96: PER-SURAH OFFLINE AUDIO DOWNLOAD UI ====================
+  function buildOfflineAudioPillHTML(surahId) {
+    if (!window.RK_OFFLINE_AUDIO || !window.RK_OFFLINE_AUDIO.isSupported()) return "";
+    const downloaded = window.RK_OFFLINE_AUDIO.isSurahDownloaded(surahId);
+    const downloading = window.RK_OFFLINE_AUDIO.isDownloading(surahId);
+    const cls = downloaded ? " is-downloaded" : downloading ? " is-downloading" : "";
+    const label = downloaded ? "Çevrimdışı ✓" : downloading ? "İndiriliyor..." : "Ses İndir";
+    return `<button type="button" class="btn-surah-offline-audio${cls}" data-offline-surah="${surahId}" title="Sûreyi çevrimdışı dinlemek için indir / kaldır">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        ${downloaded
+          ? '<polyline points="20 6 9 17 4 12"></polyline>'
+          : '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line>'}
+      </svg>
+      <span class="offline-audio-pill-label">${label}</span>
+    </button>`;
+  }
+
+  function refreshSurahOfflineAudioButtons(surahId, progressText) {
+    const sid = String(surahId);
+    const downloaded = window.RK_OFFLINE_AUDIO && window.RK_OFFLINE_AUDIO.isSurahDownloaded(surahId);
+    const downloading = window.RK_OFFLINE_AUDIO && window.RK_OFFLINE_AUDIO.isDownloading(surahId);
+    document.querySelectorAll(`.btn-surah-offline-audio[data-offline-surah="${sid}"]`).forEach((btn) => {
+      btn.classList.toggle("is-downloaded", !!downloaded);
+      btn.classList.toggle("is-downloading", !!downloading);
+      const lbl = btn.querySelector(".offline-audio-pill-label");
+      if (lbl) {
+        if (progressText) lbl.textContent = progressText;
+        else if (downloaded) lbl.textContent = "Çevrimdışı ✓";
+        else if (downloading) lbl.textContent = "İndiriliyor...";
+        else lbl.textContent = "Ses İndir";
+      }
+    });
+    updateSettingsOfflineAudioUI();
+  }
+
+  function updateSettingsOfflineAudioUI() {
+    const descEl = document.getElementById("settings-offline-audio-desc");
+    const clearBtn = document.getElementById("btn-clear-offline-audio");
+    if (!descEl || !window.RK_OFFLINE_AUDIO) return;
+    const ids = window.RK_OFFLINE_AUDIO.getDownloadedSurahIds();
+    if (ids.length === 0) {
+      descEl.textContent = "Henüz indirilen sûre yok";
+      if (clearBtn) clearBtn.classList.add("hidden");
+    } else {
+      const names = ids
+        .slice(0, 4)
+        .map((id) => {
+          const s = SURAHS.find((x) => x.id === id);
+          return s ? s.name : `${id}. Sûre`;
+        })
+        .join(", ");
+      const extra = ids.length > 4 ? ` +${ids.length - 4}` : "";
+      descEl.textContent = `${ids.length} sûre çevrimdışı hazır: ${names}${extra}`;
+      if (clearBtn) clearBtn.classList.remove("hidden");
+    }
+  }
+
+  async function handleSurahOfflineAudioClick(surah) {
+    if (!surah || !window.RK_OFFLINE_AUDIO || !window.RK_OFFLINE_AUDIO.isSupported()) {
+      showToast("Tarayıcınız çevrimdışı ses önbelleğini desteklemiyor");
+      return;
+    }
+    const sid = surah.id;
+    if (window.RK_OFFLINE_AUDIO.isDownloading(sid)) {
+      window.RK_OFFLINE_AUDIO.cancelDownload(sid);
+      refreshSurahOfflineAudioButtons(sid);
+      showToast("İndirme iptal edildi");
+      return;
+    }
+    if (window.RK_OFFLINE_AUDIO.isSurahDownloaded(sid)) {
+      await window.RK_OFFLINE_AUDIO.removeSurahAudio(sid);
+      refreshSurahOfflineAudioButtons(sid);
+      showToast(`${surah.name} Sûresi çevrimdışı sesi kaldırıldı`);
+      return;
+    }
+    refreshSurahOfflineAudioButtons(sid, "%0");
+    showToast(`${surah.name} Sûresi çevrimdışı indiriliyor...`);
+    const res = await window.RK_OFFLINE_AUDIO.downloadSurahAudio(
+      surah,
+      (sId, vIdx) => getVerseAudioUrl(sId, surah.verses[vIdx] ? surah.verses[vIdx].index : vIdx),
+      (done, total) => {
+        const pct = Math.min(100, Math.round((done / Math.max(1, total)) * 100));
+        refreshSurahOfflineAudioButtons(sid, `%${pct}`);
+      }
+    );
+    refreshSurahOfflineAudioButtons(sid);
+    if (res.ok) {
+      showToast(`${surah.name} Sûresi çevrimdışı dinlemeye hazır ✓`);
+    } else if (res.reason !== "cancelled") {
+      showToast("Ses indirilemedi, internet bağlantınızı kontrol edin");
+    }
+  }
+
+  async function playVerseAudioAt(surah, slideIdx) {
     const verse = surah && surah.verses[slideIdx];
     if (!verse || !hasVerseAudio(surah.id, verse.index)) return;
 
@@ -7932,7 +7886,15 @@
     if (audioProgressFill) audioProgressFill.style.width = "0%";
     if (audioTimeLabel) audioTimeLabel.textContent = "0:00";
 
-    quranAudio.src = getVerseAudioUrl(surah.id, verse.index);
+    const remoteUrl = getVerseAudioUrl(surah.id, verse.index);
+    let resolvedSrc = remoteUrl;
+    if (window.RK_OFFLINE_AUDIO && typeof window.RK_OFFLINE_AUDIO.resolveAudioSource === "function") {
+      const resolved = await window.RK_OFFLINE_AUDIO.resolveAudioSource(remoteUrl);
+      if (audioCurrentSurahId !== surah.id || audioCurrentSlideIdx !== slideIdx) return;
+      resolvedSrc = resolved.src || remoteUrl;
+    }
+
+    quranAudio.src = resolvedSrc;
     quranAudio.playbackRate = state.audioSpeed || 1.25;
     updateMediaSession(surah, verse, slideIdx);
     updateMediaSessionPlaybackState("playing");
@@ -8028,6 +7990,21 @@
     initCloudSyncSupport();
     initPwaSupport();
     setTimeout(() => checkLocalReligiousDayNotification(), 2500);
+    const clearOfflineAudioBtn = document.getElementById("btn-clear-offline-audio");
+    if (clearOfflineAudioBtn) {
+      clearOfflineAudioBtn.addEventListener("click", async () => {
+        if (!window.RK_OFFLINE_AUDIO) return;
+        await window.RK_OFFLINE_AUDIO.clearAllDownloadedAudio();
+        updateSettingsOfflineAudioUI();
+        showToast("İndirilen tüm çevrimdışı sesler temizlendi");
+      });
+    }
+    // Lazy-load 1.08 MB hadis_data.js after initial Home paint (fast first paint)
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(() => ensureHadisDataLoaded(), { timeout: 1500 });
+    } else {
+      setTimeout(() => ensureHadisDataLoaded(), 1000);
+    }
     loadAudioManifest();
     syncAudioMiniBarUI();
     if (!SURAHS || SURAHS.length === 0) {

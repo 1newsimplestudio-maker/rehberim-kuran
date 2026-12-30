@@ -1,13 +1,18 @@
-const CACHE_NAME = "rehberim-kuran-v95";
+const CACHE_NAME = "rehberim-kuran-v96";
+const PRESERVED_CACHES = ["rehberim-kuran-audio-v1"];
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./privacy.html",
-  "./styles.css?v=95",
-  "./app.js?v=95",
-  "./quran_data.js?v=95",
-  "./hadis_data.js?v=95",
-  "./manifest.json?v=95",
+  "./styles.css?v=96",
+  "./js/resilience.js?v=96",
+  "./js/calendar-data.js?v=96",
+  "./js/zikir-data.js?v=96",
+  "./js/offline-audio.js?v=96",
+  "./app.js?v=96",
+  "./quran_data.js?v=96",
+  "./hadis_data.js?v=96",
+  "./manifest.json?v=96",
   "./favicon.png?v=39",
   "./favicon.ico?v=39",
   "./apple-touch-icon.png?v=39",
@@ -37,7 +42,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key.startsWith("rehberim-kuran-") && key !== CACHE_NAME)
+          .filter((key) => key.startsWith("rehberim-kuran-") && key !== CACHE_NAME && !PRESERVED_CACHES.includes(key))
           .map((key) => caches.delete(key))
       )
     )

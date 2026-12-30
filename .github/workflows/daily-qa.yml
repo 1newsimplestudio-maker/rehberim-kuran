@@ -1,0 +1,32 @@
+name: Rehber Kur'an Daily QA
+
+on:
+  schedule:
+    # Her gün 05:00 UTC (Türkiye saati 08:00) otomatik çalışır
+    - cron: '0 5 * * *'
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  daily-regression-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Wait briefly after push for Cloudflare Pages propagation
+        if: github.event_name == 'push'
+        run: sleep 35
+
+      - name: Run full automated QA suite (Syntax, HTTP, CDN, 3 Themes x 2 Viewports, Offline)
+        env:
+          QA_SITE_URL: https://rehberkuran.pages.dev
+          QA_WAIT_DEPLOY: ${{ github.event_name == 'push' && '1' || '0' }}
+        run: node scripts/qa-suite.mjs

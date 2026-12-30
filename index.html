@@ -18,7 +18,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=39" />
   <script>
     (function () {
-      window.APP_BUILD_VERSION = "95";
+      window.APP_BUILD_VERSION = "96";
       try {
         var rawState = localStorage.getItem("huzur_kuran_app_state_v1");
         if (rawState) {
@@ -65,11 +65,11 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="manifest" href="manifest.json?v=95" />
+  <link rel="manifest" href="manifest.json?v=96" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=95" />
+  <link rel="stylesheet" href="styles.css?v=96" />
 </head>
 <body>
   <!-- Splash Intro Screen (2s logo animation + luminous site reveal) -->
@@ -854,8 +854,25 @@
                   </svg>
                   <span class="drawer-toggle-title">Güncellemeyi Kontrol Et</span>
                 </span>
-                <span id="app-version-label" class="settings-version-pill">v95</span>
+                <span id="app-version-label" class="settings-version-pill">v96</span>
               </button>
+
+              <div class="settings-hairline"></div>
+
+              <div class="settings-list-row settings-offline-audio-row" id="settings-offline-audio-row">
+                <span class="settings-row-left">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <div class="drawer-toggle-info">
+                    <span class="drawer-toggle-title">Çevrimdışı İndirilen Sesler</span>
+                    <span class="drawer-toggle-desc" id="settings-offline-audio-desc">Henüz indirilen sûre yok</span>
+                  </div>
+                </span>
+                <button type="button" class="settings-inline-clear-btn hidden" id="btn-clear-offline-audio">Temizle</button>
+              </div>
             </div>
           </div>
 
@@ -1508,9 +1525,12 @@
 
   </div>
 
-  <script src="quran_data.js?v=95"></script>
-  <script src="hadis_data.js?v=95"></script>
-  <script src="app.js?v=95"></script>
+  <script src="js/resilience.js?v=96"></script>
+  <script src="js/calendar-data.js?v=96"></script>
+  <script src="js/zikir-data.js?v=96"></script>
+  <script src="js/offline-audio.js?v=96"></script>
+  <script src="quran_data.js?v=96"></script>
+  <script src="app.js?v=96"></script>
   <script>
     setTimeout(function () {
       document.documentElement.classList.remove("splash-pending");
